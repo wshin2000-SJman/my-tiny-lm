@@ -20,7 +20,10 @@ const parts = {
   FONT_LICENSE: text('assets/D2Coding-OFL.txt').replace(/&/g, '&amp;').replace(/</g, '&lt;'),
   ENGINE: text('web/engine.js'),
   WASM: base64('target/wasm32-unknown-unknown/release/my_tiny_lm.wasm'),
-  APP: text('web/app.js')
+  MLP: text('web/mlp.html'),
+  ATTENTION: text('web/attention.html'),
+  AUTODIFF: text('web/autodiff.html'),
+  APP: ['common', 'bigram', 'net', 'mlp', 'attention', 'autodiff', 'app'].map(name => text(`web/${name}.js`)).join('\n')
 };
 
 const html = text('web/index.html').replace(/\{\{(\w+)\}\}/g, (_, key) => {

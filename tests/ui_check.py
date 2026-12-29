@@ -263,16 +263,31 @@ def check_write(page):
 
 
 def check_explanations(page):
-    notes = page.locator("details.real-llm")
-    assert notes.count() == 8
-    assert page.locator("details.real-llm[open]").count() == 8
-    assert page.locator("math.formula").count() == 5
+    assert page.locator("#ch1 details.real-llm").count() == 7
+    assert page.locator("details.real-llm:not([open])").count() == 0
+    assert page.locator("#ch1 math.formula").count() == 5
     text = page.inner_text("body")
     assert all(term in text for term in TERMS)
     assert "벌점" not in text
 
 
-def main():
+CHECKS = (check_page, check_text, check_hand, check_steps, check_play, check_bad_text_while_playing,
+          check_hand_drag, check_large_weight_arrow, check_lr_warning, check_focus,
+          check_single_loop, check_write, check_explanations)
+
+
+def take_shots(page, folder):
+    for _ in range(4):
+        page.click("#step")
+    page.screenshot(path=folder / "step.png", full_page=True)
+    page.click("#play")
+    page.wait_for_timeout(1500)
+    page.click("#play")
+    page.click("#generate")
+    page.screenshot(path=folder / "play.png", full_page=True)
+
+
+def run(checks, take_shots):
     shots = Path(sys.argv[1]) if len(sys.argv) > 1 else None
     problems, failed = [], []
     with sync_playwright() as p:
@@ -284,9 +299,7 @@ def main():
         page.on("request", lambda r: problems.append(r.url) if r.url.startswith("http") else None)
         page.goto(PAGE.as_uri())
         page.wait_for_selector("#weights td")
-        for check in (check_page, check_text, check_hand, check_steps, check_play, check_bad_text_while_playing,
-                      check_hand_drag, check_large_weight_arrow, check_lr_warning, check_focus,
-                      check_single_loop, check_write, check_explanations):
+        for check in checks:
             try:
                 check(page)
                 print("ok", check.__name__)
@@ -296,14 +309,7 @@ def main():
                 page.reload()
                 page.wait_for_selector("#weights td")
         if shots:
-            for _ in range(4):
-                page.click("#step")
-            page.screenshot(path=shots / "step.png", full_page=True)
-            page.click("#play")
-            page.wait_for_timeout(1500)
-            page.click("#play")
-            page.click("#generate")
-            page.screenshot(path=shots / "play.png", full_page=True)
+            take_shots(page, shots)
         browser.close()
     assert not problems, problems
     assert not failed, failed
@@ -311,4 +317,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    run(CHECKS, take_shots)

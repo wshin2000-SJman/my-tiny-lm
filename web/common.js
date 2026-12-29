@@ -1,0 +1,133 @@
+// 네 단계의 화면이 함께 쓰는 부품: 표시 형식, 수식, 손실 곡선, 연속 재생.
+const SAMPLE_LEN = 20;
+const MAX_POINTS = 2000;
+
+const $ = id => document.getElementById(id);
+const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
+
+// ---------- 표시 형식 ----------
+const show = ch => (ch === ' ' ? '␣' : ch);
+const cell = ch => (ch === ' ' ? '␣ ' : ch); // 한글은 두 칸 폭이라 띄어쓰기 기호 뒤를 채운다
+const signed = (v, digits = 2) => (v < 0 ? '−' : '+') + Math.abs(v).toFixed(digits);
+const plain = (v, digits = 3) => (v < 0 ? '−' : '') + Math.abs(v).toFixed(digits);
+const percent = v => (v * 100).toFixed(1) + '%';
+const bar = v => '█'.repeat(Math.round(v * 12)).padEnd(12, '░');
+const escape = ch => ch.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+const rateText = lr => (lr < 1 ? lr.toFixed(3) : lr.toFixed(lr < 10 ? 2 : 1));
+const tint = (v, limit) => `color-mix(in srgb, var(${v < 0 ? '--neg' : '--pos'}) ${Math.min(Math.abs(v) / limit, 1) * 70}%, var(--mid))`;
+
+// 숫자 여러 개를 색칠한 칸으로 늘어놓는다.
+const strip = (values, limit = 1) => `<div class="strip">${[...values].map(v =>
+  `<span style="background:${tint(v, limit)}" title="${signed(v, 4)}">${signed(v, 1)}</span>`).join('')}</div>`;
+
+// ---------- 수식 ----------
+const mn = v => `<mn>${v}</mn>`;
+const mo = v => `<mo>${v}</mo>`;
+const mi = v => `<mi>${v}</mi>`;
+const sub = (base, text) => `<msub><mi>${base}</mi><mtext>${text}</mtext></msub>`;
+const formula = body => `<math display="block">${body}</math>`;
+
+// ---------- 손실 기록 ----------
+// 점이 너무 많아지면 하나 걸러 하나씩 지우고, 마지막 점은 남긴다.
+const thin = (list, max) => (list.length <= max ? list : list.filter((_, i) => i % 2 === 0 || i === list.length - 1));
+
+function createCurve(box, tip, singleLabel) {
+  const W = 800, H = 240, LEFT = 46, RIGHT = 12, TOP = 12, BOTTOM = 26;
+  let history = [];
+  let scale = null;
+
+  // lines: 비교할 가로선 [{ value, label }]
+  function draw(points, count, lines) {
+    history = points;
+    const maxLoss = history.reduce((m, h) => Math.max(m, h.loss), 0);
+    const [xMax, yMax] = [Math.max(count, 10), Math.max(maxLoss, ...lines.map(l => l.value)) * 1.08];
+    const x = n => LEFT + n / xMax * (W - LEFT - RIGHT);
+    const y = loss => H - BOTTOM - loss / yMax * (H - TOP - BOTTOM);
+    scale = { x, y, xMax };
+    const path = history.map(h => `${x(h.count).toFixed(1)},${y(h.loss).toFixed(1)}`).join(' ');
+    const dots = history.filter(h => h.single)
+      .map(h => `<circle cx="${x(h.count).toFixed(1)}" cy="${y(h.loss).toFixed(1)}" r="4" fill="var(--ok)"/>`).join('');
+    const guides = lines.map(({ value, label }, i) => `
+      <line x1="${LEFT}" x2="${W - RIGHT}" y1="${y(value)}" y2="${y(value)}" stroke="var(--muted)" stroke-dasharray="5 5"/>
+      <text x="${W - RIGHT - i * 260}" y="${y(value) + (value > 0.2 * yMax ? 18 : -8)}" text-anchor="end">${label} ${value.toFixed(3)}</text>`).join('');
+    Object.assign(box.dataset, { points: history.length, max: maxLoss, last: history.at(-1).loss });
+    box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="수정 횟수에 따른 평균 손실">
+      <path d="M${LEFT} ${TOP}V${H - BOTTOM}H${W - RIGHT}" fill="none" stroke="var(--line)"/>${guides}
+      <polyline points="${path}" fill="none" stroke="var(--accent)" stroke-width="2"/>${dots}
+      <text x="${LEFT - 6}" y="${y(maxLoss) + 4}" text-anchor="end">${maxLoss.toFixed(2)}</text>
+      <text x="${LEFT - 6}" y="${H - BOTTOM + 4}" text-anchor="end">0</text>
+      <text x="${LEFT}" y="${H - 6}">0회</text>
+      <text x="${W - RIGHT}" y="${H - 6}" text-anchor="end">${xMax}회</text>
+      <circle class="cursor" r="5" fill="var(--text)" visibility="hidden"/></svg>`;
+  }
+
+  box.addEventListener('pointermove', event => {
+    const rect = box.firstElementChild.getBoundingClientRect();
+    const count = ((event.clientX - rect.left) / rect.width * W - LEFT) / (W - LEFT - RIGHT) * scale.xMax;
+    const near = history.reduce((a, b) => (Math.abs(b.count - count) < Math.abs(a.count - count) ? b : a));
+    const cursor = box.querySelector('.cursor');
+    cursor.setAttribute('cx', scale.x(near.count));
+    cursor.setAttribute('cy', scale.y(near.loss));
+    cursor.setAttribute('visibility', 'visible');
+    tip.textContent = `${near.count}회 · 평균 손실 ${near.loss.toFixed(3)}${near.single ? ` · ${singleLabel}` : ''}`;
+  });
+  box.addEventListener('pointerleave', () => {
+    box.querySelector('.cursor').setAttribute('visibility', 'hidden');
+    tip.textContent = '';
+  });
+  return draw;
+}
+
+// ---------- 연속 재생 ----------
+// tick(할 수 있는가)를 초당 speed()번 부르고, 화면은 한 프레임에 한 번만 다시 그린다.
+function createPlayer({ speed, tick, render }) {
+  const FRAME_BUDGET = 25; // ms. 계산이 밀리면 횟수를 줄여 화면이 멈추지 않게 한다.
+  const player = { playing: false };
+  let lastTime = 0;
+  let owed = 0;
+  let frame = 0;
+
+  function loop(now) {
+    if (!player.playing) return;
+    // 다른 탭에 다녀와도 밀린 횟수를 한꺼번에 돌리지 않는다.
+    owed += Math.min(Math.max(now - lastTime, 0) / 1000, 0.25) * speed();
+    lastTime = now;
+    const times = Math.floor(owed);
+    owed -= times;
+    const start = performance.now();
+    for (let i = 0; i < times && player.playing; i++) {
+      tick();
+      if (performance.now() - start > FRAME_BUDGET) break;
+    }
+    if (times > 0) render();
+    if (player.playing) frame = requestAnimationFrame(loop);
+  }
+
+  player.pause = () => {
+    player.playing = false;
+    cancelAnimationFrame(frame);
+  };
+  player.start = () => {
+    player.pause();
+    player.playing = true;
+    lastTime = performance.now();
+    owed = 0;
+    frame = requestAnimationFrame(loop);
+  };
+  return player;
+}
+
+const TOO_BIG = '숫자가 너무 커져 계산을 멈췄습니다. 학습률을 낮추고 [R]로 처음부터 시작해 주세요.';
+
+function showPlaying(button, playing) {
+  button.setAttribute('aria-pressed', playing);
+  button.textContent = playing ? '[P] 멈춤' : '[P] 연속 재생';
+}
+
+// 글쓰기가 왜 멈췄는지 알려준다.
+function stopReason(lm, text) {
+  const last = [...text].at(-1);
+  return lm.hasData(lm.vocab.indexOf(last))
+    ? `${SAMPLE_LEN}글자까지 썼습니다.`
+    : `"${show(last)}" 다음에 온 글자를 본 적이 없어 여기서 멈췄습니다.`;
+}

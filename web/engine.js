@@ -98,6 +98,7 @@
     positionGrad(pos) { return this.lm.output(this.lm.wasm.net_position_grad(this.stage, pos)); }
     stepAll(lr, times) { this.lm.wasm.net_step_all(this.stage, lr, times); }
     stepOne(pos, lr) { this.lm.wasm.net_step_one(this.stage, pos, lr); }
+    setParam(index, value) { this.lm.wasm.net_set_param(this.stage, index, value); }
     reset(seed) { this.lm.wasm.reset(this.stage, seed); }
     generate(start, maxLen) { return this.lm.letters(this.lm.output(this.lm.wasm.net_generate(this.stage, start, maxLen))); }
   }
@@ -134,6 +135,7 @@
       return split(flat, { embed: v * 8, place: this.positions * 8, query: 64, key: 64, value: 64, out: v * 8, outBias: v });
     }
 
+    lossWithoutMixing() { return this.lm.wasm.attention_loss_without_mixing(); }
     ratios() { return this.lm.output(this.lm.wasm.attention_ratios()); }
 
     inspect(pos) {

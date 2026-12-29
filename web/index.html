@@ -13,8 +13,8 @@
     <img src="{{LOGO_192}}" alt="노트북을 든 My Tiny LM 마스코트">
     <div>
       <h1>My Tiny LM</h1>
-      <p class="muted">앞 글자 하나로 다음 글자를 맞히는 아주 작은 언어 모델</p>
-      <p class="muted">글을 먹이고, 가중치를 직접 고쳐 보고, 학습하는 과정을 지켜보세요.</p>
+      <p class="muted">다음 글자를 맞히는 아주 작은 언어 모델</p>
+      <p class="muted">글을 먹이고, 숫자를 직접 고쳐 보고, 학습하는 과정을 네 단계로 지켜보세요.</p>
     </div>
   </header>
 
@@ -29,7 +29,16 @@
   <details class="real-llm" open><summary>실제 LLM에서는</summary>
     <p>단어 조각을 토큰으로 씁니다. 토큰 종류는 보통 수만~수십만 개이고, 방대한 글을 학습합니다.</p></details>
 
+  <nav id="tabs" aria-label="단계">
+    <button data-chapter="0" aria-pressed="true">[1] 글자 하나</button>
+    <button data-chapter="1" aria-pressed="false">[2] 신경망</button>
+    <button data-chapter="2" aria-pressed="false">[3] 어텐션</button>
+    <button data-chapter="3" aria-pressed="false">[4] 자동 미분기</button>
+  </nav>
+
+  <main class="chapter" id="ch1">
   <h2 class="prompt">학습</h2>
+  <p>앞 글자 하나만 보고 다음 글자를 맞힙니다. 예측, 손실, 기울기, 수정이라는 학습의 기본 순서를 익힙니다.</p>
   <div class="keys">
     <button id="step">[Space] 다음 계산</button>
     <button id="play" aria-pressed="false">[P] 연속 재생</button>
@@ -117,8 +126,8 @@
         <p class="muted">N은 글자 쌍의 수(<span id="pair-count"></span>)입니다.</p>
       </div>
       <div>
-        <div id="curve"></div>
-        <p id="curve-tip" class="muted"></p>
+        <div id="curve" class="curve"></div>
+        <p id="curve-tip" class="muted curve-tip"></p>
       </div>
     </div>
     <p id="floor-why"></p>
@@ -134,10 +143,20 @@
   <p id="stop-reason" class="muted"></p>
   <details class="real-llm" open><summary>실제 LLM에서는</summary>
     <p>같은 방식으로 확률에 따라 토큰을 하나씩 이어 씁니다. 대화형 모델은 사전 학습 뒤에 지시를 따르도록 추가 학습을 거칩니다.</p></details>
+  </main>
+
+  <main class="chapter" id="ch2" hidden>
+{{MLP}}  </main>
+
+  <main class="chapter" id="ch3" hidden>
+{{ATTENTION}}  </main>
+
+  <main class="chapter" id="ch4" hidden>
+{{AUTODIFF}}  </main>
 
   <details class="license"><summary>글꼴 라이선스 (D2Coding)</summary><pre id="font-license">{{FONT_LICENSE}}</pre></details>
 </div>
-<footer><span id="status"></span><span>Space 다음 계산 · P 연속 재생 · R 처음으로</span></footer>
+<footer><span id="status"></span><span>1~4 단계 · Space 다음 계산 · P 연속 재생 · R 처음으로</span></footer>
 <script>{{ENGINE}}</script>
 <script>const WASM_BASE64 = '{{WASM}}';</script>
 <script>{{APP}}</script>

@@ -121,6 +121,21 @@ impl Attention {
         }
         table
     }
+
+    /// 앞 글자를 섞지 않고 지금 글자만으로 예측할 때의 평균 손실. 어텐션이 하는 몫을 보여준다.
+    pub fn loss_without_mixing(&self) -> f64 {
+        let l = self.layout();
+        let n = self.positions();
+        let total: f64 = (0..n)
+            .map(|pos| {
+                let sums = mat_vec(&self.params[l.out.clone()], self.embed(self.corpus.ids[pos]));
+                let scores: Vec<f64> =
+                    sums.iter().zip(&self.params[l.out_bias.clone()]).map(|(s, b)| s + b).collect();
+                cross_entropy(&scores, self.corpus.ids[pos + 1])
+            })
+            .sum();
+        total / n as f64
+    }
 }
 
 impl Net for Attention {
@@ -263,9 +278,11 @@ mod tests {
             let mut m = net(text, 3);
             (0..1000).for_each(|_| m.step_all(LR));
             let trained = m.loss();
+            let without = m.loss_without_mixing();
             let value = m.layout().value;
             m.params[value].fill(0.0);
-            assert!(m.loss() > 10.0 * trained && m.loss() > 0.3);
+            assert!((m.loss() - without).abs() < 1e-12);
+            assert!(without > 10.0 * trained && without > 0.3);
         }
     }
 

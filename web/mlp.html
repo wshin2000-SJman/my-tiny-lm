@@ -1,0 +1,77 @@
+  <h2 class="prompt">신경망 학습</h2>
+  <p>앞 글자를 3개까지 봅니다. 글자를 숫자로 바꾸고, 은닉층을 거쳐 다음 글자를 맞힙니다.</p>
+  <p class="muted">앞에 글자가 모자라면 빈자리 ∅으로 채웁니다. ∅은 토큰 종류에 세지 않습니다.</p>
+  <div id="n-controls"></div>
+
+  <div class="six">
+    <section class="box stage"><h3>1 임베딩</h3>
+      <p class="muted">글자마다 숫자 2개로 바꿔 이어 붙입니다</p>
+      <div id="n-embed" class="rows"></div>
+      <math class="formula" display="block"><mi>x</mi><mo>=</mo><mo>[</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><msub><mi>e</mi><mn>3</mn></msub><mo>]</mo></math>
+      <p class="muted">글자를 나타내는 숫자 묶음을 임베딩(embedding)이라고 합니다. 이 숫자도 학습으로 바뀝니다.</p>
+    </section>
+    <section class="box stage"><h3>2 은닉층</h3>
+      <p class="muted">뉴런 8개가 x를 각자 다르게 섞습니다</p>
+      <div id="n-hidden"></div>
+      <math class="formula" display="block"><mi>h</mi><mo>=</mo><mi>tanh</mi><mo>(</mo><mi>W</mi><mi>x</mi><mo>+</mo><mi>b</mi><mo>)</mo></math>
+      <div id="n-hidden-numbers" class="numbers"></div>
+      <p class="muted">W는 은닉층의 가중치, b는 편향(bias)입니다. tanh는 값을 −1과 1 사이로 휘게 합니다. 이 휘는 과정이 없으면 층을 쌓아도 한 층과 다를 게 없습니다.</p>
+    </section>
+    <section class="box stage"><h3>3 예측</h3>
+      <p class="muted">h를 글자별 점수로, 다시 확률로 바꿉니다</p>
+      <div id="n-probs" class="rows"></div>
+      <math class="formula" display="block"><mi>p</mi><mo>=</mo><mi>softmax</mi><mo>(</mo><mi>U</mi><mi>h</mi><mo>+</mo><mi>c</mi><mo>)</mo></math>
+      <p class="muted">U는 출력층의 가중치, c는 편향입니다. 소프트맥스는 1단계와 같습니다.</p>
+    </section>
+    <section class="box stage"><h3>4 손실</h3>
+      <p class="muted" id="n-loss-label"></p>
+      <p class="num" id="n-pos-loss"></p>
+      <math class="formula" display="block"><mi>L</mi><mo>=</mo><mo>−</mo><mi>ln</mi><msub><mi>p</mi><mi>b</mi></msub></math>
+      <div id="n-loss-numbers" class="numbers"></div>
+      <p class="muted">b는 정답 글자입니다. 손실 계산도 1단계와 같습니다.</p>
+    </section>
+    <section class="box stage"><h3>5 역전파</h3>
+      <p class="muted">손실에서 출발해 거꾸로 기울기를 구합니다</p>
+      <div id="n-back"></div>
+      <math class="formula" display="block"><mfrac><mrow><mi>∂</mi><mi>L</mi></mrow><mrow><mi>∂</mi><mi>h</mi></mrow></mfrac><mo>=</mo><msup><mi>U</mi><mi>T</mi></msup><mo>(</mo><mi>p</mi><mo>−</mo><mi>y</mi><mo>)</mo></math>
+      <math class="formula" display="block"><mfrac><mrow><mi>∂</mi><mi>L</mi></mrow><mrow><mi>∂</mi><mi>x</mi></mrow></mfrac><mo>=</mo><msup><mi>W</mi><mi>T</mi></msup><mo>[</mo><mo>(</mo><mn>1</mn><mo>−</mo><msup><mi>h</mi><mn>2</mn></msup><mo>)</mo><mo>⊙</mo><mfrac><mrow><mi>∂</mi><mi>L</mi></mrow><mrow><mi>∂</mi><mi>h</mi></mrow></mfrac><mo>]</mo></math>
+      <p class="muted">뒤에서 구한 기울기로 앞의 기울기를 구합니다. 그래서 역전파(backpropagation)라고 합니다. T는 행렬의 행과 열을 바꾼 것, ⊙는 같은 자리끼리 곱하기입니다.</p>
+    </section>
+    <section class="box stage"><h3>6 수정</h3>
+      <div id="n-fix"></div>
+      <math class="formula" display="block"><mi>w</mi><mo>←</mo><mi>w</mi><mo>−</mo><mi>η</mi><mfrac><mrow><mi>∂</mi><mi>L</mi></mrow><mrow><mi>∂</mi><mi>w</mi></mrow></mfrac></math>
+      <div id="n-fix-numbers" class="numbers"></div>
+      <p class="muted">임베딩, 가중치, 편향을 통틀어 파라미터(parameter)라고 합니다. 모두 같은 식으로 고칩니다.</p>
+    </section>
+  </div>
+
+  <div class="three">
+    <details class="real-llm" open><summary>실제 LLM에서는</summary>
+      <p>임베딩: 토큰 하나를 숫자 수백~수천 개로 나타냅니다. 여기서는 평면에 그리려고 2개만 씁니다.</p></details>
+    <details class="real-llm" open><summary>실제 LLM에서는</summary>
+      <p>층: 은닉층이 있는 신경망이 어텐션과 번갈아 여러 겹 쌓입니다. 휘게 하는 함수로는 tanh보다 GELU 같은 함수를 주로 씁니다.</p></details>
+    <details class="real-llm" open><summary>실제 LLM에서는</summary>
+      <p>역전파: 원리가 똑같습니다. 층이 많으면 기울기가 거슬러 오다 너무 작아지거나 커질 수 있어, 잔차 연결과 정규화로 막습니다.</p></details>
+  </div>
+
+  <div class="half">
+    <section class="box"><h3>글자의 자리</h3>
+      <p class="muted">임베딩 숫자 2개를 가로와 세로 위치로 그렸습니다. 선은 학습하며 움직인 자취입니다. 글자를 끌거나 화살표 키로 옮기면 손실이 바로 바뀝니다.</p>
+      <div id="n-plane"></div>
+      <p id="n-plane-note" class="muted"></p>
+    </section>
+    <section class="box"><h3>무엇이 보이나요</h3>
+      <p>처음에는 글자가 아무 자리에나 놓입니다. 학습하면 다음 글자를 맞히기 좋은 자리로 옮겨 갑니다.</p>
+      <p class="muted">뜻이 비슷한 글자가 모이는 것은 아닙니다. 그러려면 훨씬 많은 글이 필요합니다.</p>
+      <details class="real-llm" open><summary>실제 LLM에서는</summary>
+        <p>방대한 글을 학습하면 비슷하게 쓰이는 단어의 임베딩이 서로 가까워집니다.</p></details>
+      <details class="real-llm" open><summary>실제 LLM에서는</summary>
+        <p>시작값: 층마다 들어오는 값의 수에 맞춰 난수의 폭을 정합니다. 너무 작으면 학습이 늦게 출발하고, 너무 크면 손실이 튑니다. 이 모델도 같은 방법을 씁니다.</p></details>
+      <h4>3글자로도 부족한 글</h4>
+      <p>아래 글에서 "우"와 "장"은 앞 3글자가 "오면␣"으로 똑같습니다. 맞히려면 더 앞의 "비"와 "눈"을 봐야 합니다.</p>
+      <div class="keys"><button class="use-text" data-text="비 오면 우산 눈 오면 장갑">비 오면 우산 눈 오면 장갑 불러오기</button></div>
+      <p class="muted">글을 바꾸면 네 단계 모두 처음부터 다시 시작합니다.</p>
+    </section>
+  </div>
+
+  <div id="n-result"></div>

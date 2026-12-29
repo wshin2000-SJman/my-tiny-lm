@@ -232,6 +232,16 @@ pub extern "C" fn net_generate(stage: usize, start: usize, max_len: usize) -> us
     write_len(ids.into_iter().map(|id| id as f64).collect())
 }
 
+#[unsafe(no_mangle)]
+pub extern "C" fn net_set_param(stage: usize, index: usize, value: f64) {
+    with_net(stage, |n| n.params_mut()[index] = value);
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn attention_loss_without_mixing() -> f64 {
+    with_models(|m| m.attention.loss_without_mixing())
+}
+
 /// 앞 3글자만 봐서는 넘을 수 없는 손실.
 #[unsafe(no_mangle)]
 pub extern "C" fn mlp_limit() -> f64 {

@@ -1,0 +1,273 @@
+"""2~4단계 화면을 실제 브라우저로 확인한다.
+
+사용법: python tests/ui_stages.py [스크린샷을 둘 폴더]
+"""
+from ui_check import load, run, set_range
+
+EASY = "나는 나비 나무"
+HARD = "비 오면 우산 눈 오면 장갑"
+LONGEST = "가나다라마바사아자차카타" * 5
+
+
+def number(page, selector):
+    return float(page.inner_text(selector))
+
+
+def fits(page):
+    return page.evaluate(
+        "document.documentElement.scrollWidth <= innerWidth && "
+        "[...document.querySelectorAll('.box, .strip span')].every(e => e.scrollWidth <= e.clientWidth + 1)")
+
+
+def play(page, p, ms):
+    page.select_option(f"#{p}-speed", "60")
+    page.click(f"#{p}-play")
+    page.wait_for_timeout(ms)
+    page.click(f"#{p}-play")
+
+
+def check_tabs(page):
+    page.keyboard.press("p")
+    assert page.get_attribute("#play", "aria-pressed") == "true"
+    page.keyboard.press("2")
+    assert page.is_visible("#ch2") and not page.is_visible("#ch1")
+    assert page.locator(".chapter:visible").count() == 1
+    page.keyboard.press("Space")
+    assert page.locator("#ch2 .stage.now").count() == 1
+    page.keyboard.press("1")
+    assert page.get_attribute("#play", "aria-pressed") == "false"  # 탭을 바꾸면 재생이 멈춘다
+    assert page.locator("#ch1 .stage.now").count() == 0  # 단축키는 보이는 탭에만 듣는다
+    page.focus("#text-input")
+    page.keyboard.press("3")
+    assert page.is_visible("#ch1")
+    page.fill("#text-input", EASY)
+    page.click("#tabs button >> nth=2")
+    assert page.is_visible("#ch3")
+    page.keyboard.press("r")
+
+
+def steps(page, p, chapter):
+    load(page, EASY)
+    start = page.inner_text(f"#{p}-mean-loss")
+    for i in range(5):
+        page.keyboard.press("Space")
+        assert page.locator(f"{chapter} .stage.now").count() == 1
+        assert page.locator(f"{chapter} .stage.todo").count() == 5 - i
+    assert page.inner_text(f"#{p}-mean-loss") == start and page.inner_text(f"#{p}-count") == "0"
+    before = number(page, f"#{p}-pos-loss")
+    page.keyboard.press("Space")
+    assert page.inner_text(f"#{p}-count") == "1"
+    line = page.inner_text(f"#{p}-fix").split("이 위치의 손실")[1].splitlines()[0]
+    shown, after = [float(v) for v in line.split("→")]
+    assert shown == before and after < before
+    page.keyboard.press("Space")
+    assert page.locator(f"{chapter} .stage.now").count() == 1  # 다음 위치의 첫 카드
+    assert "위치 5/7" in page.inner_text(f"#{p}-mode")
+    page.keyboard.press("r")
+    assert page.inner_text(f"#{p}-count") == "0"
+    assert page.get_attribute(f"#{p}-curve", "data-points") == "1"
+
+
+def check_mlp_steps(page):
+    page.keyboard.press("2")
+    steps(page, "n", "#ch2")
+
+
+def check_mlp_learns(page):
+    page.keyboard.press("2")
+    load(page, EASY)
+    play(page, "n", 5000)
+    assert number(page, "#n-mean-loss") < 0.2
+    assert int(page.get_attribute("#n-curve", "data-points")) > 100
+    page.select_option("#n-start", "0")
+    page.click("#n-generate")
+    assert page.inner_text("#n-sample-after").startswith("나")
+    assert "본 적이 없어" in page.inner_text("#n-stop-reason")
+    assert "무" in page.inner_text("#n-plane-note")
+    assert "그 아래로 내려갑니다" in page.inner_text("#n-loss-why")
+    page.click("#ch2 .use-text")
+    assert page.input_value("#text-input") == HARD
+    assert "0.099" in page.inner_text("#n-loss-why") and "3글자의 한계" in page.text_content("#n-curve")
+
+
+def check_mlp_drag(page):
+    page.keyboard.press("2")
+    load(page, EASY)
+    # 글자가 겹칠 수 있어 언제나 맨 위에 그려지는 마지막 점(∅)을 끈다.
+    letter = page.locator("#n-plane g[data-id='5'] circle")
+    letter.scroll_into_view_if_needed()
+    old, start = letter.bounding_box(), page.get_attribute("#n-curve", "data-last")
+    x, y = old["x"] + old["width"] / 2, old["y"] + old["height"] / 2
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x + 60, y + 40, steps=4)
+    page.mouse.up()
+    new = letter.bounding_box()
+    assert abs(new["x"] - old["x"] - 60) < 3 and abs(new["y"] - old["y"] - 40) < 3, (old, new)
+    assert page.get_attribute("#n-curve", "data-last") != start
+    assert page.inner_text("#n-count") == "0"
+    page.focus("#n-plane g[data-id='5']")
+    page.keyboard.press("ArrowUp")
+    page.keyboard.press("ArrowUp")  # 다시 그려도 초점이 남아 이어서 옮길 수 있다
+    assert letter.bounding_box()["y"] < new["y"] - 10
+
+
+def check_token_pick(page):
+    for key, p in (("2", "n"), ("3", "a")):
+        page.keyboard.press(key)
+        page.click(f"#{p}-tokens button >> nth=7")
+        assert "위치 7/7" in page.inner_text(f"#{p}-mode")
+        page.keyboard.press("p")
+        page.click(f"#{p}-tokens button >> nth=2")
+        assert "위치 2/7" in page.inner_text(f"#{p}-mode")
+        assert page.get_attribute(f"#{p}-play", "aria-pressed") == "true"
+        page.keyboard.press("p")
+
+
+def check_attention_steps(page):
+    page.keyboard.press("3")
+    steps(page, "a", "#ch3")
+
+
+def check_attention_learns(page):
+    page.keyboard.press("3")
+    load(page, EASY)
+    page.click("#ch3 .use-text")
+    for _ in range(3):  # 드물게 막히는 시작값이 있어 화면의 안내대로 다시 시작한다
+        play(page, "a", 7000)
+        if number(page, "#a-mean-loss") < 0.09:
+            break
+        page.keyboard.press("r")
+    assert number(page, "#a-mean-loss") < 0.09
+    assert number(page, "#a-without") > 0.3
+    assert "실제로 쓰고 있다" in page.inner_text("#a-loss-why")
+    page.click("#a-tokens button >> nth=7")
+    row = [float(v) for v in page.get_attribute("#a-table", "data-row").split(",")]
+    assert len(row) == 7 and abs(sum(row) - 1) < 1e-9
+    page.focus("#a-table")
+    page.keyboard.press("ArrowDown")
+    assert page.get_attribute("#a-table", "data-pos") == "7"
+    page.locator("#a-table").hover(position={"x": 60, "y": 60})
+    assert "봅니다" in page.inner_text("#a-table-tip")
+    page.locator("#a-table").click(position={"x": 60, "y": 60})
+    assert page.get_attribute("#a-table", "data-pos") == "0"
+
+
+def check_layout(page):
+    for text in (EASY, HARD, LONGEST):
+        load(page, text)
+        for key in "1234":
+            page.keyboard.press(key)
+            for width in (1280, 900):
+                page.set_viewport_size({"width": width, "height": 900})
+                assert fits(page), (text[:8], key, width)
+    page.set_viewport_size({"width": 1280, "height": 900})
+
+
+def check_longest_stays_smooth(page):
+    load(page, LONGEST)
+    page.keyboard.press("3")
+    page.select_option("#a-speed", "60")
+    page.click("#a-play")
+    worst = page.evaluate("""() => new Promise(done => {
+        const gaps = []; let last = performance.now();
+        const loop = now => { gaps.push(now - last); last = now;
+            gaps.length < 60 ? requestAnimationFrame(loop) : done(gaps.sort((a, b) => a - b)[54]); };
+        requestAnimationFrame(loop);
+    })""")
+    page.click("#a-play")
+    assert worst < 100, worst
+    assert int(page.inner_text("#a-count")) > 20
+    load(page, EASY)
+
+
+def check_lr_blowup(page):
+    for key, p in (("2", "n"), ("3", "a")):
+        page.keyboard.press(key)
+        set_range(page, f"#{p}-lr", 1)
+        assert page.is_visible(f"#{p}-lr-warning")
+        play(page, p, 1500)
+        assert "NaN" not in page.inner_text("body")
+        set_range(page, f"#{p}-lr", -0.3)
+        page.keyboard.press("r")
+
+
+def check_playground(page):
+    page.keyboard.press("4")
+    for kind, ops in ((0, 3), (1, 7), (2, 8)):
+        page.click(f"#d-examples button >> nth={kind}")
+        assert page.is_disabled("#d-descend")
+        for _ in range(ops):
+            page.keyboard.press("Space")
+        assert page.locator("#d-graph [data-grad]").count() == 1  # 앞으로 다 가면 L의 기울기 1만 있다
+        for _ in range(ops):
+            page.keyboard.press("Space")
+        shown = page.eval_on_selector_all("#d-graph g", "els => els.map(e => Number(e.dataset.grad))")
+        rust = page.evaluate(
+            """async ([kind, inputs]) => {
+                const lm = await TinyLM.create(Uint8Array.from(atob(WASM_BASE64), c => c.charCodeAt(0)));
+                return lm.graph(kind, inputs).map(n => n.grad);
+            }""",
+            [kind, page.eval_on_selector_all("#d-inputs input", "els => els.map(e => Number(e.value))")])
+        assert len(shown) == len(rust) and all(abs(a - b) < 1e-12 for a, b in zip(shown, rust)), (shown, rust)
+        page.click("#d-descend")
+        before, after = page.inner_text("#d-descend-note").split("L이 ")[1].split("로 바뀌")[0].split("에서 ")
+        assert float(after) < float(before)
+    set_range(page, "#d-inputs input", 3)
+    assert "+3.00" in page.inner_text("#d-inputs")
+    page.keyboard.press("r")
+    page.keyboard.press("p")
+    page.wait_for_timeout(2100)
+    assert "앞으로 2/8" in page.inner_text("#status")
+    page.keyboard.press("p")
+
+
+def check_verify(page):
+    page.keyboard.press("4")
+    page.click("#d-verify")
+    gaps = page.eval_on_selector_all("#d-report tr[data-gap]", "els => els.map(e => Number(e.dataset.gap))")
+    assert len(gaps) == 3 and max(gaps) < 1e-9
+    assert "같습니다" in page.inner_text("#d-report")
+    load(page, LONGEST)
+    page.click("#d-verify")
+    assert "같습니다" in page.inner_text("#d-report")
+    load(page, EASY)
+    assert page.inner_text("#d-report") == ""
+
+
+def check_terms(page):
+    for key in "1234":
+        page.keyboard.press(key)
+        text = page.inner_text("body")
+        assert "실제 LLM에서는" in text
+        assert not any(word in text for word in ("벌점", "undefined", "NaN", "{{"))
+
+
+CHECKS = (check_tabs, check_mlp_steps, check_mlp_learns, check_mlp_drag, check_token_pick, check_attention_steps,
+          check_attention_learns, check_layout, check_longest_stays_smooth, check_lr_blowup, check_playground,
+          check_verify, check_terms)
+
+
+def take_shots(page, folder):
+    load(page, EASY)
+    page.keyboard.press("2")
+    for _ in range(6):
+        page.keyboard.press("Space")
+    page.screenshot(path=folder / "mlp-step.png", full_page=True)
+    play(page, "n", 3000)
+    page.screenshot(path=folder / "mlp-play.png", full_page=True)
+    page.keyboard.press("3")
+    page.click("#ch3 .use-text")
+    play(page, "a", 6000)
+    page.click("#a-tokens button >> nth=13")
+    page.screenshot(path=folder / "attention.png", full_page=True)
+    page.keyboard.press("4")
+    page.click("#d-examples button >> nth=2")
+    for _ in range(13):
+        page.keyboard.press("Space")
+    page.click("#d-verify")
+    page.screenshot(path=folder / "autodiff.png", full_page=True)
+
+
+if __name__ == "__main__":
+    run(CHECKS, take_shots)
