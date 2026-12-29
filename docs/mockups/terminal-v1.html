@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>My Tiny LM: 터미널 시안</title>
+<style>
+  @font-face { font-family:'D2Coding'; src:url('/files/D2Coding.woff2') format('woff2'); }
+  :root { --bg:#020617; --panel:#0b1224; --line:#334155; --text:#e2e8f0; --muted:#94a3b8; --accent:#b79ad0; --ok:#7fc8a9; --pos:#338ced; --neg:#eb6263; --mid:#1e293b; }
+  * { box-sizing:border-box; margin:0; }
+  body { background:var(--bg); color:var(--text); font:15px/1.6 'D2Coding'; padding:24px; }
+  button { font:inherit; }
+  .app { max-width:1180px; margin:0 auto; }
+  header { display:flex; gap:20px; align-items:center; margin-bottom:8px; }
+  header img { width:84px; height:84px; border-radius:10px; }
+  h1 { font-size:22px; font-weight:400; }
+  .muted { color:var(--muted); }
+  .accent { color:var(--accent); }
+  .ok { color:var(--ok); }
+  .prompt { margin-top:24px; }
+  .prompt::before { content:'tiny-lm> '; color:var(--accent); }
+  .cursor { display:inline-block; width:.55em; height:1.1em; background:var(--accent); vertical-align:-3px; animation:blink 1.1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity:0; } }
+  @media (prefers-reduced-motion:reduce) { .cursor { animation:none; } }
+  .comment { color:var(--muted); margin:6px 0; }
+  .comment b { color:var(--ok); font-weight:400; }
+  .box { position:relative; border:1px solid var(--line); padding:20px 14px 12px; margin-top:18px; min-width:0; }
+  .box > .title { position:absolute; top:-.85em; left:10px; background:var(--bg); padding:0 8px; }
+  .box.now { border-color:var(--accent); }
+  .box.now > .title { color:var(--accent); }
+  .box.todo > :not(.title) { opacity:.35; }
+  .cards { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; }
+  .two { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14px; }
+  pre { font:inherit; white-space:pre; overflow:hidden; }
+  #curve { line-height:1.02; color:var(--accent); }
+  .num { font-size:26px; }
+  .keys { display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; }
+  .keys button { background:transparent; color:var(--text); border:1px solid var(--line); padding:4px 12px; cursor:pointer; }
+  .keys button:hover, .keys button:focus-visible { border-color:var(--accent); color:var(--accent); outline:none; }
+  .keys button:disabled { opacity:.45; cursor:default; color:var(--muted); border-color:var(--line); }
+  table { border-collapse:collapse; }
+  th { font-weight:400; color:var(--muted); padding:3px 14px; }
+  td { padding:3px 14px; border:1px solid var(--bg); text-align:right; }
+  tr.active th { color:var(--accent); }
+  tr.active th::before { content:'▶ '; }
+  .bars span { display:block; white-space:pre; }
+  .hit { color:var(--ok); }
+  footer { position:sticky; bottom:0; margin-top:24px; background:var(--accent); color:#1b1026; padding:3px 12px; display:flex; justify-content:space-between; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <img src="/files/logo-192.png" alt="My Tiny LM 마스코트">
+    <div>
+      <h1>My Tiny LM</h1>
+      <div class="muted">앞 글자 하나로 다음 글자를 맞히는 언어 모델</div>
+      <div class="muted">화면 시안입니다. 숫자는 임시 코드로 실제 계산한 값입니다.</div>
+    </div>
+  </header>
+
+  <div class="prompt">글 먹이기 "나는 나비 나무"</div>
+  <div class="ok">토큰 5종, 글자 쌍 7개, 가중치 25개를 만들었습니다.</div>
+  <div class="comment"># <b>실제 LLM에서는</b> 글자 대신 단어 조각을 토큰으로 쓰고, 종류가 보통 수만~수십만 개입니다.</div>
+
+  <div class="prompt">한 단계씩 학습<span id="pairLabel"></span></div>
+  <div class="keys">
+    <button id="next">[Space] 다음 계산</button>
+    <button id="reset">[R] 처음으로</button>
+    <button disabled>[P] 연속 재생 (시안에서는 꺼짐)</button>
+    <button disabled>학습률 1.00</button>
+  </div>
+  <div class="cards" id="cards"></div>
+  <div class="comment" id="comment"></div>
+
+  <div class="two">
+    <div class="box"><span class="title">가중치(weight)</span><div id="weights"></div>
+      <div class="muted" style="margin-top:8px">행: 지금 글자, 열: 다음 글자</div></div>
+    <div class="box"><span class="title">손실(loss)</span><pre id="curve" aria-label="60회 학습하는 동안 줄어드는 평균 손실"></pre></div>
+  </div>
+
+  <div class="prompt">글 써보기 --시작 "나"</div>
+  <div><span class="muted">학습 전  </span><span id="before"></span></div>
+  <div><span class="muted">학습 후  </span><span id="after" class="ok"></span></div>
+  <div class="prompt"><span class="cursor"></span></div>
+  <footer><span id="status"></span><span>Space 다음 · R 처음으로</span></footer>
+</div>
+
+<script>
+(() => {
+  const text = '나는 나비 나무', V = [...new Set(text)], n = V.length;
+  const show = c => c === ' ' ? '␣ ' : c;
+  const ids = [...text].map(c => V.indexOf(c));
+  const pairs = ids.slice(1).map((b, i) => [ids[i], b]);
+  let seed = 7;
+  const rnd = () => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return (seed >>> 0) / 4294967296; };
+  const W0 = V.map(() => V.map(() => (rnd() - .5) * .02));
+  const soft = row => { const m = Math.max(...row), e = row.map(v => Math.exp(v - m)), s = e.reduce((a, b) => a + b); return e.map(v => v / s); };
+  const mean = W => pairs.reduce((s, [a, b]) => s - Math.log(soft(W[a])[b]), 0) / pairs.length;
+
+  const from = 0, to = 3;
+  const p = soft(W0[from]), g = p.map((v, i) => v - (i === to)), loss = -Math.log(p[to]);
+  const W1 = W0.map((r, i) => i === from ? r.map((v, c) => v - g[c]) : r);
+  const p1 = soft(W1[from]);
+
+  // Full training run, only to draw a real curve and real samples.
+  let T = W0.map(r => [...r]);
+  const losses = [mean(T)];
+  for (let s = 0; s < 300; s++) {
+    const G = V.map(() => Array(n).fill(0));
+    for (const [a, b] of pairs) soft(T[a]).forEach((v, c) => G[a][c] += (v - (c === b)) / pairs.length);
+    T = T.map((r, i) => r.map((v, c) => v - G[i][c]));
+    losses.push(mean(T));
+  }
+  const write = W => {
+    let i = from, out = V[i];
+    while (out.length < 14 && pairs.some(([a]) => a === i)) {
+      let r = rnd(), q = soft(W[i]), k = 0;
+      while (k < n - 1 && (r -= q[k]) > 0) k++;
+      i = k; out += V[i];
+    }
+    return out;
+  };
+  document.getElementById('before').textContent = write(W0);
+  document.getElementById('after').textContent = write(T);
+
+  const sg = (v, d = 2) => (v < 0 ? '−' : '+') + Math.abs(v).toFixed(d);
+  const pct = v => (v * 100).toFixed(1).padStart(5) + '%';
+  const bar = (v, w) => '█'.repeat(Math.round(v * w)).padEnd(w, '░');
+
+  const curve = () => {
+    const w = 46, h = 9, top = 1.7, floor = 0.4;
+    const ticks = ' ▁▂▃▄▅▆▇█', rows = [];
+    for (let y = h - 1; y >= 0; y--) {
+      let line = '';
+      for (let x = 0; x < w; x++) {
+        const level = (losses[Math.round(x * 60 / (w - 1))] - floor) / (top - floor) * h - y;
+        line += ticks[Math.max(0, Math.min(8, Math.round(level * 8)))];
+      }
+      const label = y === h - 1 ? '1.70' : y === 0 ? '0.40' : '    ';
+      rows.push(label + ' │' + line);
+    }
+    return rows.join('\n') + '\n     └' + '─'.repeat(w) + '\n      0회' + '60회'.padStart(w - 6)
+      + `\n\n시작 ${losses[0].toFixed(3)} → 60회 ${losses[60].toFixed(3)}  (최저 0.471)`;
+  };
+  document.getElementById('curve').textContent = curve();
+
+  const notes = [
+    '다음 토큰의 확률을 구하는 기본 원리는 같습니다. 다만 앞의 글 전체를 보고 계산합니다.',
+    '사전 학습에서도 정답 토큰에 준 확률로 손실을 구합니다.',
+    '역전파(backpropagation)로 모든 가중치의 기울기를 한 번에 구합니다.',
+    '사람이 가중치를 하나씩 맞추지 않습니다. 사람은 데이터와 모델 구조, 학습률을 정합니다.'
+  ];
+  const names = ['1 예측', '2 손실', '3 기울기', '4 수정'];
+  let stage = 0;
+
+  function render() {
+    const rows = f => '<div class="bars">' + V.map((c, i) => `<span class="${i === to ? 'hit' : ''}">${show(c)} ${f(i)}</span>`).join('') + '</div>';
+    const body = [
+      rows(i => bar(p[i], 14) + ' ' + pct(p[i])),
+      `<div class="num">${loss.toFixed(3)}</div><div class="muted">정답 "비"의 확률</div><div>${pct(p[to]).trim()}</div><div class="muted">낮을수록 손실이 큽니다</div>`,
+      rows(i => sg(g[i]) + (g[i] < 0 ? '  ↑ 올린다' : '  ↓ 내린다')),
+      `<div class="muted">가중치 "나→비"</div><div>${sg(W0[from][to])} → <span class="ok">${sg(W1[from][to])}</span></div><div class="muted">"비"의 확률</div><div>${pct(p[to]).trim()} → <span class="ok">${pct(p1[to]).trim()}</span></div>`
+    ];
+    document.getElementById('cards').innerHTML = body.map((b, i) =>
+      `<div class="box ${i === stage ? 'now' : i > stage ? 'todo' : ''}"><span class="title">${names[i]}</span>${b}</div>`).join('');
+    document.getElementById('comment').innerHTML = `# <b>실제 LLM에서는</b> ${notes[stage]}`;
+    const W = stage === 3 ? W1 : W0;
+    document.getElementById('weights').innerHTML = '<table><tr><th></th>' + V.map(c => `<th>${show(c)}</th>`).join('') + '</tr>' +
+      W.map((r, i) => `<tr class="${i === from ? 'active' : ''}"><th>${show(V[i])}</th>` + r.map(v =>
+        `<td style="background:color-mix(in srgb, ${v < 0 ? 'var(--neg)' : 'var(--pos)'} ${Math.min(Math.abs(v), 1) * 70}%, var(--mid))">${sg(v)}</td>`).join('') + '</tr>').join('') + '</table>';
+    document.getElementById('pairLabel').textContent = ' "나" → "비"';
+    document.getElementById('status').textContent = `${names[stage]} · 글자 쌍 4/7 · 수정 ${stage === 3 ? 1 : 0}회`;
+    document.getElementById('next').disabled = stage === 3;
+  }
+  const next = () => { if (stage < 3) { stage++; render(); } };
+  const reset = () => { stage = 0; render(); };
+  document.getElementById('next').onclick = next;
+  document.getElementById('reset').onclick = reset;
+  addEventListener('keydown', e => {
+    if (e.code === 'Space') { e.preventDefault(); next(); }
+    if (e.code === 'KeyR' && !e.ctrlKey && !e.metaKey) reset();
+  });
+  addEventListener('keyup', e => { if (e.code === 'Space') e.preventDefault(); });
+  render();
+})();
+</script>
+</body>
+</html>
