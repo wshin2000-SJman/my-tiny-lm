@@ -48,6 +48,10 @@
     const button = event.target.closest('button');
     if (button) open(Number(button.dataset.chapter));
   });
+  document.querySelectorAll('.go').forEach(button => button.addEventListener('click', () => {
+    open(Number(button.dataset.chapter));
+    $('tabs').scrollIntoView();
+  }));
   $('feed').addEventListener('submit', event => {
     event.preventDefault();
     if (loadText($('text-input').value)) $('text-input').blur();

@@ -119,6 +119,7 @@ function createBigram(lm, app) {
     renderHand();
     renderLoss();
     $('sample-before').textContent = state.firstSamples[Number($('start').value)];
+    $('write-note').hidden = state.count > 0;
     app.showStatus();
   }
 

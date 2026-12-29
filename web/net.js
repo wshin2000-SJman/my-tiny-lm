@@ -16,8 +16,10 @@ const netControls = p => `
   </div>
   <p id="${p}-lr-warning" class="warn" hidden>학습률이 큽니다. 손실이 튀거나 덜 배운 채로 멈출 수 있습니다.</p>
   <p id="${p}-tokens" class="tokens" aria-label="학습하는 글"></p>
+  <p class="legend"><span class="token from">보라 테두리</span> 지금 보는 글자 <span class="token to">초록 테두리</span> 맞혀야 할 정답 글자 <span>· 글자를 누르면 위치가 바뀝니다</span></p>
   <p id="${p}-mode"></p>
-  <p id="${p}-story" class="story"></p>`;
+  <p id="${p}-story" class="story"></p>
+  <p class="legend">카드 속 숫자 칸 <span class="swatch pos">파랑</span> 양수(+) <span class="swatch neg">빨강</span> 음수(−)</p>`;
 
 const netResult = p => `
   <section class="box"><h3>평균 손실</h3>
@@ -35,6 +37,7 @@ const netResult = p => `
   <div class="keys">
     <label>시작 글자 <select id="${p}-start"></select></label>
     <button id="${p}-generate">이어 쓰기</button>
+    <span id="${p}-write-note" class="muted">아직 공부 전이에요. 먼저 [P]로 50회쯤 공부시킨 뒤 눌러 보세요.</span>
   </div>
   <p><span class="muted">학습 전 </span><span id="${p}-sample-before"></span></p>
   <p><span class="muted">지금 &nbsp; &nbsp;</span><span id="${p}-sample-after" class="ok"></span></p>
@@ -194,6 +197,7 @@ function createNetChapter({ p, root, lm, app, net, view, lrWarning }) {
     const bigram = lm.lossFloor();
     el('mean-loss').textContent = net().meanLoss().toFixed(3);
     el('count').textContent = state.count;
+    el('write-note').hidden = state.count > 0;
     drawCurve(history.list, state.count, [{ value: bigram, label: '1단계의 한계' }, ...view.lines()]);
     el('sample-before').textContent = state.firstSamples[Number(el('start').value)];
     app.showStatus();

@@ -46,8 +46,23 @@
     <button data-chapter="3" aria-pressed="false">[4] 자동 미분기</button>
   </nav>
 
+  <details class="glossary"><summary>용어를 쉬운 말로 보기</summary>
+    <dl>
+      <dt>토큰</dt><dd>AI가 글을 자르는 단위. 여기서는 글자 하나</dd>
+      <dt>가중치</dt><dd>학습하며 고쳐 가는 숫자. 1단계에서는 다음 글자 후보에 매기는 점수</dd>
+      <dt>소프트맥스</dt><dd>점수를 합이 100%인 확률로 바꾸는 계산</dd>
+      <dt>손실</dt><dd>틀린 정도를 매긴 벌점. 0에 가까울수록 정답을 잘 맞힌 것</dd>
+      <dt>기울기</dt><dd>벌점을 줄이려면 숫자를 올릴지 내릴지, 얼마나 고칠지 알려주는 값</dd>
+      <dt>학습률</dt><dd>한 번에 숫자를 고치는 보폭</dd>
+      <dt>임베딩</dt><dd>글자 하나를 나타내는 숫자 좌표</dd>
+      <dt>역전파</dt><dd>벌점에서 거꾸로 거슬러 가며 각 숫자의 책임을 나누는 과정</dd>
+      <dt>어텐션</dt><dd>앞의 글자 중 어디를 얼마나 볼지 비율로 정하는 방법</dd>
+    </dl>
+  </details>
+
   <main class="chapter" id="ch1">
   <h2 class="prompt">학습</h2>
+  <p class="question">AI는 어떻게 틀린 것을 고치며 말을 배울까요?</p>
   <p>앞 글자 하나만 보고 다음 글자를 맞힙니다. 예측, 손실, 기울기, 수정이라는 학습의 기본 순서를 익힙니다.</p>
   <section class="box mission"><h3>따라 해보기</h3>
     <ol>
@@ -69,6 +84,7 @@
   </div>
   <p class="muted">학습률은 한 번에 가중치를 고치는 폭입니다. <span id="lr-warning" class="warn" hidden>너무 크면 정답을 지나쳐 손실이 튈 수 있습니다.</span></p>
   <p id="tokens" aria-label="학습하는 글"></p>
+  <p class="legend"><span class="token from">보라 테두리</span> 지금 보는 글자 <span class="token to">초록 테두리</span> 맞혀야 할 정답 글자</p>
   <p id="mode"></p>
   <p id="story" class="story"></p>
 
@@ -117,6 +133,7 @@
   <div class="table-area">
     <section class="box"><h3>가중치(weight)</h3>
       <p class="muted">모델이 학습으로 바꾸는 숫자입니다. 배운 내용이 모두 여기에 담깁니다. 행은 지금 글자, 열은 다음 글자입니다. 이 글에서는 모두 <span id="weight-count"></span>개입니다.</p>
+      <p class="legend"><span class="swatch pos">파랑</span> 양수(+) <span class="swatch neg">빨강</span> 음수(−)</p>
       <table id="weights"></table>
       <details class="real-llm"><summary>실제 LLM에서는</summary>
         <p>가중치가 수십억 개 이상이고, 숫자 하나만 보고 뜻을 읽기 어렵습니다. 여기서는 칸마다 "나 다음에 비"처럼 뜻이 있습니다.</p></details>
@@ -156,12 +173,17 @@
   <div class="keys">
     <label>시작 글자 <select id="start"></select></label>
     <button id="generate">이어 쓰기</button>
+    <span id="write-note" class="muted">아직 공부 전이에요. 먼저 [P]로 50회쯤 공부시킨 뒤 눌러 보세요.</span>
   </div>
   <p><span class="muted">학습 전 </span><span id="sample-before"></span></p>
   <p><span class="muted">지금 &nbsp; &nbsp;</span><span id="sample-after" class="ok"></span></p>
   <p id="stop-reason" class="muted"></p>
   <details class="real-llm"><summary>실제 LLM에서는</summary>
     <p>같은 방식으로 확률에 따라 토큰을 하나씩 이어 씁니다. 대화형 모델은 사전 학습 뒤에 지시를 따르도록 추가 학습을 거칩니다.</p></details>
+  <section class="box bridge"><h3>다음 단계로</h3>
+    <p>앞 글자 하나만 봐서는 구분할 수 없는 글이 있어요. "나는 나비 나무"에서 "나" 다음은 "는", "비", "무" 중 무엇일까요?</p>
+    <button class="go" data-chapter="1">[2] 신경망으로 이동</button>
+  </section>
   </main>
 
   <main class="chapter" id="ch2" hidden>

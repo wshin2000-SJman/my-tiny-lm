@@ -33,6 +33,19 @@ h1 { font-size: 22px; }
 .intro strong { color: var(--accent); font-weight: inherit; }
 
 .story { margin: 8px 0 4px; padding: 8px 14px; border-left: 3px solid var(--ok); background: var(--mid); min-height: 2.7em; }
+.question { color: var(--accent); font-size: 17px; }
+.analogy { padding: 8px 14px; border-left: 3px solid var(--ok); background: var(--mid); }
+.legend { color: var(--muted); font-size: 13px; margin: 4px 0; }
+.legend .token, .swatch { margin-left: 8px; }
+.swatch { padding: 0 6px; color: var(--text); }
+.swatch.pos { background: color-mix(in srgb, var(--pos) 60%, var(--bg)); }
+.swatch.neg { background: color-mix(in srgb, var(--neg) 60%, var(--bg)); }
+.bridge p { margin-bottom: 10px; }
+.glossary { margin: 12px 0; color: var(--muted); }
+.glossary summary { color: var(--ok); cursor: pointer; }
+.glossary dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 16px; margin: 8px 0 0 16px; }
+.glossary dt { color: var(--text); }
+.glossary dd { margin: 0; }
 .mission { margin-bottom: 14px; }
 .mission ol { padding-left: 2em; }
 .mission li + li { margin-top: 4px; }

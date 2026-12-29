@@ -120,6 +120,35 @@ def check_missions(page):
     page.keyboard.press("r")
 
 
+def check_guides(page):
+    """용어표, 핵심 질문, 다음 단계 단추, 글쓰기 안내, 범례."""
+    load(page, EASY)
+    page.keyboard.press("1")
+    assert page.locator(".glossary dd:visible").count() == 0
+    page.click(".glossary summary")
+    assert page.locator(".glossary dt:visible").count() == 9
+    for width in (1280, 900):
+        page.set_viewport_size({"width": width, "height": 900})
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
+    page.set_viewport_size({"width": 1280, "height": 900})
+    page.click(".glossary summary")
+    for chapter, prefix in ((1, ""), (2, "n-"), (3, "a-")):
+        assert page.locator(f"#ch{chapter} .question:visible").count() == 1
+        assert page.locator(f"#ch{chapter} .legend:visible").count() == 2
+        assert page.is_visible(f"#{prefix}write-note")
+        page.keyboard.press("p")
+        page.wait_for_timeout(400)
+        page.keyboard.press("p")
+        assert not page.is_visible(f"#{prefix}write-note")
+        page.keyboard.press("r")
+        assert page.is_visible(f"#{prefix}write-note")
+        page.click(f"#ch{chapter} .go")
+        assert page.is_visible(f"#ch{chapter + 1}") and not page.is_visible(f"#ch{chapter}")
+        assert page.get_attribute(f"#tabs button >> nth={chapter}", "aria-pressed") == "true"
+        assert page.evaluate("document.querySelector('#tabs').getBoundingClientRect().top") >= -1
+    assert page.locator("#ch4 .question:visible, #ch4 .analogy:visible").count() == 2
+
+
 def check_mlp_learns(page):
     page.keyboard.press("2")
     load(page, EASY)
@@ -359,7 +388,8 @@ def check_terms(page):
         assert "벌점" not in expert_text(page)
 
 
-CHECKS = (check_tabs, check_stories, check_missions,check_mlp_steps, check_mlp_learns, check_mlp_drag, check_token_pick, check_attention_steps,
+CHECKS = (check_tabs, check_stories, check_missions, check_guides, check_mlp_steps,
+          check_mlp_learns, check_mlp_drag, check_token_pick, check_attention_steps,
           check_attention_learns, check_layout, check_longest_stays_smooth, check_lr_blowup, check_blowup_is_undone,
           check_table_matches_sentence, check_log_keeps_even_spacing, check_drag_survives_tab_change, check_playground,
           check_verify, check_terms)
