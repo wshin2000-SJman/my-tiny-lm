@@ -2,7 +2,7 @@
 (async () => {
   const SAMPLE_LEN = 20;
   const MAX_POINTS = 2000;
-  const LR_WARNING = 30;
+  const LR_WARNING = 7; // 글에 따라 이쯤부터 손실이 튀기 시작한다
   const SLIDER_LIMIT = 5;
 
   const $ = id => document.getElementById(id);
@@ -52,7 +52,8 @@
     const result = lm.load(raw, newSeed());
     if (!result.ok) {
       $('text-error').textContent = `서로 다른 글자가 ${result.count}종입니다. 띄어쓰기를 포함해 2~12종으로 맞춰 주세요.`;
-      return;
+      render();
+      return false;
     }
     state.text = normalizeText(raw);
     const cut = raw.normalize('NFC').replace(/\s+/g, ' ').trim() !== state.text;
@@ -61,6 +62,7 @@
     buildTable();
     $('start').innerHTML = lm.vocab.map((_, i) => `<option value="${i}">${name(i)}</option>`).join('');
     render();
+    return true;
   }
 
   function record(single) {
@@ -105,7 +107,8 @@
     pause();
     const before = lm.meanLoss();
     lm.setWeight(state.row, state.col, value);
-    state.handLoss = before;
+    state.handLoss ??= before; // 칸을 고른 뒤의 변화 전체를 보여준다
+    state.history.at(-1).loss = lm.meanLoss();
     state.view = 'all';
     render();
   }
@@ -120,9 +123,11 @@
   // ---------- 연속 재생 ----------
   let lastTime = 0;
   let owed = 0;
+  let frame = 0;
 
   function pause() {
     state.playing = false;
+    cancelAnimationFrame(frame);
   }
 
   function togglePlay() {
@@ -132,7 +137,7 @@
       Object.assign(state, { playing: true, view: 'all', handLoss: null, problem: '' });
       lastTime = performance.now();
       owed = 0;
-      requestAnimationFrame(tick);
+      frame = requestAnimationFrame(tick);
     }
     render();
   }
@@ -153,7 +158,7 @@
       state.problem = '숫자가 너무 커져 계산을 멈췄습니다. 학습률을 낮추고 [R]로 처음부터 시작해 주세요.';
     }
     if (times > 0 || !state.playing) render();
-    requestAnimationFrame(tick);
+    if (state.playing) frame = requestAnimationFrame(tick);
   }
 
   // ---------- 그리기 ----------
@@ -220,16 +225,17 @@
     });
 
     $('card-probs').innerHTML = rows(i => `${bar(d.probs[i])} ${percent(d.probs[i]).padStart(6)}`);
+    // 반올림한 숫자로 검산하면 끝자리가 다를 수 있어 결과 앞에는 ≈를 쓴다.
     // 가중치가 아주 크면 e의 거듭제곱을 숫자로 적을 수 없어 결과만 보여준다.
     $('probs-numbers').innerHTML = formula(sub('p', name(col)) + mo('=') +
       (Math.abs(w) <= 20 && p >= 0.001
-        ? `<mfrac><msup><mi>e</mi>${mn(plain(w, 2))}</msup>${mn((Math.exp(w) / p).toFixed(2))}</mfrac>` + mo('=')
+        ? `<mfrac><msup><mi>e</mi>${mn(plain(w, 2))}</msup>${mn((Math.exp(w) / p).toFixed(2))}</mfrac>` + mo('≈')
         : '') + mn(p.toFixed(3)));
 
     $('loss-label').textContent = single ? `정답 "${show(lm.vocab[col])}"에 준 확률로 계산합니다` : '모든 글자 쌍의 평균입니다';
     $('pair-loss').textContent = d.loss.toFixed(3);
     $('loss-numbers').innerHTML = !single ? '' : formula('<mi>L</mi>' + mo('=') +
-      (p >= 0.001 ? `${mo('−')}<mi>ln</mi>${mo('(')}${mn(p.toFixed(3))}${mo(')')}${mo('=')}` : '') + mn(d.loss.toFixed(3)));
+      (p >= 0.001 ? `${mo('−')}<mi>ln</mi>${mo('(')}${mn(p.toFixed(3))}${mo(')')}${mo('≈')}` : '') + mn(d.loss.toFixed(3)));
 
     $('grad-label').textContent = single ? '예측 확률에서 정답을 뺍니다' : '모든 글자 쌍의 기울기를 평균 냅니다';
     $('card-grad').innerHTML = rows(i => {
@@ -249,7 +255,7 @@
           `<div class="muted">평균 손실</div><div>${d.mean.toFixed(3)} → ${state.after.mean.toFixed(3)}</div>`
         : `<div class="muted">다음에 고칠 값입니다</div>`);
     $('fix-numbers').innerHTML = formula(
-      mn(plain(w)) + mo('−') + mn(fixed ? state.after.lr : lrText()) + mo('×') + mo('(') + mn(plain(g)) + mo(')') + mo('=') + mn(plain(newWeight)));
+      mn(plain(w)) + mo('−') + mn(fixed ? state.after.lr : lrText()) + mo('×') + mo('(') + mn(plain(g, learningRate() < 10 ? 3 : 5)) + mo(')') + mo('≈') + mn(plain(newWeight)));
     $('mean-rose').hidden = !(fixed && state.after.mean > d.mean);
   }
 
@@ -312,6 +318,7 @@
       .map(h => `<circle cx="${x(h.count).toFixed(1)}" cy="${y(h.loss).toFixed(1)}" r="4" fill="var(--ok)"/>`).join('');
     $('curve').dataset.points = history.length;
     $('curve').dataset.max = maxLoss;
+    $('curve').dataset.last = history.at(-1).loss;
     $('curve').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="수정 횟수에 따른 평균 손실">
       <path d="M${LEFT} ${TOP}V${H - BOTTOM}H${W - RIGHT}" fill="none" stroke="var(--line)"/>
       <line x1="${LEFT}" x2="${W - RIGHT}" y1="${y(floor)}" y2="${y(floor)}" stroke="var(--muted)" stroke-dasharray="5 5"/>
@@ -351,7 +358,7 @@
   // ---------- 단추와 단축키 ----------
   $('feed').addEventListener('submit', event => {
     event.preventDefault();
-    loadText($('text-input').value);
+    if (loadText($('text-input').value)) $('text-input').blur();
   });
   $('step').addEventListener('click', step);
   $('play').addEventListener('click', togglePlay);
@@ -391,22 +398,24 @@
     select(Number(td.dataset.r), Number(td.dataset.c));
     if (move) {
       const value = Math.round((Number(td.dataset.value) + move * 0.1) * 10) / 10;
-      setWeight(Math.max(-SLIDER_LIMIT, Math.min(SLIDER_LIMIT, value)));
+      // 학습으로 범위를 넘은 가중치는 안쪽으로만 옮길 수 있다.
+      if (value * move <= SLIDER_LIMIT) setWeight(value);
     }
   });
 
-  // 마우스로 누른 단추에 초점이 남으면 Space가 그 단추를 다시 누르므로 초점을 뺀다.
+  // 조작한 자리에 초점이 남으면 단축키가 그 자리에서 다르게 동작하므로 초점을 뺀다.
   document.addEventListener('click', event => {
-    if (event.detail > 0) event.target.closest('button')?.blur();
+    if (event.detail > 0) event.target.closest('button, summary')?.blur();
   });
+  document.querySelectorAll('select').forEach(el => el.addEventListener('change', () => el.blur()));
   document.addEventListener('keydown', event => {
-    if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.target.closest('#text-input, select')) return;
     if (event.code === 'Space' && event.target.closest('button, summary')) return;
     const action = { Space: step, KeyP: togglePlay, KeyR: reset }[event.code];
     if (!action) return;
     event.preventDefault();
-    action();
+    if (!event.repeat) action();
   });
 
   loadText($('text-input').value);

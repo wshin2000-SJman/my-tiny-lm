@@ -172,6 +172,86 @@ def check_play(page):
     page.click("#reset")
 
 
+def check_bad_text_while_playing(page):
+    page.keyboard.press("p")
+    load(page, "가가가")
+    assert not playing(page) and "멈춤" in page.inner_text("#status")
+    load(page, "나는 나비 나무")
+
+
+def check_hand_drag(page):
+    """끌기 전체의 손실 변화를 보여주고, 곡선에도 손으로 바꾼 손실이 남는다."""
+    page.click('#weights td[data-r="0"][data-c="3"]')
+    start = page.inner_text("#mean-loss")
+    for value in (0.5, 1, 1.5, 2):
+        set_range(page, "#weight-slider", value)
+    assert page.inner_text("#hand-loss").startswith(start + " →")
+    assert abs(float(page.get_attribute("#curve", "data-last")) - mean_loss(page)) < 0.001
+    page.click("#reset")
+
+
+def check_large_weight_arrow(page):
+    set_range(page, "#lr", 2)
+    for _ in range(4):
+        page.click("#step")
+    big = weights(page)[1]
+    assert big > 5
+    page.focus('#weights td[data-r="0"][data-c="1"]')
+    page.keyboard.press("ArrowUp")
+    assert weights(page)[1] == big
+    set_range(page, "#lr", 0)
+    page.click("#reset")
+
+
+def check_lr_warning(page):
+    set_range(page, "#lr", 0.9)  # 학습률 7.9부터 손실이 튀는 글이 있다
+    assert page.is_visible("#lr-warning")
+    set_range(page, "#lr", 0)
+
+
+def check_focus(page):
+    page.locator("details.real-llm summary").first.click()
+    page.keyboard.press("Space")
+    assert page.locator(".stage.now").count() == 1
+    page.locator("details.real-llm summary").first.click()
+    page.focus("#speed")
+    page.select_option("#speed", "10")
+    page.keyboard.press("p")
+    assert playing(page)
+    page.keyboard.press("p")
+    page.focus("#text-input")
+    page.keyboard.press("Enter")
+    page.keyboard.press("Space")
+    assert page.input_value("#text-input") == "나는 나비 나무"
+    assert page.locator(".stage.now").count() == 1
+    page.evaluate("scrollTo(0, 0)")
+    for _ in range(4):
+        page.keyboard.down("Space")  # 두 번째부터는 누르고 있는 반복 입력
+    page.keyboard.up("Space")
+    page.wait_for_timeout(300)
+    assert page.evaluate("scrollY") == 0
+    page.click("#reset")
+
+
+def check_single_loop(page):
+    page.evaluate("""() => {
+        const original = window.requestAnimationFrame;
+        window.frames_asked = 0;
+        window.requestAnimationFrame = f => { window.frames_asked++; return original(f); };
+    }""")
+    for _ in range(4):
+        page.evaluate("document.getElementById('play').click()")
+    page.evaluate("for (let i = 0; i < 9; i++) document.getElementById('play').click()")
+    page.evaluate("window.frames_asked = 0")
+    frames = page.evaluate("""() => new Promise(done => {
+        let n = 0;
+        const count = () => { if (++n === 20) done(window.frames_asked); else setTimeout(count, 16); };
+        count();
+    })""")
+    page.click("#play")
+    assert frames <= 40, frames  # 루프가 여러 개면 100번을 넘는다
+
+
 def check_write(page):
     page.select_option("#start", "4")
     page.click("#generate")
@@ -194,7 +274,7 @@ def check_explanations(page):
 
 def main():
     shots = Path(sys.argv[1]) if len(sys.argv) > 1 else None
-    problems = []
+    problems, failed = [], []
     with sync_playwright() as p:
         browser = p.chromium.launch()
         page = browser.new_page(viewport={"width": 1280, "height": 900})
@@ -204,10 +284,17 @@ def main():
         page.on("request", lambda r: problems.append(r.url) if r.url.startswith("http") else None)
         page.goto(PAGE.as_uri())
         page.wait_for_selector("#weights td")
-        for check in (check_page, check_text, check_hand, check_steps, check_play, check_write,
-                      check_explanations):
-            check(page)
-            print("ok", check.__name__)
+        for check in (check_page, check_text, check_hand, check_steps, check_play, check_bad_text_while_playing,
+                      check_hand_drag, check_large_weight_arrow, check_lr_warning, check_focus,
+                      check_single_loop, check_write, check_explanations):
+            try:
+                check(page)
+                print("ok", check.__name__)
+            except Exception as error:  # 하나가 실패해도 나머지를 마저 확인한다
+                failed.append(check.__name__)
+                print("실패", check.__name__, repr(error)[:200])
+                page.reload()
+                page.wait_for_selector("#weights td")
         if shots:
             for _ in range(4):
                 page.click("#step")
@@ -219,6 +306,7 @@ def main():
             page.screenshot(path=shots / "play.png", full_page=True)
         browser.close()
     assert not problems, problems
+    assert not failed, failed
     print("모두 통과")
 
 
