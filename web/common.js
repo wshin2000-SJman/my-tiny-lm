@@ -40,6 +40,27 @@ const mi = v => `<mi>${v}</mi>`;
 const sub = (base, text) => `<msub><mi>${base}</mi><mtext>${text}</mtext></msub>`;
 const formula = body => `<math display="block">${body}</math>`;
 
+// ---------- 일상어 해설 ----------
+// 카드에 보이는 숫자를 같은 형식으로 넣어, 지금 일어난 일을 한두 문장으로 풀어 쓴다.
+const story = {
+  start: '[Space]를 누르면 한 번에 한 단계씩 따라갈 수 있어요.',
+  loss: (p, loss) => (p < 0.5
+    ? `정답에 준 확률이 ${percent(p)}로 낮아서 벌점(손실)이 ${loss.toFixed(3)}점 나왔어요. 0점에 가까울수록 잘 맞힌 거예요.`
+    : `정답에 준 확률이 ${percent(p)}라서 벌점(손실)은 ${loss.toFixed(3)}점이에요. 0점에 가까울수록 잘 맞힌 거예요.`),
+  // 고친 뒤 정답 확률이 어떻게 바뀌었는지
+  fixed(before, after) {
+    const [a, b] = [percent(before), percent(after)];
+    if (a === b) return `정답에 준 확률은 ${a} 그대로예요. 이번에는 거의 바뀌지 않았어요.`;
+    return after > before
+      ? `정답에 준 확률이 ${a} → ${b}로 올랐어요.`
+      : `정답에 준 확률이 ${a} → ${b}로 내려갔어요. 한 번에 너무 많이 고쳐서 지나친 거예요.`;
+  },
+  // 연속 재생이나 손으로 고칠 때
+  overall: (count, first, now) => (count === 0
+    ? `아직 공부를 시작하지 않았어요. 지금 평균 벌점(손실)은 ${now.toFixed(3)}점이에요.`
+    : `${count}번 고치는 동안 평균 벌점(손실)이 ${first.toFixed(3)}점에서 ${now.toFixed(3)}점이 됐어요.`)
+};
+
 // ---------- 손실 기록 ----------
 // 점이 max개를 넘으면 기록 간격을 두 배로 늘린다. 처음부터 끝까지 고르게 남고, 마지막 점은 늘 있다.
 function createLog(max) {

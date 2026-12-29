@@ -2,7 +2,9 @@
 
 사용법: python tests/ui_stages.py [스크린샷을 둘 폴더]
 """
-from ui_check import load, run, set_range
+import re
+
+from ui_check import expert_text, load, run, set_range
 
 EASY = "나는 나비 나무"
 HARD = "비 오면 우산 눈 오면 장갑"
@@ -71,6 +73,27 @@ def steps(page, p, chapter):
 def check_mlp_steps(page):
     page.keyboard.press("2")
     steps(page, "n", "#ch2")
+
+
+def check_stories(page):
+    """2·3단계 해설의 숫자는 카드에 보이는 숫자와 같다."""
+    load(page, EASY)
+    for key, p, guess in (("2", "n", 2), ("3", "a", 3)):
+        page.keyboard.press(key)
+        assert "[Space]" in page.inner_text(f"#{p}-story")
+        told = []
+        for _ in range(6):
+            page.keyboard.press("Space")
+            told.append(page.inner_text(f"#{p}-story"))
+        assert len(set(told)) == 6 and not any("undefined" in t for t in told)
+        answer = page.inner_text(f"#{p}-probs .ok").split()[-1]
+        assert answer in told[guess]
+        assert page.inner_text(f"#{p}-pos-loss") + "점" in told[guess + 1]
+        assert re.search(r"[\d.]+%", told[5]).group() == answer
+        if p == "a":
+            assert page.inner_text("#a-ratios .ok").split()[-1] in told[2]
+            assert page.inner_text("#a-scores .ok").split()[-1] in told[1]
+        page.keyboard.press("r")
 
 
 def check_mlp_learns(page):
@@ -204,6 +227,7 @@ def check_blowup_is_undone(page):
     page.click("#a-play")
     page.wait_for_function("document.getElementById('a-mode').textContent.includes('계산을 멈췄습니다')")
     assert page.get_attribute("#a-play", "aria-pressed") == "false"
+    assert page.text_content("#a-story") == ""  # 경고만 보이게 해설은 비운다
     assert number(page, "#a-mean-loss") <= 1000
     assert "e+" not in page.inner_text("#ch3") and fits(page)
     page.keyboard.press("4")
@@ -303,10 +327,11 @@ def check_terms(page):
         page.keyboard.press(key)
         text = page.inner_text("body")
         assert "실제 LLM에서는" in text
-        assert not any(word in text for word in ("벌점", "undefined", "NaN", "{{"))
+        assert not any(word in text for word in ("undefined", "NaN", "{{"))
+        assert "벌점" not in expert_text(page)
 
 
-CHECKS = (check_tabs, check_mlp_steps, check_mlp_learns, check_mlp_drag, check_token_pick, check_attention_steps,
+CHECKS = (check_tabs, check_stories, check_mlp_steps, check_mlp_learns, check_mlp_drag, check_token_pick, check_attention_steps,
           check_attention_learns, check_layout, check_longest_stays_smooth, check_lr_blowup, check_blowup_is_undone,
           check_table_matches_sentence, check_log_keeps_even_spacing, check_drag_survives_tab_change, check_playground,
           check_verify, check_terms)

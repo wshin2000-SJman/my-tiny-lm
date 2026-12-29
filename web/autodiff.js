@@ -148,16 +148,16 @@ function createAutodiff(lm, app) {
 
   // 지금 채운 칸을 말로 풀어 쓴다.
   function explain({ ops, grads, now, backward, finished }) {
-    if (!now) return '입력값만 있습니다. [Space]를 누르면 왼쪽부터 한 칸씩 계산합니다.';
+    if (!now) return '앞으로 갈 때는 결과를 계산하고, 뒤로 갈 때는 어느 숫자가 그 결과에 얼마나 영향을 줬는지 찾습니다. [Space]를 누르면 왼쪽부터 한 칸씩 계산합니다.';
     const [, name, rule] = OPS[now.op];
     if (backward === 0) {
       const inputs = unary(now.op) ? num(nodes[now.a].value) : `${num(nodes[now.a].value)}, ${num(nodes[now.b].value)}`;
-      return `앞으로 ${state.done}/${ops.length}: ${name}. ${inputs} → ${num(now.value)}` +
+      return `앞으로 ${state.done}/${ops.length}, 결과를 계산하는 중: ${name}. ${inputs} → ${num(now.value)}` +
         (state.done === ops.length ? '. 끝까지 왔습니다. L을 L로 미분하면 1이므로 여기서 1을 들고 뒤로 돌아갑니다.' : '');
     }
     const back = grads.get(now.i);
     const send = (d) => `${num(back)} × ${num(d)} = ${num(back * d)}`;
-    return `뒤로 ${backward}/${ops.length}: ${name}의 미분은 "${rule}"입니다. 뒤에서 온 기울기에 곱해 앞으로 넘깁니다: ` +
+    return `뒤로 ${backward}/${ops.length}, 원인을 거슬러 찾는 중: ${name}의 미분은 "${rule}"입니다. 뒤에서 온 기울기에 곱해 앞으로 넘깁니다: ` +
       (unary(now.op) ? send(now.da) : `${send(now.da)}, ${send(now.db)}`) +
       (finished ? '. 모든 입력의 기울기가 나왔습니다.' : '');
   }

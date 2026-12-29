@@ -16,7 +16,8 @@ const netControls = p => `
   </div>
   <p id="${p}-lr-warning" class="warn" hidden>학습률이 큽니다. 손실이 튀거나 덜 배운 채로 멈출 수 있습니다.</p>
   <p id="${p}-tokens" class="tokens" aria-label="학습하는 글"></p>
-  <p id="${p}-mode"></p>`;
+  <p id="${p}-mode"></p>
+  <p id="${p}-story" class="story"></p>`;
 
 const netResult = p => `
   <section class="box"><h3>평균 손실</h3>
@@ -48,7 +49,7 @@ function createNetChapter({ p, root, lm, app, net, view, lrWarning }) {
   // view 'step': 위치 하나를 카드 한 장씩, 'all': 고른 위치의 지금 값을 카드 전체에
   const state = {
     view: 'step', pos: 0, stage: -1, before: null, after: null,
-    count: 0, firstSamples: [], problem: ''
+    count: 0, firstLoss: 0, firstSamples: [], problem: ''
   };
   const history = createLog(MAX_POINTS);
   const learningRate = () => 10 ** Number(el('lr').value);
@@ -72,7 +73,8 @@ function createNetChapter({ p, root, lm, app, net, view, lrWarning }) {
     Object.assign(state, {
       view: 'step', pos: Math.min(3, lm.pairs.length - 1), stage: -1, before: null, after: null, count: 0, problem: ''
     });
-    history.reset({ count: 0, loss: net().meanLoss(), single: false });
+    state.firstLoss = net().meanLoss();
+    history.reset({ count: 0, loss: state.firstLoss, single: false });
     state.firstSamples = lm.vocab.map((_, i) => net().generate(i, SAMPLE_LEN));
     el('sample-after').textContent = '';
     el('stop-reason').textContent = '';
@@ -179,6 +181,9 @@ function createNetChapter({ p, root, lm, app, net, view, lrWarning }) {
     el('mode').textContent = state.problem || `위치 ${d.pos + 1}/${lm.pairs.length}: ${view.describe(d)}` +
       (stepping ? '' : ' 글자를 누르면 다른 위치를 볼 수 있습니다.');
     el('mode').className = state.problem ? 'warn' : '';
+    el('story').textContent = state.problem ? ''
+      : !stepping ? story.overall(state.count, state.firstLoss, d.mean)
+        : stage === -1 ? story.start : view.tell(d, stage, state.after);
     showPlaying(el('play'), player.playing);
     el('lr-value').textContent = lrText();
     el('lr-warning').hidden = learningRate() < lrWarning;

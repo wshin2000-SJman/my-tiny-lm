@@ -13,6 +13,17 @@ function createMlp(lm, app) {
     onRecord(count) { trail.push({ count, embed: embedOf(net().params()) }); },
     seen: (d, i) => (i > d.pos - 3 ? 0 : null),
     describe: d => `앞 3글자는 "${[...d.context].map(i => show(lm.vocab[i] ?? '∅')).join('')}", 정답은 "${show(lm.vocab[d.target])}"입니다.`,
+    tell(d, stage, after) {
+      const [answer, p] = [show(lm.vocab[d.target]), d.probs[d.target]];
+      return [
+        () => `앞 3글자 "${[...d.context].map(i => show(lm.vocab[i] ?? '∅')).join('')}"를 숫자로 바꿨어요. 글자마다 2개씩, 모두 6개예요.`,
+        () => '뉴런 8개가 그 숫자 6개를 저마다 다르게 섞어서 새 숫자 8개를 만들었어요.',
+        () => `섞은 결과로 다음 글자를 찍어 봤어요. 정답 "${answer}"에 준 확률은 ${percent(p)}예요.`,
+        () => story.loss(p, d.loss),
+        () => '벌점에서 출발해 거꾸로 거슬러 가며, 어느 숫자가 벌점에 얼마나 영향을 줬는지 책임을 나눴어요. 이것이 역전파예요.',
+        () => `숫자 ${d.params.length}개를 조금씩 고쳤어요! ${story.fixed(p, after.probs[d.target])}`
+      ][stage]();
+    },
     lines() {
       const limit = net().limit();
       return limit > 0.0005 ? [{ value: limit, label: '3글자의 한계' }] : [];

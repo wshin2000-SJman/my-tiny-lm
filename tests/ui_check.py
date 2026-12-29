@@ -25,6 +25,18 @@ def count(page):
     return int(page.inner_text("#count"))
 
 
+def expert_text(page):
+    """초심자용 안내를 뺀 화면 글. 여기에는 "벌점"이 아니라 "손실"만 쓴다."""
+    return page.evaluate("""() => {
+        const style = document.createElement('style');
+        style.textContent = '.story, .mission, .glossary, .intro, .question, .bridge, .analogy { display: none !important; }';
+        document.head.append(style);
+        const text = document.body.innerText;
+        style.remove();
+        return text;
+    }""")
+
+
 def set_range(page, selector, value):
     page.eval_on_selector(
         selector,
@@ -266,9 +278,8 @@ def check_explanations(page):
     assert page.locator("#ch1 details.real-llm").count() == 7
     assert page.locator("details.real-llm:not([open])").count() == 0
     assert page.locator("#ch1 math.formula").count() == 5
-    text = page.inner_text("body")
-    assert all(term in text for term in TERMS)
-    assert "벌점" not in text
+    assert all(term in page.inner_text("body") for term in TERMS)
+    assert "벌점" not in expert_text(page)
 
 
 def open_full(page):
@@ -304,7 +315,39 @@ def check_easy_mode(page):
     assert page.locator("details.real-llm:not([open])").count() == 0
 
 
-CHECKS = (check_easy_mode, check_page, check_text, check_hand, check_steps, check_play, check_bad_text_while_playing,
+def check_story(page):
+    """일상어 해설의 숫자는 카드에 보이는 숫자와 같다."""
+    page.click("#reset")
+    assert "[Space]" in page.inner_text("#story")
+    story = {}
+    for i in range(4):
+        page.keyboard.press("Space")
+        story[i] = page.inner_text("#story")
+    answer = page.inner_text("#card-probs .ok").split()[-1]
+    assert '"나" 다음' in story[0] and answer in story[0]
+    assert answer in story[1] and page.inner_text("#pair-loss") + "점" in story[1]
+    assert "올리고" in story[2] and "기울기" in story[2]
+    before, after = re.search(r"([\d.]+)% → ([\d.]+)%", story[3]).groups()
+    assert before + "%" == answer and float(after) > float(before)
+    page.click("#mode-easy")
+    page.click("#reset")
+    for _ in range(3):
+        page.keyboard.press("Space")
+    assert "올리고" in page.inner_text("#story") and "기울기" not in page.inner_text("#story")
+    page.click("#mode-full")
+    page.select_option("#speed", "60")
+    page.keyboard.press("p")
+    page.wait_for_timeout(800)
+    page.keyboard.press("p")
+    assert f"{count(page)}번" in page.inner_text("#story")
+    assert page.inner_text("#mean-loss") + "점이 됐어요" in page.inner_text("#story")
+    # 잘 맞히는 글자에는 "낮아서"라고 하지 않는다
+    assert "낮아서" not in page.evaluate("story.loss(0.9, 0.105)")
+    assert "내려갔어요" in page.evaluate("story.fixed(0.9, 0.1)")
+    page.click("#reset")
+
+
+CHECKS = (check_easy_mode, check_story, check_page, check_text, check_hand, check_steps, check_play, check_bad_text_while_playing,
           check_hand_drag, check_large_weight_arrow, check_lr_warning, check_focus,
           check_single_loop, check_write, check_explanations)
 

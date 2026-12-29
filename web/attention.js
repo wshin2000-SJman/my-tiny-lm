@@ -10,6 +10,19 @@ function createAttention(lm, app) {
   const view = {
     seen: (d, i) => d.ratios[i],
     describe: d => `앞의 ${d.pos + 1}글자를 봅니다. 정답은 "${show(lm.vocab[d.target])}"입니다.`,
+    tell(d, stage, after) {
+      const [answer, p] = [show(lm.vocab[d.target]), d.probs[d.target]];
+      const top = [...d.ratios.keys()].reduce((a, b) => (d.ratios[b] > d.ratios[a] ? b : a));
+      const most = `"${letter(top)}"(${top + 1}번째)`;
+      return [
+        () => `지금 글자 "${letter(d.pos)}"와 그 글자가 ${d.pos + 1}번째라는 위치를 각각 숫자로 바꿔 합쳤어요.`,
+        () => `지금까지 나온 글자마다 관련도 점수를 매겼어요. ${most}의 점수가 ${signed(d.scores[top])}로 가장 높아요.`,
+        () => `점수를 합이 100%인 비율로 바꿔 어디에 집중할지 정했어요. ${most}를 ${percent(d.ratios[top])}로 가장 많이 봐요.`,
+        () => `그 비율대로 앞 글자의 정보를 섞어 다음 글자를 찍어 봤어요. 정답 "${answer}"에 준 확률은 ${percent(p)}예요.`,
+        () => story.loss(p, d.loss),
+        () => `벌점의 책임을 거꾸로 나눠 숫자 ${d.params.length}개를 고쳤어요! ${story.fixed(p, after.probs[d.target])}`
+      ][stage]();
+    },
     lines: () => [],
     render(d, { fixed, after, lr }) {
       const id = lm.pairs[d.pos][0];

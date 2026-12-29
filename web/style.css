@@ -32,6 +32,9 @@ h1 { font-size: 22px; }
 .intro { margin-top: 20px; padding: 10px 16px; border-left: 3px solid var(--accent); }
 .intro strong { color: var(--accent); font-weight: inherit; }
 
+.story { margin: 8px 0 4px; padding: 8px 14px; border-left: 3px solid var(--ok); background: var(--mid); min-height: 2.7em; }
+.story:empty { visibility: hidden; }
+
 .muted { color: var(--muted); }
 .ok { color: var(--ok); }
 .warn, #text-error { color: var(--warn); }

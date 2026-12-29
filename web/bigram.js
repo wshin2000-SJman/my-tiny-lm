@@ -8,7 +8,7 @@ function createBigram(lm, app) {
   const state = {
     view: 'step', pair: 0, stage: -1, before: null, after: null,
     row: 0, col: 0, handLoss: null,
-    count: 0, firstSamples: [], problem: ''
+    count: 0, firstLoss: 0, firstSamples: [], problem: ''
   };
   const history = createLog(MAX_POINTS);
 
@@ -23,7 +23,8 @@ function createBigram(lm, app) {
     player.pause();
     Object.assign(state, { view: 'step', pair: 0, stage: -1, before: null, after: null, count: 0, handLoss: null, problem: '' });
     [state.row, state.col] = lm.pairs[0];
-    history.reset({ count: 0, loss: lm.meanLoss(), single: false });
+    state.firstLoss = lm.meanLoss();
+    history.reset({ count: 0, loss: state.firstLoss, single: false });
     state.firstSamples = lm.vocab.map((_, i) => lm.generate(i, SAMPLE_LEN));
     $('sample-after').textContent = '';
     $('stop-reason').textContent = '';
@@ -206,6 +207,21 @@ function createBigram(lm, app) {
     $('fix-numbers').innerHTML = formula(
       mn(plain(w)) + mo('−') + mn(fixed ? state.after.lr : lrText()) + mo('×') + mo('(') + mn(plain(g, learningRate() < 10 ? 3 : 5)) + mo(')') + mo('≈') + mn(plain(newWeight)));
     $('mean-rose').hidden = !(fixed && state.after.mean > d.mean);
+    $('story').textContent = state.problem ? '' : tell(d);
+  }
+
+  function tell(d) {
+    if (d.target === null) return story.overall(state.count, state.firstLoss, d.loss);
+    const [a, b] = [show(lm.vocab[d.row]), show(lm.vocab[d.target])];
+    const p = d.probs[d.target];
+    switch (d.stage) {
+      case 0: return `AI가 "${a}" 다음 글자를 찍어 봤어요. 정답 "${b}"에 준 확률은 ${percent(p)}예요.`;
+      case 1: return story.loss(p, d.loss);
+      case 2: return `벌점을 줄이려면 "${a}→${b}" 점수는 올리고, 다른 글자 점수는 조금씩 깎아야 해요.` +
+        (isEasy() ? '' : ` (정답의 기울기 ${signed(d.grad[d.target], 3)})`);
+      case 3: return `"${a}→${b}" 점수를 실제로 고쳤어요! ${story.fixed(p, state.after.probs[d.target])}`;
+      default: return story.start;
+    }
   }
 
   function buildTable() {
