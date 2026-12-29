@@ -33,6 +33,10 @@ h1 { font-size: 22px; }
 .intro strong { color: var(--accent); font-weight: inherit; }
 
 .story { margin: 8px 0 4px; padding: 8px 14px; border-left: 3px solid var(--ok); background: var(--mid); min-height: 2.7em; }
+.mission { margin-bottom: 14px; }
+.mission ol { padding-left: 2em; }
+.mission li + li { margin-top: 4px; }
+.mission strong { color: var(--accent); font-weight: inherit; }
 .story:empty { visibility: hidden; }
 
 .muted { color: var(--muted); }

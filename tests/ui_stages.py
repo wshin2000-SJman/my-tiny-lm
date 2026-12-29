@@ -96,6 +96,30 @@ def check_stories(page):
         page.keyboard.press("r")
 
 
+def check_missions(page):
+    """따라 해보기 목록이 단계마다 있고, 결과를 약속한 1·4단계 동작은 실제로 그렇게 된다."""
+    load(page, EASY)
+    for key, steps_count in (("1", 4), ("2", 3), ("3", 3), ("4", 3)):
+        page.keyboard.press(key)
+        assert page.locator(".mission:visible li").count() == steps_count
+    page.keyboard.press("1")
+    start = number(page, "#mean-loss")
+    page.click('#weights td[data-r="0"][data-c="3"]')
+    set_range(page, "#weight-slider", 1)
+    assert number(page, "#mean-loss") < start
+    page.keyboard.press("r")
+    page.keyboard.press("4")
+    page.click("#d-examples button >> nth=0")
+    for _ in range(6):
+        page.keyboard.press("Space")
+    losses = []
+    for _ in range(4):
+        page.click("#d-descend")
+        losses.append(float(page.inner_text("#d-descend-note").split("에서 ")[1].split("로 바뀌")[0]))
+    assert losses == sorted(losses, reverse=True) and losses[-1] < 0.1, losses
+    page.keyboard.press("r")
+
+
 def check_mlp_learns(page):
     page.keyboard.press("2")
     load(page, EASY)
@@ -121,12 +145,16 @@ def check_mlp_drag(page):
     letter.scroll_into_view_if_needed()
     old, start = letter.bounding_box(), page.get_attribute("#n-curve", "data-last")
     x, y = old["x"] + old["width"] / 2, old["y"] + old["height"] / 2
+    # 시작 자리는 무작위다. 가장자리로 끌면 놓은 뒤 축척이 바뀌므로 언제나 가운데 쪽으로 끈다.
+    plane = page.locator("#n-plane svg").bounding_box()
+    dx = 60 if x < plane["x"] + plane["width"] / 2 else -60
+    dy = 40 if y < plane["y"] + plane["height"] / 2 else -40
     page.mouse.move(x, y)
     page.mouse.down()
-    page.mouse.move(x + 60, y + 40, steps=4)
+    page.mouse.move(x + dx, y + dy, steps=4)
     page.mouse.up()
     new = letter.bounding_box()
-    assert abs(new["x"] - old["x"] - 60) < 3 and abs(new["y"] - old["y"] - 40) < 3, (old, new)
+    assert abs(new["x"] - old["x"] - dx) < 3 and abs(new["y"] - old["y"] - dy) < 3, (old, new)
     assert page.get_attribute("#n-curve", "data-last") != start
     assert page.inner_text("#n-count") == "0"
     page.focus("#n-plane g[data-id='5']")
@@ -331,7 +359,7 @@ def check_terms(page):
         assert "벌점" not in expert_text(page)
 
 
-CHECKS = (check_tabs, check_stories, check_mlp_steps, check_mlp_learns, check_mlp_drag, check_token_pick, check_attention_steps,
+CHECKS = (check_tabs, check_stories, check_missions,check_mlp_steps, check_mlp_learns, check_mlp_drag, check_token_pick, check_attention_steps,
           check_attention_learns, check_layout, check_longest_stays_smooth, check_lr_blowup, check_blowup_is_undone,
           check_table_matches_sentence, check_log_keeps_even_spacing, check_drag_survives_tab_change, check_playground,
           check_verify, check_terms)
