@@ -29,7 +29,7 @@ def expert_text(page):
     """초심자용 안내를 뺀 화면 글. 여기에는 "벌점"이 아니라 "손실"만 쓴다."""
     return page.evaluate("""() => {
         const style = document.createElement('style');
-        style.textContent = '.story, .mission, .glossary, .intro, .question, .bridge, .analogy { display: none !important; }';
+        style.textContent = '.log, .mission, .glossary, .intro, .question, .bridge, .analogy { display: none !important; }';
         document.head.append(style);
         const text = document.body.innerText;
         style.remove();
@@ -50,6 +50,25 @@ def load(page, text):
     page.click("#load")
 
 
+def log_lines(page):
+    """기록의 모든 줄. 명령 줄은 "$ "로 시작한다."""
+    return page.eval_on_selector_all(
+        "#log > div", "els => els.map(e => (e.className === 'echo' ? '$ ' : '') + e.textContent)")
+
+
+def told(page):
+    return log_lines(page)[-1]
+
+
+def command(page, line):
+    page.fill("#cmd", line)
+    page.press("#cmd", "Enter")
+
+
+def leave_command(page):
+    page.press("#cmd", "Escape")
+
+
 def playing(page):
     return page.get_attribute("#play", "aria-pressed") == "true"
 
@@ -60,11 +79,11 @@ def check_page(page):
     assert page.evaluate("document.fonts.load('15px D2Coding').then(f => f.length)") == 1
     assert "SIL OPEN FONT LICENSE" in page.inner_text("#font-license", timeout=1000) or \
         "SIL OPEN FONT LICENSE" in page.text_content("#font-license")
-    for width in (1280, 900):
+    for width in (1920, 1280, 1100, 900):
         page.set_viewport_size({"width": width, "height": 900})
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
         clipped = page.evaluate(
-            "[...document.querySelectorAll('.box')].filter(e => e.scrollWidth > e.clientWidth + 1)"
+            "[...document.querySelectorAll('.box, .side, .viewer, .controls, .log')].filter(e => e.scrollWidth > e.clientWidth + 1)"
             ".map(e => e.innerText.slice(0, 30))"
         )
         assert not clipped, (width, clipped)
@@ -137,7 +156,11 @@ def check_steps(page):
 
 
 def check_play(page):
-    old_sample = page.inner_text("#sample-before")
+    def first_sample():
+        page.click("#generate")
+        return next(line for line in reversed(log_lines(page)) if line.startswith("학습 전"))
+
+    old_sample = first_sample()
     page.select_option("#speed", "60")
     page.click("#play")
     page.wait_for_timeout(5000)
@@ -156,7 +179,7 @@ def check_play(page):
     samples = {old_sample}
     for _ in range(5):
         page.click("#reset")
-        samples.add(page.inner_text("#sample-before"))
+        samples.add(first_sample())
     assert len(samples) > 1
 
     for stop in (
@@ -236,12 +259,14 @@ def check_focus(page):
     page.keyboard.press("Space")
     assert page.input_value("#text-input") == "나는 나비 나무"
     assert page.locator(".stage.now").count() == 1
-    page.evaluate("scrollTo(0, 0)")
+    page.keyboard.down("Space")
+    page.wait_for_timeout(200)
+    place = page.evaluate("document.getElementById('viewer').scrollTop")
     for _ in range(4):
-        page.keyboard.down("Space")  # 두 번째부터는 누르고 있는 반복 입력
+        page.keyboard.down("Space")  # 누르고 있는 반복 입력
     page.keyboard.up("Space")
     page.wait_for_timeout(300)
-    assert page.evaluate("scrollY") == 0
+    assert page.evaluate("document.getElementById('viewer').scrollTop") == place
     page.click("#reset")
 
 
@@ -267,15 +292,16 @@ def check_single_loop(page):
 def check_write(page):
     page.select_option("#start", "4")
     page.click("#generate")
-    assert page.inner_text("#sample-after") == "무"
-    assert "본 적이 없어" in page.inner_text("#stop-reason")
+    echo, before, after, reason = log_lines(page)[-4:]
+    assert echo == "$ write 무" and before.split() == ["학습", "전", "무"] and after.split() == ["지금", "무"]
+    assert "본 적이 없어" in reason
     page.select_option("#start", "0")
     page.click("#generate")
-    assert page.inner_text("#sample-after").startswith("나")
+    assert log_lines(page)[-2].split(maxsplit=1)[1].startswith("나")
 
 
 def check_explanations(page):
-    assert page.locator("#ch1 details.real-llm").count() == 7
+    assert page.locator("#ch1 details.real-llm").count() == 8
     assert page.locator("details.real-llm:not([open])").count() == 0
     assert page.locator("#ch1 math.formula").count() == 5
     assert all(term in page.inner_text("body") for term in TERMS)
@@ -318,11 +344,13 @@ def check_easy_mode(page):
 def check_story(page):
     """일상어 해설의 숫자는 카드에 보이는 숫자와 같다."""
     page.click("#reset")
-    assert "[Space]" in page.inner_text("#story")
+    assert "[Space]" in told(page)
     story = {}
     for i in range(4):
+        lines = len(log_lines(page))
         page.keyboard.press("Space")
-        story[i] = page.inner_text("#story")
+        story[i] = told(page)
+        assert len(log_lines(page)) == lines + 2 and log_lines(page)[-2] == "$ step"
     answer = page.inner_text("#card-probs .ok").split()[-1]
     assert '"나" 다음' in story[0] and answer in story[0]
     assert answer in story[1] and page.inner_text("#pair-loss") + "점" in story[1]
@@ -333,26 +361,164 @@ def check_story(page):
     page.click("#reset")
     for _ in range(3):
         page.keyboard.press("Space")
-    assert "올리고" in page.inner_text("#story") and "기울기" not in page.inner_text("#story")
+    assert "올리고" in told(page) and "기울기" not in told(page)
     page.click("#mode-full")
     page.select_option("#speed", "60")
     page.keyboard.press("p")
+    lines = len(log_lines(page))
     page.wait_for_timeout(800)
+    assert len(log_lines(page)) == lines  # 재생하는 동안에는 줄이 쌓이지 않는다
     page.keyboard.press("p")
-    assert f"{count(page)}번" in page.inner_text("#story")
-    assert page.inner_text("#mean-loss") + "점이 됐어요" in page.inner_text("#story")
+    assert f"{count(page)}번" in told(page)
+    assert page.inner_text("#mean-loss") + "점이 됐어요" in told(page)
     # 잘 맞히는 글자에는 "낮아서"라고 하지 않는다
     assert "낮아서" not in page.evaluate("story.loss(0.9, 0.105)")
     assert "내려갔어요" in page.evaluate("story.fixed(0.9, 0.1)")
     page.click("#reset")
 
 
-CHECKS = (check_easy_mode, check_story, check_page, check_text, check_hand, check_steps, check_play, check_bad_text_while_playing,
+def check_train(page):
+    """횟수를 정한 학습은 딱 그만큼 돌고, 도중에 멈추면 그 자리에서 선다."""
+    page.click("#reset")
+    page.click("#train")
+    page.wait_for_function("!document.getElementById('status').textContent.includes('재생 중')")
+    assert count(page) == 50
+    lines = log_lines(page)[-6:]
+    assert lines[0] == "$ train 50" and [line.split("회")[0] for line in lines[1:5]] == ["10", "20", "30", "40"]
+    assert "50번 고쳐서" in lines[5] and page.inner_text("#mean-loss") + "점이 됐어요" in lines[5]
+    command(page, "train 1000")
+    page.wait_for_timeout(300)
+    command(page, "stop")
+    stopped = count(page)
+    page.wait_for_timeout(300)
+    assert 50 < count(page) == stopped < 1050
+    assert "번 고쳐서" not in told(page) and f"{stopped}번" in told(page)
+    command(page, "train 3")
+    page.wait_for_function(f"document.getElementById('count').textContent === '{stopped + 3}'")
+    leave_command(page)
+    page.click("#reset")
+
+
+def check_commands(page):
+    """입력줄의 명령이 단추와 같은 일을 하고, 틀린 명령은 아무것도 바꾸지 않는다."""
+    command(page, "처음")
+    command(page, "다음")
+    assert page.locator("#ch1 .stage.now").count() == 1 and log_lines(page)[-2] == "$ 다음"
+    command(page, "lr 0.5")
+    assert page.inner_text("#lr-value") == "0.500"
+    before, grad = weights(page), page.inner_text("#card-grad .ok")
+    for _ in range(3):
+        command(page, "step")
+    assert abs(weights(page)[1] - before[1] - 0.5 * -float(grad.split()[1].replace("−", "-"))) < 0.001
+    command(page, "lr 500")
+    assert page.inner_text("#lr-value") == "0.500" and "0.01~100" in told(page)
+    command(page, "play")
+    assert playing(page)
+    command(page, "play")
+    assert playing(page) and "이미" in told(page)
+    command(page, "멈춤")
+    assert not playing(page)
+    command(page, "stop")
+    assert "재생하고 있지 않아요" in told(page)
+    command(page, "write 비")
+    assert log_lines(page)[-3].startswith("학습 전  비") and page.input_value("#start") == "3"
+    command(page, "write ␣")
+    assert page.input_value("#start") == "2"
+    command(page, "write 힣")
+    assert "없는 글자" in told(page) and page.input_value("#start") == "2"
+    command(page, "글 바나나")
+    assert len(weights(page)) == 4 and page.input_value("#text-input") == "바나나"
+    command(page, "text 가가가")
+    assert len(weights(page)) == 4 and "1종" in told(page)
+    command(page, "text 나는 나비 나무")
+    done = count(page)
+    for wrong in ("train", "train 0", "train 1.5", "lr -1", "go 9", "안녕", "step 3"):
+        command(page, wrong)
+        assert count(page) == done and page.is_visible("#ch1") and not playing(page), wrong
+        assert page.locator("#log > div").last.get_attribute("class") == "warn", wrong
+    lines = len(log_lines(page))
+    command(page, "   ")
+    assert len(log_lines(page)) == lines
+    command(page, "<b>굵게</b>")
+    assert page.locator("#log b").count() == 0 and "<b>굵게</b>" in told(page)
+    command(page, "help")
+    assert "train 50" in told(page) and "학습률 0.5" in told(page)
+
+    # 입력줄에서는 단축키가 듣지 않고, 화살표로 전에 쓴 명령을 부른다.
+    page.fill("#cmd", "")
+    page.keyboard.press("Space")
+    page.keyboard.press("2")
+    assert page.is_visible("#ch1") and page.locator("#ch1 .stage.now").count() == 0
+    page.fill("#cmd", "")
+    page.keyboard.press("ArrowUp")
+    page.keyboard.press("ArrowUp")
+    assert page.input_value("#cmd") == "<b>굵게</b>"
+    # 한글을 조합하는 중의 Enter는 명령이 아니다.
+    page.fill("#cmd", "go 2")
+    page.eval_on_selector("#cmd", "e => e.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true }))")
+    assert page.is_visible("#ch1") and page.input_value("#cmd") == "go 2"
+    page.keyboard.press("Enter")
+    assert page.is_visible("#ch2")
+    command(page, "단계 4")
+    for name in ("train 5", "lr 1", "write"):
+        command(page, name)
+        assert "4단계에서는" in told(page)
+    command(page, "go 1")
+    command(page, "clear")
+    assert log_lines(page) == []
+    leave_command(page)
+    page.keyboard.press("Space")
+    assert page.locator("#ch1 .stage.now").count() == 1
+    set_range(page, "#lr", 0)
+    page.click("#reset")
+
+
+def check_log(page):
+    """기록은 200줄까지만 남고, 최신 줄을 따라가되 위로 올려 읽는 중에는 끌어내리지 않는다."""
+    gap = "(e => e.scrollHeight - e.scrollTop - e.clientHeight)(document.getElementById('log'))"
+    for _ in range(110):
+        page.keyboard.press("Space")
+    assert len(log_lines(page)) == 200
+    for key in "2341":  # 단계마다 조작 높이가 달라도 최신 줄이 보인다
+        page.keyboard.press(key)
+        page.wait_for_timeout(100)
+        assert page.evaluate(gap) < 24, key
+    for width, height in ((900, 900), (1920, 700), (1100, 1300), (1280, 900)):  # 창 크기를 바꿔도 마찬가지다
+        page.set_viewport_size({"width": width, "height": height})
+        page.wait_for_timeout(100)
+        assert page.evaluate(gap) < 24, (width, height)
+    command(page, "clear")
+    leave_command(page)
+    for _ in range(30):
+        page.keyboard.press("Space")
+    page.evaluate("document.getElementById('log').scrollTop = 0")
+    page.wait_for_timeout(100)
+    page.keyboard.press("Space")
+    assert page.evaluate("document.getElementById('log').scrollTop") == 0
+    page.evaluate("document.getElementById('log').scrollTop = 1e6")
+    page.wait_for_timeout(100)
+    page.click("#reset")
+
+
+def check_course_menu(page):
+    """큰 메뉴를 접고 펴도 열린 단계는 그대로다."""
+    assert page.inner_text(".course > summary") == "01_언어모델"
+    page.keyboard.press("2")
+    page.click(".course > summary")
+    assert page.locator("#tabs button:visible").count() == 0 and page.is_visible("#ch2")
+    page.click(".course > summary")
+    assert page.locator("#tabs button:visible").count() == 4
+    assert page.get_attribute("#tabs button >> nth=1", "aria-pressed") == "true"
+    page.keyboard.press("1")
+
+
+CHECKS = (check_train, check_commands, check_log, check_course_menu, check_easy_mode, check_story, check_page, check_text, check_hand, check_steps, check_play, check_bad_text_while_playing,
           check_hand_drag, check_large_weight_arrow, check_lr_warning, check_focus,
           check_single_loop, check_write, check_explanations)
 
 
 def take_shots(page, folder):
+    page.set_viewport_size({"width": 1280, "height": 1900})  # 칸 안쪽이 잘리지 않게 창을 높인다
     for _ in range(4):
         page.click("#step")
     page.screenshot(path=folder / "step.png", full_page=True)

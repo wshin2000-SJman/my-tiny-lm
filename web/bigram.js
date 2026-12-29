@@ -12,7 +12,8 @@ function createBigram(lm, app) {
   };
   const history = createLog(MAX_POINTS);
 
-  const learningRate = () => 10 ** Number($('lr').value);
+  const rate = createRate($('lr'), app, render);
+  const learningRate = () => rate.value;
   const lrText = () => rateText(learningRate());
   const name = i => escape(show(lm.vocab[i]));
   const drawCurve = createCurve($('curve'), $('curve-tip'), '글자 쌍 하나로 수정');
@@ -26,8 +27,6 @@ function createBigram(lm, app) {
     state.firstLoss = lm.meanLoss();
     history.reset({ count: 0, loss: state.firstLoss, single: false });
     state.firstSamples = lm.vocab.map((_, i) => lm.generate(i, SAMPLE_LEN));
-    $('sample-after').textContent = '';
-    $('stop-reason').textContent = '';
   }
 
   function onText() {
@@ -68,6 +67,8 @@ function createBigram(lm, app) {
       record(true);
     }
     render();
+    revealStage($('ch1'));
+    app.print(tell(cardData()));
   }
 
   function setWeight(value) {
@@ -90,11 +91,25 @@ function createBigram(lm, app) {
   function togglePlay() {
     if (player.playing) {
       player.pause();
+      app.print(story.overall(state.count, state.firstLoss, lm.meanLoss()));
     } else {
       Object.assign(state, { view: 'all', handLoss: null, problem: '' });
       player.start();
     }
     render();
+  }
+
+  function train(times) {
+    player.pause();
+    Object.assign(state, { view: 'all', handLoss: null, problem: '' });
+    trainFor(times, { player, app, info: () => ({ count: state.count, loss: lm.meanLoss() }) });
+    render();
+  }
+
+  function write(ch) {
+    if (ch !== null) $('start').value = lm.vocab.indexOf(ch);
+    const start = Number($('start').value);
+    printSample(app, lm, state.firstSamples[start], lm.generate(start, SAMPLE_LEN));
   }
 
   function tick() {
@@ -103,12 +118,14 @@ function createBigram(lm, app) {
     if (Number.isFinite(history.list.at(-1).loss)) return;
     player.pause();
     state.problem = TOO_BIG;
+    app.print(TOO_BIG, 'warn');
   }
 
   function reset() {
     lm.reset(newSeed());
     resetProgress();
     render();
+    app.print(`처음으로 돌아갔어요. ${story.start}`);
   }
 
   // ---------- 그리기 ----------
@@ -118,7 +135,6 @@ function createBigram(lm, app) {
     renderTable();
     renderHand();
     renderLoss();
-    $('sample-before').textContent = state.firstSamples[Number($('start').value)];
     $('write-note').hidden = state.count > 0;
     app.showStatus();
   }
@@ -208,11 +224,9 @@ function createBigram(lm, app) {
     $('fix-numbers').innerHTML = formula(
       mn(plain(w)) + mo('−') + mn(fixed ? state.after.lr : lrText()) + mo('×') + mo('(') + mn(plain(g, learningRate() < 10 ? 3 : 5)) + mo(')') + mo('≈') + mn(plain(newWeight)));
     $('mean-rose').hidden = !(fixed && state.after.mean > d.mean);
-    $('story').textContent = state.problem ? '' : tell(d);
   }
 
   function tell(d) {
-    if (d.target === null) return story.overall(state.count, state.firstLoss, d.loss);
     const [a, b] = [show(lm.vocab[d.row]), show(lm.vocab[d.target])];
     const p = d.probs[d.target];
     switch (d.stage) {
@@ -221,7 +235,6 @@ function createBigram(lm, app) {
       case 2: return `벌점을 줄이려면 "${a}→${b}" 점수는 올리고, 다른 글자 점수는 조금씩 깎아야 해요.` +
         (isEasy() ? '' : ` (정답의 기울기 ${signed(d.grad[d.target], 3)})`);
       case 3: return `"${a}→${b}" 점수를 실제로 고쳤어요! ${story.fixed(p, state.after.probs[d.target])}`;
-      default: return story.start;
     }
   }
 
@@ -252,7 +265,7 @@ function createBigram(lm, app) {
     const { row, col } = state;
     const w = lm.weights()[row * lm.vocab.length + col];
     const loss = lm.meanLoss();
-    $('hand-cell').innerHTML = `가중치 "${name(row)}→${name(col)}" <span class="ok">${signed(w)}</span>`;
+    $('hand-cell').innerHTML = `"${name(row)}→${name(col)}" <span class="ok">${signed(w)}</span>`;
     $('weight-slider').value = w;
     $('hand-prob').textContent = percent(lm.probs(row)[col]);
     $('hand-loss').textContent = state.handLoss === null
@@ -281,20 +294,16 @@ function createBigram(lm, app) {
   }
 
   // ---------- 단추 ----------
-  $('step').addEventListener('click', step);
-  $('play').addEventListener('click', togglePlay);
-  $('reset').addEventListener('click', reset);
-  $('lr').addEventListener('input', render);
-  $('start').addEventListener('change', () => {
-    $('sample-after').textContent = '';
-    $('stop-reason').textContent = '';
-    render();
-  });
+  $('step').addEventListener('click', () => app.act('step'));
+  $('play').addEventListener('click', () => app.act(player.playing ? 'stop' : 'play'));
+  $('reset').addEventListener('click', () => app.act('reset'));
+  $('train').addEventListener('click', () => app.act('train', 50));
+  $('generate').addEventListener('click', () => app.act('write', lm.vocab[$('start').value]));
   $('weight-slider').addEventListener('input', event => setWeight(Number(event.target.value)));
-  $('generate').addEventListener('click', () => {
-    const text = lm.generate(Number($('start').value), SAMPLE_LEN);
-    $('sample-after').textContent = text;
-    $('stop-reason').textContent = stopReason(lm, text);
+  $('weight-slider').addEventListener('change', () => {
+    if (state.handLoss === null) return;
+    app.print(`"${show(lm.vocab[state.row])}→${show(lm.vocab[state.col])}" 점수를 손으로 고쳤어요. ` +
+      `평균 벌점(손실) ${state.handLoss.toFixed(3)}점 → ${lm.meanLoss().toFixed(3)}점`);
   });
 
   $('weights').addEventListener('click', event => {
@@ -314,5 +323,5 @@ function createBigram(lm, app) {
     }
   });
 
-  return { onText, render, step, togglePlay, reset, pause: player.pause, status };
+  return { onText, render, step, togglePlay, reset, train, write, setRate: rate.set, playing: () => player.playing, pause: player.pause, status };
 }

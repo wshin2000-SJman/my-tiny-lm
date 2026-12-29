@@ -3,22 +3,35 @@
 // p는 요소 id 앞에 붙는 글자다(2단계 n, 3단계 a). 단계마다 다른 그림은 view가 그린다.
 const LAST = 5; // 여섯 번째 카드에서 파라미터를 고친다
 
+// 우측 패널에 놓는 조작
 const netControls = p => `
   <div class="keys">
-    <button id="${p}-step">[Space] 다음 계산</button>
-    <button id="${p}-play" aria-pressed="false">[P] 연속 재생</button>
-    <button id="${p}-reset">[R] 처음으로</button>
+    <button id="${p}-step">[Space] 다음</button>
+    <button id="${p}-play" aria-pressed="false">[P] 재생</button>
+    <button id="${p}-reset">[R] 처음</button>
+  </div>
+  <div class="keys">
+    <button id="${p}-train">50회 학습</button>
     <label>속도 <select id="${p}-speed">
       <option value="1">초당 1회</option><option value="10" selected>초당 10회</option><option value="60">초당 60회</option>
     </select></label>
-    <label>학습률 <input type="range" class="lr" id="${p}-lr" min="-2" max="1" step="0.05" value="-0.3">
-      <output class="lr-value" id="${p}-lr-value"></output></label>
   </div>
-  <p id="${p}-lr-warning" class="warn" hidden>학습률이 큽니다. 손실이 튀거나 덜 배운 채로 멈출 수 있습니다.</p>
+  <label class="slide">학습률 <input type="range" id="${p}-lr" min="-2" max="1" step="0.05" value="-0.3">
+    <output id="${p}-lr-value"></output></label>
+  <p id="${p}-lr-warning" class="warn small" hidden>학습률이 큽니다. 손실이 튀거나 덜 배운 채로 멈출 수 있습니다.</p>
+  <div class="group">
+    <div class="keys">
+      <label>시작 글자 <select id="${p}-start"></select></label>
+      <button id="${p}-generate">이어 쓰기</button>
+    </div>
+    <p id="${p}-write-note" class="muted small">아직 공부 전이에요. 먼저 [50회 학습]을 누른 뒤 써 보세요.</p>
+  </div>`;
+
+// 중앙에 놓는 지금 위치
+const netNow = p => `
   <p id="${p}-tokens" class="tokens" aria-label="학습하는 글"></p>
   <p class="legend"><span class="token from">보라 테두리</span> 지금 보는 글자 <span class="token to">초록 테두리</span> 맞혀야 할 정답 글자 <span>· 글자를 누르면 위치가 바뀝니다</span></p>
   <p id="${p}-mode"></p>
-  <p id="${p}-story" class="story"></p>
   <p class="legend">카드 속 숫자 칸 <span class="swatch pos">파랑</span> 양수(+) <span class="swatch neg">빨강</span> 음수(−)</p>`;
 
 const netResult = p => `
@@ -32,21 +45,13 @@ const netResult = p => `
       <div><div class="curve" id="${p}-curve"></div><p id="${p}-curve-tip" class="muted curve-tip"></p></div>
     </div>
     <p id="${p}-loss-why"></p>
-  </section>
-  <h2 class="prompt">글 써보기</h2>
-  <div class="keys">
-    <label>시작 글자 <select id="${p}-start"></select></label>
-    <button id="${p}-generate">이어 쓰기</button>
-    <span id="${p}-write-note" class="muted">아직 공부 전이에요. 먼저 [P]로 50회쯤 공부시킨 뒤 눌러 보세요.</span>
-  </div>
-  <p><span class="muted">학습 전 </span><span id="${p}-sample-before"></span></p>
-  <p><span class="muted">지금 &nbsp; &nbsp;</span><span id="${p}-sample-after" class="ok"></span></p>
-  <p id="${p}-stop-reason" class="muted"></p>`;
+  </section>`;
 
 function createNetChapter({ p, root, lm, app, net, view, lrWarning }) {
   const TOO_LARGE = 1000; // 손실이나 파라미터가 이보다 커지면 발산한 것으로 본다
   const el = id => $(`${p}-${id}`);
   el('controls').innerHTML = netControls(p);
+  el('now').innerHTML = netNow(p);
   el('result').innerHTML = netResult(p);
 
   // view 'step': 위치 하나를 카드 한 장씩, 'all': 고른 위치의 지금 값을 카드 전체에
@@ -55,7 +60,8 @@ function createNetChapter({ p, root, lm, app, net, view, lrWarning }) {
     count: 0, firstLoss: 0, firstSamples: [], problem: ''
   };
   const history = createLog(MAX_POINTS);
-  const learningRate = () => 10 ** Number(el('lr').value);
+  const rate = createRate(el('lr'), app, render);
+  const learningRate = () => rate.value;
   const lrText = () => rateText(learningRate());
   const name = i => (i === lm.vocab.length ? '∅' : escape(show(lm.vocab[i])));
   const drawCurve = createCurve(el('curve'), el('curve-tip'), '한 위치로 수정');
@@ -79,8 +85,6 @@ function createNetChapter({ p, root, lm, app, net, view, lrWarning }) {
     state.firstLoss = net().meanLoss();
     history.reset({ count: 0, loss: state.firstLoss, single: false });
     state.firstSamples = lm.vocab.map((_, i) => net().generate(i, SAMPLE_LEN));
-    el('sample-after').textContent = '';
-    el('stop-reason').textContent = '';
     view.onReset?.();
   }
 
@@ -98,7 +102,7 @@ function createNetChapter({ p, root, lm, app, net, view, lrWarning }) {
   }
 
   // 고친 뒤 숫자가 끝없이 커지면 고치기 전으로 되돌리고 멈춘다. NaN도 여기서 걸린다.
-  function train(update, single) {
+  function apply(update, single) {
     const before = net().params();
     update();
     if (net().meanLoss() <= TOO_LARGE && net().params().every(v => Math.abs(v) <= TOO_LARGE)) {
@@ -108,6 +112,7 @@ function createNetChapter({ p, root, lm, app, net, view, lrWarning }) {
     before.forEach((value, i) => net().setParam(i, value));
     player.pause();
     state.problem = TOO_BIG;
+    app.print(TOO_BIG, 'warn');
   }
 
   function step() {
@@ -121,10 +126,25 @@ function createNetChapter({ p, root, lm, app, net, view, lrWarning }) {
     state.problem = '';
     if (state.stage === 0) state.before = snapshot();
     if (state.stage === LAST) {
-      train(() => net().stepOne(state.pos, learningRate()), true);
+      apply(() => net().stepOne(state.pos, learningRate()), true);
       state.after = { ...snapshot(), lr: lrText() };
     }
     render();
+    revealStage(root);
+    if (!state.problem) app.print(view.tell(state.before, state.stage, state.after));
+  }
+
+  function train(times) {
+    player.pause();
+    Object.assign(state, { view: 'all', problem: '' });
+    trainFor(times, { player, app, info: () => ({ count: state.count, loss: net().meanLoss() }) });
+    render();
+  }
+
+  function write(ch) {
+    if (ch !== null) el('start').value = lm.vocab.indexOf(ch);
+    const start = Number(el('start').value);
+    printSample(app, lm, state.firstSamples[start], net().generate(start, SAMPLE_LEN));
   }
 
   // 위치를 고르면 단계별 계산을 멈추고 그 위치의 지금 값을 보여준다. 재생 중에도 고를 수 있다.
@@ -144,6 +164,7 @@ function createNetChapter({ p, root, lm, app, net, view, lrWarning }) {
   function togglePlay() {
     if (player.playing) {
       player.pause();
+      app.print(story.overall(state.count, state.firstLoss, net().meanLoss()));
     } else {
       Object.assign(state, { view: 'all', problem: '' });
       player.start();
@@ -152,13 +173,14 @@ function createNetChapter({ p, root, lm, app, net, view, lrWarning }) {
   }
 
   function tick() {
-    train(() => net().stepAll(learningRate(), 1), false);
+    apply(() => net().stepAll(learningRate(), 1), false);
   }
 
   function reset() {
     net().reset(newSeed());
     resetProgress();
     render();
+    app.print(`처음으로 돌아갔어요. ${story.start}`);
   }
 
   // ---------- 그리기 ----------
@@ -184,9 +206,6 @@ function createNetChapter({ p, root, lm, app, net, view, lrWarning }) {
     el('mode').textContent = state.problem || `위치 ${d.pos + 1}/${lm.pairs.length}: ${view.describe(d)}` +
       (stepping ? '' : ' 글자를 누르면 다른 위치를 볼 수 있습니다.');
     el('mode').className = state.problem ? 'warn' : '';
-    el('story').textContent = state.problem ? ''
-      : !stepping ? story.overall(state.count, state.firstLoss, d.mean)
-        : stage === -1 ? story.start : view.tell(d, stage, state.after);
     showPlaying(el('play'), player.playing);
     el('lr-value').textContent = lrText();
     el('lr-warning').hidden = learningRate() < lrWarning;
@@ -199,7 +218,6 @@ function createNetChapter({ p, root, lm, app, net, view, lrWarning }) {
     el('count').textContent = state.count;
     el('write-note').hidden = state.count > 0;
     drawCurve(history.list, state.count, [{ value: bigram, label: '1단계의 한계' }, ...view.lines()]);
-    el('sample-before').textContent = state.firstSamples[Number(el('start').value)];
     app.showStatus();
   }
 
@@ -216,28 +234,22 @@ function createNetChapter({ p, root, lm, app, net, view, lrWarning }) {
       ? `<div>이 위치의 손실 ${d.loss.toFixed(3)} → <span class="ok">${state.after.loss.toFixed(3)}</span></div>` +
         `<div>평균 손실 ${d.mean.toFixed(3)} → ${state.after.mean.toFixed(3)}</div>`
       : state.view === 'step' ? '<div class="muted">아직 고치지 않았습니다</div>'
-        : `<div>평균 손실 ${d.mean.toFixed(3)}</div><div class="muted">연속 재생은 모든 위치의 평균 기울기로 고칩니다</div>`);
+        : `<div>평균 손실 ${d.mean.toFixed(3)}</div><div class="muted">[P] 재생과 [50회 학습]은 모든 위치의 평균 기울기로 고칩니다</div>`);
   }
 
   // ---------- 단추 ----------
-  el('step').addEventListener('click', step);
-  el('play').addEventListener('click', togglePlay);
-  el('reset').addEventListener('click', reset);
-  el('lr').addEventListener('input', render);
+  el('step').addEventListener('click', () => app.act('step'));
+  el('play').addEventListener('click', () => app.act(player.playing ? 'stop' : 'play'));
+  el('reset').addEventListener('click', () => app.act('reset'));
+  el('train').addEventListener('click', () => app.act('train', 50));
+  el('generate').addEventListener('click', () => app.act('write', lm.vocab[el('start').value]));
   el('tokens').addEventListener('click', event => {
     const token = event.target.closest('button');
     if (token) select(Number(token.dataset.i) - 1);
   });
-  el('start').addEventListener('change', () => {
-    el('sample-after').textContent = '';
-    el('stop-reason').textContent = '';
-    render();
-  });
-  el('generate').addEventListener('click', () => {
-    const text = net().generate(Number(el('start').value), SAMPLE_LEN);
-    el('sample-after').textContent = text;
-    el('stop-reason').textContent = stopReason(lm, text);
-  });
 
-  return { onText, render, step, togglePlay, reset, pause: player.pause, status, select, edited, state, name };
+  return {
+    onText, render, step, togglePlay, reset, train, write, setRate: rate.set,
+    playing: () => player.playing, pause: player.pause, status, select, edited, state, name
+  };
 }

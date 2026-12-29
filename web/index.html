@@ -9,42 +9,54 @@
 </head>
 <body class="easy-mode">
 <div class="app">
+  <!-- 좌측: 학습 순서. 다른 모델을 더할 때는 details.course를 하나 더 넣는다. -->
+  <aside class="side" aria-label="학습 순서">
   <header>
     <img src="{{LOGO_192}}" alt="노트북을 든 My Tiny LM 마스코트">
     <div>
       <h1>My Tiny LM</h1>
-      <p class="muted">다음 글자를 맞히는 아주 작은 언어 모델</p>
-      <p class="muted">글을 먹이고, 숫자를 직접 고쳐 보고, 학습하는 과정을 네 단계로 지켜보세요.</p>
-    </div>
-    <div class="view-mode" role="group" aria-label="보기 모드">
-      <button id="mode-easy" aria-pressed="true">쉬운 보기</button>
-      <button id="mode-full" aria-pressed="false">수식까지 보기</button>
+      <p class="muted">아주 작은 언어 모델</p>
     </div>
   </header>
 
-  <section class="intro" aria-label="큰 그림">
-    <p>ChatGPT 같은 AI도 <strong>앞 글자를 보고 다음 글자 맞히기</strong>를 수없이 연습하며 말을 배웁니다.</p>
-    <p>여기 있는 AI는 처음에 아무 글자나 찍습니다. 그러다 틀린 만큼 점수를 고치며 점점 잘 맞히게 됩니다.</p>
-    <p>그 과정을 직접 눌러 보며 따라가 보세요. 수식을 몰라도 괜찮습니다.</p>
-  </section>
-
-  <h2 class="prompt">글 먹이기</h2>
-  <form class="keys" id="feed">
-    <input id="text-input" aria-label="학습할 글" value="나는 나비 나무" autocomplete="off" spellcheck="false">
-    <button id="load">불러오기</button>
-  </form>
-  <p id="text-error" role="alert"></p>
-  <p class="ok" id="summary"></p>
-  <p class="muted">토큰(token)은 모델이 글을 다루는 단위입니다. 여기서는 글자 하나가 토큰 하나입니다.</p>
-  <details class="real-llm"><summary>실제 LLM에서는</summary>
-    <p>단어 조각을 토큰으로 씁니다. 토큰 종류는 보통 수만~수십만 개이고, 방대한 글을 학습합니다.</p></details>
-
   <nav id="tabs" aria-label="단계">
-    <button data-chapter="0" aria-pressed="true">[1] 글자 하나</button>
-    <button data-chapter="1" aria-pressed="false">[2] 신경망</button>
-    <button data-chapter="2" aria-pressed="false">[3] 어텐션</button>
-    <button data-chapter="3" aria-pressed="false">[4] 자동 미분기</button>
+    <details class="course" open><summary>01_언어모델</summary>
+      <button data-chapter="0" aria-pressed="true">[1] 글자 하나</button>
+      <button data-chapter="1" aria-pressed="false">[2] 신경망</button>
+      <button data-chapter="2" aria-pressed="false">[3] 어텐션</button>
+      <button data-chapter="3" aria-pressed="false">[4] 자동 미분기</button>
+    </details>
   </nav>
+
+  <details class="mission" data-for="0" open><summary>따라 해보기</summary>
+    <ol>
+      <li>[Space]를 4번 눌러 글자 쌍 하나를 <strong>찍고 → 채점하고 → 방향을 찾고 → 고치는</strong> 흐름을 봅니다.</li>
+      <li>가운데 <strong>가중치</strong> 표에서 글에 실제로 이어져 나온 두 글자의 칸(예: "나" 행의 "비" 열)을 누릅니다. 오른쪽 슬라이더로 점수를 올려 평균 손실(벌점)이 줄어드는지 봅니다.</li>
+      <li>[50회 학습]을 눌러 공부시키고, <strong>평균 손실</strong> 그래프가 내려가는 모습을 봅니다.</li>
+      <li>[이어 쓰기]를 눌러 공부하기 전의 글과 지금 글을 비교합니다.</li>
+    </ol>
+  </details>
+  <details class="mission" data-for="1" open hidden><summary>따라 해보기</summary>
+    <ol>
+      <li>[P]를 눌러 공부시키면서 <strong>글자의 자리</strong>에서 글자들이 움직이는 모습을 봅니다.</li>
+      <li>글자 하나를 끌어 옮기고, 평균 손실(벌점)이 바로 바뀌는지 봅니다.</li>
+      <li>[비 오면 우산 눈 오면 장갑 불러오기]를 누르고 다시 공부시켜, 앞 3글자만 봐서는 왜 막히는지 확인합니다.</li>
+    </ol>
+  </details>
+  <details class="mission" data-for="2" open hidden><summary>따라 해보기</summary>
+    <ol>
+      <li>[비 오면 우산 눈 오면 장갑 불러오기]로 글을 바꾸고 [P]로 공부시키면서, <strong>어텐션 표</strong>의 비율이 고르게 퍼져 있다가 몇몇 글자로 쏠리는 모습을 봅니다.</li>
+      <li>표에서 "우" 바로 앞의 "␣" 행을 눌러 "우산"을 맞힐 때 어디를 보는지 확인합니다. 꼭 "비"를 보지는 않습니다. 글이 하나뿐이라 자리만 알아도 맞힐 수 있기 때문입니다.</li>
+      <li>[R]로 다시 시작해 공부시키기를 되풀이하며, 쏠리는 모양이 매번 달라지는 것을 봅니다.</li>
+    </ol>
+  </details>
+  <details class="mission" data-for="3" open hidden><summary>따라 해보기</summary>
+    <ol>
+      <li>[Space]를 끝까지 눌러, 앞으로 가며 결과를 계산하고 뒤로 돌아오며 원인(기울기)을 찾는 순서를 따라갑니다.</li>
+      <li>[기울기 반대쪽으로 한 번 옮기기]를 여러 번 눌러 L(벌점)이 줄어드는 모습을 봅니다.</li>
+      <li>[검산하기]를 눌러, 1~3단계에서 사람이 미리 써 둔 식과 결과가 같은지 확인합니다.</li>
+    </ol>
+  </details>
 
   <details class="glossary"><summary>용어를 쉬운 말로 보기</summary>
     <dl>
@@ -60,33 +72,27 @@
     </dl>
   </details>
 
-  <main class="chapter" id="ch1">
-  <h2 class="prompt">학습</h2>
+  </aside>
+
+  <!-- 중앙: 메인 뷰어 -->
+  <div class="viewer" id="viewer" tabindex="-1">
+  <div class="view-mode" role="group" aria-label="보기 모드">
+    <button id="mode-easy" aria-pressed="true">쉬운 보기</button>
+    <button id="mode-full" aria-pressed="false">수식까지 보기</button>
+  </div>
+
+  <main class="chapter" id="ch1" data-for="0">
+  <h2 class="prompt">글자 하나</h2>
+  <section class="intro" aria-label="큰 그림">
+    <p>ChatGPT 같은 AI도 <strong>앞 글자를 보고 다음 글자 맞히기</strong>를 수없이 연습하며 말을 배웁니다.</p>
+    <p>여기 있는 AI는 처음에 아무 글자나 찍습니다. 그러다 틀린 만큼 점수를 고치며 점점 잘 맞히게 됩니다.</p>
+    <p>그 과정을 직접 눌러 보며 따라가 보세요. 수식을 몰라도 괜찮습니다.</p>
+  </section>
   <p class="question">AI는 어떻게 틀린 것을 고치며 말을 배울까요?</p>
   <p>앞 글자 하나만 보고 다음 글자를 맞힙니다. 예측, 손실, 기울기, 수정이라는 학습의 기본 순서를 익힙니다.</p>
-  <section class="box mission"><h3>따라 해보기</h3>
-    <ol>
-      <li>[Space]를 4번 눌러 글자 쌍 하나를 <strong>찍고 → 채점하고 → 방향을 찾고 → 고치는</strong> 흐름을 봅니다.</li>
-      <li>아래 <strong>가중치</strong> 표에서 글에 실제로 이어져 나온 두 글자의 칸(예: "나" 행의 "비" 열)을 누르고, 슬라이더로 점수를 올려 평균 손실(벌점)이 줄어드는지 봅니다.</li>
-      <li>[P]를 눌러 50회 넘게 자동으로 공부시키고, <strong>평균 손실</strong> 그래프가 내려가는 모습을 봅니다.</li>
-      <li>맨 아래 <strong>글 써보기</strong>에서 [이어 쓰기]를 눌러 공부하기 전의 글과 지금 글을 비교합니다.</li>
-    </ol>
-  </section>
-  <div class="keys">
-    <button id="step">[Space] 다음 계산</button>
-    <button id="play" aria-pressed="false">[P] 연속 재생</button>
-    <button id="reset">[R] 처음으로</button>
-    <label>속도 <select id="speed">
-      <option value="1">초당 1회</option><option value="10" selected>초당 10회</option><option value="60">초당 60회</option>
-    </select></label>
-    <label>학습률(learning rate) <input type="range" id="lr" min="-2" max="2" step="0.05" value="0">
-      <output id="lr-value"></output></label>
-  </div>
-  <p class="muted">학습률은 한 번에 가중치를 고치는 폭입니다. <span id="lr-warning" class="warn" hidden>너무 크면 정답을 지나쳐 손실이 튈 수 있습니다.</span></p>
   <p id="tokens" aria-label="학습하는 글"></p>
   <p class="legend"><span class="token from">보라 테두리</span> 지금 보는 글자 <span class="token to">초록 테두리</span> 맞혀야 할 정답 글자</p>
   <p id="mode"></p>
-  <p id="story" class="story"></p>
 
   <div class="cards">
     <section class="box stage"><h3>1 예측</h3>
@@ -115,13 +121,15 @@
       <div id="card-fix"></div>
       <math class="formula" display="block"><msub><mi>w</mi><mrow><mi>a</mi><mo>,</mo><mi>c</mi></mrow></msub><mo>←</mo><msub><mi>w</mi><mrow><mi>a</mi><mo>,</mo><mi>c</mi></mrow></msub><mo>−</mo><mi>η</mi><mfrac><mrow><mi>∂</mi><mi>L</mi></mrow><mrow><mi>∂</mi><msub><mi>w</mi><mrow><mi>a</mi><mo>,</mo><mi>c</mi></mrow></msub></mrow></mfrac></math>
       <div id="fix-numbers" class="numbers"></div>
-      <p class="muted math-note">η는 학습률입니다.</p>
+      <p class="muted">학습률(learning rate)은 한 번에 가중치를 고치는 폭입니다. <span class="math-note">식에서는 η로 씁니다.</span></p>
     </section>
   </div>
-  <p id="mean-rose" class="warn" hidden>평균 손실이 올랐습니다. 고장이 아닙니다. 글자 쌍 하나만 보고 고치면 다른 글자 쌍에는 손해일 수 있습니다. 그래서 연속 재생은 모든 글자 쌍의 평균으로 고칩니다.</p>
+  <p id="mean-rose" class="warn" hidden>평균 손실이 올랐습니다. 고장이 아닙니다. 글자 쌍 하나만 보고 고치면 다른 글자 쌍에는 손해일 수 있습니다. 그래서 [P] 재생과 [50회 학습]은 모든 글자 쌍의 평균으로 고칩니다.</p>
   <p class="muted math-note">기호: a는 지금 글자, b는 정답 글자, c는 다음 글자 후보, k는 모든 글자를 차례로 가리킵니다. w는 가중치입니다.</p>
 
   <div class="three">
+    <details class="real-llm"><summary>실제 LLM에서는</summary>
+      <p>토큰: 토큰(token)은 모델이 글을 다루는 단위입니다. 여기서는 글자 하나가 토큰 하나지만, 실제로는 단어 조각을 토큰으로 씁니다. 토큰 종류는 보통 수만~수십만 개이고, 방대한 글을 학습합니다.</p></details>
     <details class="real-llm"><summary>실제 LLM에서는</summary>
       <p>예측과 손실: 사전 학습의 기본 원리가 같습니다. 소프트맥스로 확률을 구하고, 정답 토큰의 확률로 손실(교차 엔트로피)을 계산합니다.</p></details>
     <details class="real-llm"><summary>실제 LLM에서는</summary>
@@ -130,27 +138,18 @@
       <p>수정: 데이터를 묶음(batch)으로 나눠 처리합니다. 보통 Adam 계열처럼 지난 기울기도 함께 쓰는 방법으로 고치고, 학습률도 도중에 바꿉니다.</p></details>
   </div>
 
-  <div class="table-area">
     <section class="box"><h3>가중치(weight)</h3>
       <p class="muted">모델이 학습으로 바꾸는 숫자입니다. 배운 내용이 모두 여기에 담깁니다. 행은 지금 글자, 열은 다음 글자입니다. 이 글에서는 모두 <span id="weight-count"></span>개입니다.</p>
       <p class="legend"><span class="swatch pos">파랑</span> 양수(+) <span class="swatch neg">빨강</span> 음수(−)</p>
-      <table id="weights"></table>
+      <div class="scroll-x"><table id="weights"></table></div>
+      <p class="muted">칸을 누르면 오른쪽 "손으로 학습"에서 슬라이더로 고칠 수 있습니다. 칸에서 위아래 화살표 키를 눌러도 됩니다.</p>
       <details class="real-llm"><summary>실제 LLM에서는</summary>
         <p>가중치가 수십억 개 이상이고, 숫자 하나만 보고 뜻을 읽기 어렵습니다. 여기서는 칸마다 "나 다음에 비"처럼 뜻이 있습니다.</p></details>
       <details class="real-llm"><summary>실제 LLM에서는</summary>
         <p>시작값: 여기처럼 작은 난수로 시작합니다. 층이 여러 개인 신경망에서 모든 값이 같으면, 같은 층의 뉴런들이 똑같이 수정되어 서로 다른 역할을 배우지 못하기 때문입니다. 이 모델은 층이 하나뿐이라 0으로 시작해도 학습은 됩니다.</p></details>
-    </section>
-    <section class="box"><h3>손으로 학습</h3>
-      <p class="muted">표에서 칸을 고른 뒤 슬라이더나 위아래 화살표 키로 바꿔 보세요. 평균 손실을 얼마나 낮출 수 있나요?</p>
-      <p id="hand-cell"></p>
-      <input type="range" id="weight-slider" min="-5" max="5" step="0.1" aria-label="고른 가중치">
-      <p>예측 확률 <span id="hand-prob"></span></p>
-      <p>평균 손실 <span id="hand-loss"></span></p>
-      <p id="hand-note" class="warn"></p>
       <details class="real-llm"><summary>실제 LLM에서는</summary>
         <p>사람이 가중치를 하나씩 맞추지 않습니다. 사람은 데이터, 모델 구조, 학습률 등을 정하고, 가중치는 기울기로 자동 수정합니다.</p></details>
     </section>
-  </div>
 
   <section class="box"><h3>평균 손실</h3>
     <div class="loss-area">
@@ -169,35 +168,97 @@
     <p id="floor-why"></p>
   </section>
 
-  <h2 class="prompt">글 써보기</h2>
-  <div class="keys">
-    <label>시작 글자 <select id="start"></select></label>
-    <button id="generate">이어 쓰기</button>
-    <span id="write-note" class="muted">아직 공부 전이에요. 먼저 [P]로 50회쯤 공부시킨 뒤 눌러 보세요.</span>
-  </div>
-  <p><span class="muted">학습 전 </span><span id="sample-before"></span></p>
-  <p><span class="muted">지금 &nbsp; &nbsp;</span><span id="sample-after" class="ok"></span></p>
-  <p id="stop-reason" class="muted"></p>
   <details class="real-llm"><summary>실제 LLM에서는</summary>
-    <p>같은 방식으로 확률에 따라 토큰을 하나씩 이어 씁니다. 대화형 모델은 사전 학습 뒤에 지시를 따르도록 추가 학습을 거칩니다.</p></details>
+    <p>글쓰기: 같은 방식으로 확률에 따라 토큰을 하나씩 이어 씁니다. 대화형 모델은 사전 학습 뒤에 지시를 따르도록 추가 학습을 거칩니다.</p></details>
   <section class="box bridge"><h3>다음 단계로</h3>
     <p>앞 글자 하나만 봐서는 구분할 수 없는 글이 있어요. "나는 나비 나무"에서 "나" 다음은 "는", "비", "무" 중 무엇일까요?</p>
     <button class="go" data-chapter="1">[2] 신경망으로 이동</button>
   </section>
   </main>
 
-  <main class="chapter" id="ch2" hidden>
+  <main class="chapter" id="ch2" data-for="1" hidden>
 {{MLP}}  </main>
 
-  <main class="chapter" id="ch3" hidden>
+  <main class="chapter" id="ch3" data-for="2" hidden>
 {{ATTENTION}}  </main>
 
-  <main class="chapter" id="ch4" hidden>
+  <main class="chapter" id="ch4" data-for="3" hidden>
 {{AUTODIFF}}  </main>
 
   <details class="license"><summary>글꼴 라이선스 (D2Coding)</summary><pre id="font-license">{{FONT_LICENSE}}</pre></details>
+  </div>
+
+  <!-- 우측: 터미널 형식의 컨트롤 패널. data-for가 지금 단계와 같은 조작만 보인다. -->
+  <aside class="panel" aria-label="컨트롤 패널">
+  <div class="controls">
+    <form class="keys" id="feed">
+      <input id="text-input" aria-label="학습할 글" value="나는 나비 나무" autocomplete="off" spellcheck="false">
+      <button id="load">불러오기</button>
+    </form>
+    <p id="text-error" role="alert"></p>
+    <p class="muted small" id="summary"></p>
+
+    <div class="deck" data-for="0">
+      <div class="keys">
+        <button id="step">[Space] 다음</button>
+        <button id="play" aria-pressed="false">[P] 재생</button>
+        <button id="reset">[R] 처음</button>
+      </div>
+      <div class="keys">
+        <button id="train">50회 학습</button>
+        <label>속도 <select id="speed">
+          <option value="1">초당 1회</option><option value="10" selected>초당 10회</option><option value="60">초당 60회</option>
+        </select></label>
+      </div>
+      <label class="slide">학습률 <input type="range" id="lr" min="-2" max="2" step="0.05" value="0">
+        <output id="lr-value"></output></label>
+      <p id="lr-warning" class="warn small" hidden>너무 크면 정답을 지나쳐 손실이 튈 수 있습니다.</p>
+      <div class="group">
+        <p>손으로 학습 <span id="hand-cell"></span></p>
+        <input type="range" id="weight-slider" min="-5" max="5" step="0.1" aria-label="고른 가중치">
+        <p class="small">예측 확률 <span id="hand-prob"></span></p>
+        <p class="small">평균 손실 <span id="hand-loss"></span></p>
+        <p id="hand-note" class="warn small"></p>
+      </div>
+      <div class="group">
+        <div class="keys">
+          <label>시작 글자 <select id="start"></select></label>
+          <button id="generate">이어 쓰기</button>
+        </div>
+        <p id="write-note" class="muted small">아직 공부 전이에요. 먼저 [50회 학습]을 누른 뒤 써 보세요.</p>
+      </div>
+    </div>
+    <div class="deck" data-for="1" id="n-controls" hidden></div>
+    <div class="deck" data-for="2" id="a-controls" hidden></div>
+    <div class="deck" data-for="3" hidden>
+      <div class="keys">
+        <button id="d-step">[Space] 다음</button>
+        <button id="d-play" aria-pressed="false">[P] 재생</button>
+        <button id="d-reset">[R] 처음</button>
+      </div>
+      <div class="group">
+        <p>예제</p>
+        <div class="keys" id="d-examples">
+          <button data-kind="0">곱하고 더하고 제곱</button>
+          <button data-kind="1">뉴런 하나</button>
+          <button data-kind="2">소프트맥스와 손실</button>
+        </div>
+      </div>
+      <div class="group">
+        <p>입력값 바꾸기</p>
+        <div id="d-inputs"></div>
+        <div class="keys"><button id="d-descend">기울기 반대쪽으로 한 번 옮기기</button></div>
+        <p id="d-descend-note" class="muted small"></p>
+      </div>
+      <div class="group"><button id="d-verify">검산하기</button></div>
+    </div>
+  </div>
+  <div class="log" id="log" role="log" aria-label="기록" tabindex="0"></div>
+  <label class="command"><span aria-hidden="true">$</span>
+    <input id="cmd" aria-label="명령 입력" placeholder="명령 입력 (help: 목록)" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+  </aside>
 </div>
-<footer><span id="status"></span><span>1~4 단계 · Space 다음 계산 · P 연속 재생 · R 처음으로</span></footer>
+<footer><span id="status"></span><span>1~4 단계 · Space 다음 · P 재생 · R 처음</span></footer>
 <script>{{ENGINE}}</script>
 <script>const WASM_BASE64 = '{{WASM}}';</script>
 <script>{{APP}}</script>

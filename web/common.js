@@ -61,6 +61,32 @@ const story = {
     : `${count}번 고치는 동안 평균 벌점(손실)이 ${first.toFixed(3)}점에서 ${now.toFixed(3)}점이 됐어요.`)
 };
 
+// 지금 계산한 카드가 가려져 있으면 중앙 칸을 스크롤해 보여준다.
+const revealStage = root => root.querySelector('.stage.now')?.scrollIntoView({ block: 'nearest' });
+
+// ---------- 학습률 ----------
+// 슬라이더는 정해진 눈금으로만 움직이므로 값은 따로 둔다. 그래야 lr 0.5가 정확히 0.5가 된다.
+function createRate(slider, app, render) {
+  const rate = { value: 10 ** Number(slider.value) };
+  slider.addEventListener('input', () => {
+    rate.value = 10 ** Number(slider.value);
+    render();
+  });
+  slider.addEventListener('change', () => app.echo(`lr ${rateText(rate.value)}`));
+  rate.set = value => {
+    const [min, max] = [10 ** Number(slider.min), 10 ** Number(slider.max)];
+    if (value < min || value > max) {
+      app.print(`이 단계의 학습률은 ${min}~${max} 사이로 적어 주세요.`, 'warn');
+      return;
+    }
+    rate.value = value;
+    slider.value = Math.log10(value);
+    render();
+    app.print(`이제 학습률: ${rateText(value)}`);
+  };
+  return rate;
+}
+
 // ---------- 손실 기록 ----------
 // 점이 max개를 넘으면 기록 간격을 두 배로 늘린다. 처음부터 끝까지 고르게 남고, 마지막 점은 늘 있다.
 function createLog(max) {
@@ -137,17 +163,26 @@ function createPlayer({ speed, tick, render }) {
   let lastTime = 0;
   let owed = 0;
   let frame = 0;
+  let left = Infinity; // 남은 횟수
+  let rate = null; // 횟수를 정했을 때의 속도
+  let after = {};
 
   function loop(now) {
     if (!player.playing) return;
     // 다른 탭에 다녀와도 밀린 횟수를 한꺼번에 돌리지 않는다.
-    owed += Math.min(Math.max(now - lastTime, 0) / 1000, 0.25) * speed();
+    owed += Math.min(Math.max(now - lastTime, 0) / 1000, 0.25) * (rate ?? speed());
     lastTime = now;
     const times = Math.floor(owed);
     owed -= times;
     const start = performance.now();
     for (let i = 0; i < times && player.playing; i++) {
       tick();
+      left -= 1;
+      if (player.playing) after.onTick?.();
+      if (player.playing && left === 0) {
+        player.pause();
+        after.onDone();
+      }
       if (performance.now() - start > FRAME_BUDGET) break;
     }
     if (times > 0) render();
@@ -158,8 +193,13 @@ function createPlayer({ speed, tick, render }) {
     player.playing = false;
     cancelAnimationFrame(frame);
   };
-  player.start = () => {
+  // count를 주면 속도 선택과 상관없이 몇 초 안에 그만큼만 돌고 onDone을 부른다.
+  // 도중에 멈추거나 발산하면 onDone을 부르지 않는다.
+  player.start = ({ count, onTick, onDone } = {}) => {
     player.pause();
+    left = count ?? Infinity;
+    rate = count ? Math.max(60, count / 5) : null;
+    after = { onTick, onDone };
     player.playing = true;
     lastTime = performance.now();
     owed = 0;
@@ -172,7 +212,32 @@ const TOO_BIG = '숫자가 너무 커져 계산을 멈췄습니다. 학습률을
 
 function showPlaying(button, playing) {
   button.setAttribute('aria-pressed', playing);
-  button.textContent = playing ? '[P] 멈춤' : '[P] 연속 재생';
+  button.textContent = playing ? '[P] 멈춤' : '[P] 재생';
+}
+
+// 횟수를 정해 학습하며 손실을 다섯 번쯤 나눠 찍는다.
+// info()는 지금의 { count, loss }이다.
+function trainFor(times, { player, app, info }) {
+  const from = info();
+  const every = Math.ceil(times / 5);
+  player.start({
+    count: times,
+    onTick() {
+      const now = info();
+      const done = now.count - from.count;
+      if (done % every === 0 && done < times) app.print(`${done}회  평균 손실 ${now.loss.toFixed(3)}`, 'muted');
+    },
+    onDone() {
+      app.print(`${times}번 고쳐서 평균 벌점(손실)이 ${from.loss.toFixed(3)}점에서 ${info().loss.toFixed(3)}점이 됐어요.`);
+    }
+  });
+}
+
+// 학습 전과 지금 모델이 쓴 글을 위아래로 견준다.
+function printSample(app, lm, before, after) {
+  app.print(`학습 전  ${before}`, 'muted');
+  app.print(`지금     ${after}`, 'ok');
+  app.print(stopReason(lm, after), 'muted');
 }
 
 // 글쓰기가 왜 멈췄는지 알려준다.

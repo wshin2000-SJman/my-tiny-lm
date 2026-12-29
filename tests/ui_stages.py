@@ -4,7 +4,7 @@
 """
 import re
 
-from ui_check import expert_text, load, run, set_range
+from ui_check import expert_text, load, log_lines, run, set_range, told
 
 EASY = "나는 나비 나무"
 HARD = "비 오면 우산 눈 오면 장갑"
@@ -18,7 +18,7 @@ def number(page, selector):
 def fits(page):
     return page.evaluate(
         "document.documentElement.scrollWidth <= innerWidth && "
-        "[...document.querySelectorAll('.box, .strip span')].every(e => e.scrollWidth <= e.clientWidth + 1)")
+        "[...document.querySelectorAll('.box, .strip span, .side, .viewer, .controls, .log')].every(e => e.scrollWidth <= e.clientWidth + 1)")
 
 
 def play(page, p, ms):
@@ -80,19 +80,19 @@ def check_stories(page):
     load(page, EASY)
     for key, p, guess in (("2", "n", 2), ("3", "a", 3)):
         page.keyboard.press(key)
-        assert "[Space]" in page.inner_text(f"#{p}-story")
-        told = []
+        assert "[Space]" in told(page)
+        lines = []
         for _ in range(6):
             page.keyboard.press("Space")
-            told.append(page.inner_text(f"#{p}-story"))
-        assert len(set(told)) == 6 and not any("undefined" in t for t in told)
+            lines.append(told(page))
+        assert len(set(lines)) == 6 and not any("undefined" in t for t in lines)
         answer = page.inner_text(f"#{p}-probs .ok").split()[-1]
-        assert answer in told[guess]
-        assert page.inner_text(f"#{p}-pos-loss") + "점" in told[guess + 1]
-        assert re.search(r"[\d.]+%", told[5]).group() == answer
+        assert answer in lines[guess]
+        assert page.inner_text(f"#{p}-pos-loss") + "점" in lines[guess + 1]
+        assert re.search(r"[\d.]+%", lines[5]).group() == answer
         if p == "a":
-            assert page.inner_text("#a-ratios .ok").split()[-1] in told[2]
-            assert page.inner_text("#a-scores .ok").split()[-1] in told[1]
+            assert page.inner_text("#a-ratios .ok").split()[-1] in lines[2]
+            assert page.inner_text("#a-scores .ok").split()[-1] in lines[1]
         page.keyboard.press("r")
 
 
@@ -142,10 +142,14 @@ def check_guides(page):
         assert not page.is_visible(f"#{prefix}write-note")
         page.keyboard.press("r")
         assert page.is_visible(f"#{prefix}write-note")
+        page.click(f"#{prefix}train")
+        page.wait_for_function(f"document.getElementById('{prefix}count').textContent === '50'")
+        assert "50번 고쳐서" in told(page)
+        page.keyboard.press("r")
         page.click(f"#ch{chapter} .go")
         assert page.is_visible(f"#ch{chapter + 1}") and not page.is_visible(f"#ch{chapter}")
         assert page.get_attribute(f"#tabs button >> nth={chapter}", "aria-pressed") == "true"
-        assert page.evaluate("document.querySelector('#tabs').getBoundingClientRect().top") >= -1
+        assert page.evaluate("document.getElementById('viewer').scrollTop") == 0  # 새 단계는 맨 위부터 보인다
     assert page.locator("#ch4 .question:visible, #ch4 .analogy:visible").count() == 2
 
 
@@ -157,8 +161,8 @@ def check_mlp_learns(page):
     assert int(page.get_attribute("#n-curve", "data-points")) > 100
     page.select_option("#n-start", "0")
     page.click("#n-generate")
-    assert page.inner_text("#n-sample-after").startswith("나")
-    assert "본 적이 없어" in page.inner_text("#n-stop-reason")
+    assert log_lines(page)[-2].startswith("지금     나")
+    assert "본 적이 없어" in told(page)
     assert "무" in page.inner_text("#n-plane-note")
     assert "그 아래로 내려갑니다" in page.inner_text("#n-loss-why")
     page.click("#ch2 .use-text")
@@ -238,10 +242,26 @@ def check_layout(page):
         load(page, text)
         for key in "1234":
             page.keyboard.press(key)
-            for width in (1280, 900):
+            for width in (1920, 1280, 1100, 900):
                 page.set_viewport_size({"width": width, "height": 900})
                 assert fits(page), (text[:8], key, width)
     page.set_viewport_size({"width": 1280, "height": 900})
+
+
+def check_step_and_card_together(page):
+    """어느 단계든 [Space] 단추와 지금 계산한 카드가 한 화면에 보인다."""
+    load(page, EASY)
+    inside = """selector => { const r = document.querySelector(selector).getBoundingClientRect();
+        return r.top >= 0 && r.bottom <= document.querySelector('footer').getBoundingClientRect().top + 1; }"""
+    for key, p, cards in (("1", "", 4), ("2", "n-", 6), ("3", "a-", 6)):
+        page.keyboard.press(key)
+        page.keyboard.press("r")
+        for card in range(cards):
+            page.keyboard.press("Space")
+            page.wait_for_timeout(50)
+            assert page.evaluate(inside, f"#{p}step"), (key, card)
+            assert page.evaluate(inside, f"#ch{key} .stage.now"), (key, card)
+        page.keyboard.press("r")
 
 
 def check_longest_stays_smooth(page):
@@ -284,7 +304,7 @@ def check_blowup_is_undone(page):
     page.click("#a-play")
     page.wait_for_function("document.getElementById('a-mode').textContent.includes('계산을 멈췄습니다')")
     assert page.get_attribute("#a-play", "aria-pressed") == "false"
-    assert page.text_content("#a-story") == ""  # 경고만 보이게 해설은 비운다
+    assert "계산을 멈췄습니다" in told(page)
     assert number(page, "#a-mean-loss") <= 1000
     assert "e+" not in page.inner_text("#ch3") and fits(page)
     page.keyboard.press("4")
@@ -390,12 +410,13 @@ def check_terms(page):
 
 CHECKS = (check_tabs, check_stories, check_missions, check_guides, check_mlp_steps,
           check_mlp_learns, check_mlp_drag, check_token_pick, check_attention_steps,
-          check_attention_learns, check_layout, check_longest_stays_smooth, check_lr_blowup, check_blowup_is_undone,
+          check_attention_learns, check_layout, check_step_and_card_together, check_longest_stays_smooth, check_lr_blowup, check_blowup_is_undone,
           check_table_matches_sentence, check_log_keeps_even_spacing, check_drag_survives_tab_change, check_playground,
           check_verify, check_terms)
 
 
 def take_shots(page, folder):
+    page.set_viewport_size({"width": 1280, "height": 2600})  # 칸 안쪽이 잘리지 않게 창을 높인다
     load(page, EASY)
     page.keyboard.press("2")
     for _ in range(6):

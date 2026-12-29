@@ -62,6 +62,7 @@ function createAutodiff(lm, app) {
   function step() {
     pause();
     advance();
+    app.print(explain(progress()));
   }
 
   function advance() {
@@ -79,19 +80,24 @@ function createAutodiff(lm, app) {
   function togglePlay() {
     if (state.timer) {
       pause();
+      app.print('멈췄어요.');
     } else {
       if (state.done === opNodes().length * 2) state.done = 0;
       state.timer = setInterval(() => {
         if (!advance()) {
           pause();
           render();
+          app.print('끝까지 갔어요. 모든 입력의 기울기가 나왔어요.');
         }
       }, STEP_MS);
     }
     render();
   }
 
-  const reset = () => choose(state.kind);
+  function reset() {
+    choose(state.kind);
+    app.print(`처음으로 돌아갔어요. ${story.start}`);
+  }
 
   // 기울기의 반대쪽으로 입력을 조금 옮긴다. 모델이 배우는 과정과 같다.
   function descend() {
@@ -102,6 +108,7 @@ function createAutodiff(lm, app) {
     const before = nodes.at(-1).value;
     render();
     $('d-descend-note').textContent = `L이 ${plain(before)}에서 ${plain(nodes.at(-1).value)}로 바뀌었습니다.`;
+    app.print($('d-descend-note').textContent);
   }
 
   // ---------- 그래프 그리기 ----------
@@ -143,7 +150,11 @@ function createAutodiff(lm, app) {
         <text x="${x + 10}" y="${y + 41}" class="value">${known.has(i) ? `값 ${num(n.value)}` : ''}</text>
         <text x="${x + 10}" y="${y + 61}" class="grad">${grads.has(i) ? `기울기 ${num(grads.get(i))}` : ''}</text></g>`;
     });
-    $('d-graph').innerHTML = `<svg viewBox="0 0 ${width} ${height}" style="max-width:${width}px" role="img" aria-label="계산 그래프">${edges.join('')}${boxes.join('')}</svg>`;
+    // 글자가 읽히도록 85%까지만 줄이고, 넘치면 그래프만 가로로 스크롤해 지금 칸을 따라간다.
+    const box = $('d-graph');
+    box.innerHTML = `<svg viewBox="0 0 ${width} ${height}" style="max-width:${width}px;min-width:${width * 0.85}px" role="img" aria-label="계산 그래프">${edges.join('')}${boxes.join('')}</svg>`;
+    if (now) box.scrollLeft = (at[now.i].x + BOX_W / 2) / width * box.scrollWidth - box.clientWidth / 2;
+    else box.scrollLeft = 0;
   }
 
   // 지금 채운 칸을 말로 풀어 쓴다.
@@ -200,6 +211,8 @@ function createAutodiff(lm, app) {
       <p class="${same ? 'ok' : 'warn'}">${same
         ? '두 방법으로 구한 기울기가 같습니다. 남은 차이는 컴퓨터가 소수를 반올림하며 생긴 것입니다.'
         : '차이가 큽니다. 파라미터가 너무 커져 계산이 정확하지 않을 수 있습니다. 1~3단계에서 [R]을 누른 뒤 다시 해보세요.'}</p>`;
+    app.print(same ? '검산했어요. 두 방법으로 구한 기울기가 같아요.' : '검산했어요. 두 방법의 차이가 커요. 가운데 표를 확인해 주세요.', same ? 'ok' : 'warn');
+    $('d-check').scrollIntoView({ block: 'nearest' });
   });
 
   $('d-examples').addEventListener('click', event => {
@@ -211,9 +224,9 @@ function createAutodiff(lm, app) {
     state.inputs[Number(event.target.dataset.i)] = Number(event.target.value);
     render();
   });
-  $('d-step').addEventListener('click', step);
-  $('d-play').addEventListener('click', togglePlay);
-  $('d-reset').addEventListener('click', reset);
+  $('d-step').addEventListener('click', () => app.act('step'));
+  $('d-play').addEventListener('click', () => app.act(state.timer ? 'stop' : 'play'));
+  $('d-reset').addEventListener('click', () => app.act('reset'));
   $('d-descend').addEventListener('click', descend);
 
   function onText() {
@@ -222,5 +235,5 @@ function createAutodiff(lm, app) {
   }
   // 다른 단계에서 모델이 바뀌었을 수 있으니 예전 검산 결과를 지운다.
   const onOpen = () => { $('d-report').innerHTML = ''; };
-  return { onText, onOpen, render, step, togglePlay, reset, pause, status };
+  return { onText, onOpen, render, step, togglePlay, reset, playing: () => state.timer !== 0, pause, status };
 }

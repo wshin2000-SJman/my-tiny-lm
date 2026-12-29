@@ -1,13 +1,18 @@
-// 글을 불러와 네 단계에 나눠 주고, 탭과 단축키를 처리한다.
+// 글을 불러와 네 단계에 나눠 주고, 메뉴·명령·단축키를 처리한다.
 (async () => {
   const bytes = Uint8Array.from(atob(WASM_BASE64), ch => ch.charCodeAt(0));
   const lm = await TinyLM.create(bytes);
+  const TITLES = ['글자 하나', '신경망', '어텐션', '자동 미분기'];
   let text = '';
   let current = 0;
 
+  const terminal = createTerminal({ log: $('log'), input: $('cmd'), run });
   const app = {
     text: () => text,
-    showStatus: () => { $('status').textContent = chapters[current].status(); }
+    showStatus: () => { $('status').textContent = chapters[current].status(); },
+    echo: terminal.echo,
+    print: terminal.print,
+    act
   };
   const chapters = [];
   chapters.push(createBigram(lm, app), createMlp(lm, app), createAttention(lm, app), createAutodiff(lm, app));
@@ -23,7 +28,7 @@
     text = normalizeText(raw);
     const cut = raw.normalize('NFC').replace(/\s+/g, ' ').trim() !== text;
     $('text-error').textContent = cut ? '글이 길어 앞 60글자만 불러왔습니다.' : '';
-    $('summary').textContent = `토큰 ${lm.vocab.length}종을 찾았고 다음 글자 맞히기 문제 ${lm.pairs.length}개를 만들었습니다.`;
+    $('summary').textContent = `토큰 ${lm.vocab.length}종, 다음 글자 맞히기 문제 ${lm.pairs.length}개`;
     chapters.forEach(c => c.onText());
     chapters[current].render();
     return true;
@@ -32,12 +37,68 @@
   function open(index) {
     chapters[current].pause();
     current = index;
-    document.querySelectorAll('.chapter').forEach((el, i) => { el.hidden = i !== index; });
+    document.querySelectorAll('[data-for]').forEach(el => { el.hidden = Number(el.dataset.for) !== index; });
     document.querySelectorAll('#tabs button').forEach((el, i) => el.setAttribute('aria-pressed', i === index));
+    $('viewer').scrollTop = 0;
     chapters[index].onOpen?.();
     chapters[index].render();
   }
 
+  // ---------- 명령 ----------
+  // 단추, 단축키, 입력줄이 모두 여기를 거친다. 그래서 무엇을 눌러도 같은 명령이 기록에 남는다.
+  function act(name, arg = null, line = [name, arg === ' ' ? '␣' : arg].filter(v => v !== null).join(' ')) {
+    const chapter = chapters[current];
+    if (name === 'clear') {
+      terminal.clear();
+      return;
+    }
+    terminal.echo(line);
+    const warn = message => terminal.print(message, 'warn');
+    switch (name) {
+      case 'step': chapter.step(); break;
+      case 'reset': chapter.reset(); break;
+      case 'play':
+        if (chapter.playing()) warn('이미 재생하고 있어요.');
+        else chapter.togglePlay();
+        break;
+      case 'stop':
+        if (chapter.playing()) chapter.togglePlay();
+        else warn('재생하고 있지 않아요.');
+        break;
+      case 'train':
+      case 'lr':
+      case 'write':
+        if (!chapter.train) warn('4단계에서는 쓰지 않는 명령이에요. go 1처럼 다른 단계로 옮긴 뒤 써 주세요.');
+        else if (name === 'train') chapter.train(arg);
+        else if (name === 'lr') chapter.setRate(arg);
+        else if (arg !== null && !lm.vocab.includes(arg)) {
+          warn(`지금 글에 없는 글자예요: ${arg}. 쓸 수 있는 글자: ${lm.vocab.map(show).join(' ')}`);
+        } else chapter.write(arg);
+        break;
+      case 'text': {
+        const ok = loadText(arg);
+        if (ok) $('text-input').value = text;
+        if (ok) terminal.print(`글을 불러왔어요. ${$('summary').textContent}`);
+        if ($('text-error').textContent) warn($('text-error').textContent);
+        break;
+      }
+      case 'go':
+        open(arg - 1);
+        terminal.print(`[${arg}] ${TITLES[arg - 1]}. ${story.start}`);
+        break;
+      case 'help': terminal.print(HELP); break;
+    }
+  }
+
+  function run(line) {
+    const command = parseCommand(line);
+    if (command.error) {
+      terminal.echo(line);
+      terminal.print(command.error, 'warn');
+    } else act(command.name, command.arg, line);
+  }
+
+  // ---------- 단추 ----------
   for (const [id, easy] of [['mode-easy', true], ['mode-full', false]]) {
     $(id).addEventListener('click', () => {
       setEasy(easy);
@@ -46,20 +107,23 @@
   }
   $('tabs').addEventListener('click', event => {
     const button = event.target.closest('button');
-    if (button) open(Number(button.dataset.chapter));
+    if (button) act('go', Number(button.dataset.chapter) + 1);
   });
-  document.querySelectorAll('.go').forEach(button => button.addEventListener('click', () => {
-    open(Number(button.dataset.chapter));
-    $('tabs').scrollIntoView();
-  }));
+  document.querySelectorAll('.go').forEach(button =>
+    button.addEventListener('click', () => act('go', Number(button.dataset.chapter) + 1)));
   $('feed').addEventListener('submit', event => {
     event.preventDefault();
-    if (loadText($('text-input').value)) $('text-input').blur();
+    act('text', $('text-input').value);
+    if (!$('text-error').textContent) $('text-input').blur();
   });
-  document.querySelectorAll('.use-text').forEach(button => button.addEventListener('click', () => {
-    $('text-input').value = button.dataset.text;
-    loadText(button.dataset.text);
-  }));
+  document.querySelectorAll('.use-text').forEach(button =>
+    button.addEventListener('click', () => act('text', button.dataset.text)));
+
+  // 창이 좁으면 메뉴가 위로 올라가므로 "따라 해보기"를 접어 자리를 아낀다.
+  const narrow = matchMedia('(max-width: 1099px)');
+  const fold = () => document.querySelectorAll('.mission').forEach(el => { el.open = !narrow.matches; });
+  narrow.addEventListener('change', fold);
+  fold();
 
   // 조작한 자리에 초점이 남으면 단축키가 그 자리에서 다르게 동작하므로 초점을 뺀다.
   document.addEventListener('click', event => {
@@ -70,17 +134,18 @@
   });
   document.addEventListener('keydown', event => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
-    if (event.target.closest('#text-input, select')) return;
+    if (event.target.closest('#text-input, #cmd, select')) return;
     if (event.code === 'Space' && event.target.closest('button, summary')) return;
-    const chapter = chapters[current];
     const tab = /^Digit([1-4])$/.exec(event.code);
-    const action = tab ? () => open(Number(tab[1]) - 1)
-      : { Space: chapter.step, KeyP: chapter.togglePlay, KeyR: chapter.reset }[event.code];
-    if (!action) return;
+    const command = tab ? ['go', Number(tab[1])]
+      : { Space: ['step'], KeyP: [chapters[current].playing() ? 'stop' : 'play'], KeyR: ['reset'] }[event.code];
+    if (!command) return;
     event.preventDefault();
-    if (!event.repeat) action();
+    if (!event.repeat) act(...command);
   });
 
   loadText($('text-input').value);
+  terminal.print(`단추를 누르면 그 일을 하는 명령이 여기에 적혀요. 아래 줄에 직접 쳐도 돼요.${story.start}`, 'muted');
+  $('viewer').focus({ preventScroll: true }); // 방향키와 PageDown이 중앙 칸에 듣는다
   document.fonts.ready.then(() => chapters[current].render()); // 글꼴을 읽은 뒤 어텐션 표의 글자를 다시 그린다
 })();
