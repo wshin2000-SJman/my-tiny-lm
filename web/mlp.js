@@ -27,9 +27,9 @@ function createMlp(lm, app) {
 
       const most = values => Math.max(...values.map(Math.abs), 1e-9);
       $('n-back').innerHTML =
-        `<div class="muted">점수의 기울기 (p − y)</div>${strip(d.dScores, 1)}` +
-        `<div class="muted">은닉층 h의 기울기</div>${strip(d.dH, most(d.dH))}` +
-        `<div class="muted">입력 x의 기울기</div>${strip(d.dX, most(d.dX))}`;
+        `<div class="muted">점수의 기울기<span class="math-note"> (p − y)</span></div>${strip(d.dScores, 1)}` +
+        `<div class="muted">은닉층<span class="math-note"> h</span>의 기울기</div>${strip(d.dH, most(d.dH))}` +
+        `<div class="muted">입력<span class="math-note"> x</span>의 기울기</div>${strip(d.dX, most(d.dX))}`;
 
       // 마지막 글자의 첫 번째 임베딩 값이 바뀌는 과정을 대입해 보인다.
       const index = d.context[2] * 2;

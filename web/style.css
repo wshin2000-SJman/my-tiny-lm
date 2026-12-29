@@ -24,6 +24,14 @@ header { display: flex; gap: 20px; align-items: center; }
 header img { width: 84px; height: 84px; border-radius: 10px; }
 h1 { font-size: 22px; }
 
+/* 쉬운 보기: 수식과 기호 설명을 숨긴다. 카드의 한 줄 정의는 그대로 둔다. */
+.easy-mode .formula, .easy-mode .numbers, .easy-mode .math-note { display: none; }
+.view-mode { margin-left: auto; display: flex; flex-shrink: 0; }
+.view-mode button + button { margin-left: -1px; }
+.view-mode button[aria-pressed='true'] { position: relative; }
+.intro { margin-top: 20px; padding: 10px 16px; border-left: 3px solid var(--accent); }
+.intro strong { color: var(--accent); font-weight: inherit; }
+
 .muted { color: var(--muted); }
 .ok { color: var(--ok); }
 .warn, #text-error { color: var(--warn); }

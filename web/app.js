@@ -38,6 +38,12 @@
     chapters[index].render();
   }
 
+  for (const [id, easy] of [['mode-easy', true], ['mode-full', false]]) {
+    $(id).addEventListener('click', () => {
+      setEasy(easy);
+      chapters[current].render();
+    });
+  }
   $('tabs').addEventListener('click', event => {
     const button = event.target.closest('button');
     if (button) open(Number(button.dataset.chapter));

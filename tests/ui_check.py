@@ -271,7 +271,40 @@ def check_explanations(page):
     assert "벌점" not in text
 
 
-CHECKS = (check_page, check_text, check_hand, check_steps, check_play, check_bad_text_while_playing,
+def open_full(page):
+    """새로 열고 수식까지 보기로 바꾼다. 기존 시험은 모두 이 상태에서 돈다."""
+    page.goto(PAGE.as_uri())
+    page.wait_for_selector("#weights td")
+    page.click("#mode-full")
+
+
+def check_easy_mode(page):
+    """처음 열면 쉬운 보기다. 수식은 숨고 핵심 용어와 한 줄 정의는 남는다."""
+    page.reload()
+    page.wait_for_selector("#weights td")
+    assert page.get_attribute("#mode-easy", "aria-pressed") == "true"
+    assert "다음 글자 맞히기" in page.inner_text(".intro")
+    text = page.inner_text("body")
+    assert all(term in text for term in TERMS)
+    for key in "1234":
+        page.keyboard.press(key)
+        assert page.locator("math.formula:visible, .numbers:visible, .math-note:visible").count() == 0, key
+        for width in (1280, 900):
+            page.set_viewport_size({"width": width, "height": 900})
+            assert page.evaluate(
+                "document.documentElement.scrollWidth <= innerWidth && "
+                "[...document.querySelectorAll('.box, .strip span')].every(e => e.scrollWidth <= e.clientWidth + 1)"
+            ), (key, width)
+    page.set_viewport_size({"width": 1280, "height": 900})
+    assert page.locator("details.real-llm[open]").count() == 0
+    page.click("#mode-full")
+    assert page.locator("#ch4 math.formula:visible").count() > 0  # 보기 모드는 탭을 옮겨도 이어진다
+    page.keyboard.press("1")
+    assert page.locator("#ch1 math.formula:visible").count() == 5
+    assert page.locator("details.real-llm:not([open])").count() == 0
+
+
+CHECKS = (check_easy_mode, check_page, check_text, check_hand, check_steps, check_play, check_bad_text_while_playing,
           check_hand_drag, check_large_weight_arrow, check_lr_warning, check_focus,
           check_single_loop, check_write, check_explanations)
 
@@ -297,8 +330,7 @@ def run(checks, take_shots):
         page.on("console", lambda m: problems.append(m.text) if m.type == "error" else None)
         page.on("pageerror", lambda e: problems.append(str(e)))
         page.on("request", lambda r: problems.append(r.url) if r.url.startswith("http") else None)
-        page.goto(PAGE.as_uri())
-        page.wait_for_selector("#weights td")
+        open_full(page)
         for check in checks:
             try:
                 check(page)
@@ -306,8 +338,8 @@ def run(checks, take_shots):
             except Exception as error:  # 하나가 실패해도 나머지를 마저 확인한다
                 failed.append(check.__name__)
                 print("실패", check.__name__, repr(error)[:200])
-                page.reload()
-                page.wait_for_selector("#weights td")
+                page.set_viewport_size({"width": 1280, "height": 900})
+                open_full(page)
         if shots:
             take_shots(page, shots)
         browser.close()
