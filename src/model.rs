@@ -2,19 +2,11 @@
 //!
 //! 모델이 가진 것은 V×V 가중치 표 하나뿐이다. 행은 지금 글자, 열은 다음 글자다.
 
-/// 표가 한 화면에 들어오도록 서로 다른 글자 수를 제한한다.
-pub const MIN_VOCAB: usize = 2;
-pub const MAX_VOCAB: usize = 12;
+use crate::common::{Corpus, Rng, descend, max_of, softmax};
+pub use crate::common::TextError;
 
 /// 시작 가중치는 [-INIT_RANGE, INIT_RANGE] 안의 난수다.
 const INIT_RANGE: f64 = 0.01;
-
-/// 글에 든 서로 다른 글자 수가 범위를 벗어났다. 안의 값은 실제 글자 수다.
-#[derive(Debug, PartialEq)]
-pub enum TextError {
-    TooFew(usize),
-    TooMany(usize),
-}
 
 pub struct Model {
     vocab: Vec<char>,
@@ -25,26 +17,15 @@ pub struct Model {
 
 impl Model {
     pub fn new(text: &str, seed: u32) -> Result<Self, TextError> {
-        let mut vocab = Vec::new();
-        let mut ids = Vec::new();
-        for ch in text.chars() {
-            let id = vocab.iter().position(|&v| v == ch).unwrap_or_else(|| {
-                vocab.push(ch);
-                vocab.len() - 1
-            });
-            ids.push(id);
-        }
-        match vocab.len() {
-            n if n < MIN_VOCAB => return Err(TextError::TooFew(n)),
-            n if n > MAX_VOCAB => return Err(TextError::TooMany(n)),
-            _ => {}
-        }
+        Ok(Self::from_corpus(&Corpus::new(text)?, seed))
+    }
+
+    pub fn from_corpus(corpus: &Corpus, seed: u32) -> Self {
+        let vocab = corpus.vocab.clone();
         let mut rng = Rng::new(seed);
-        let weights = (0..vocab.len() * vocab.len())
-            .map(|_| (rng.next() * 2.0 - 1.0) * INIT_RANGE)
-            .collect();
-        let pairs = ids.windows(2).map(|w| (w[0], w[1])).collect();
-        Ok(Self { vocab, weights, pairs, rng })
+        let weights = (0..vocab.len() * vocab.len()).map(|_| rng.range(INIT_RANGE)).collect();
+        let pairs = corpus.ids.windows(2).map(|w| (w[0], w[1])).collect();
+        Self { vocab, weights, pairs, rng }
     }
 
     pub fn vocab(&self) -> &[char] {
@@ -66,12 +47,7 @@ impl Model {
 
     /// 예측: p_c = e^(w_c) / Σ e^(w_k)  (소프트맥스)
     pub fn probs(&self, row: usize) -> Vec<f64> {
-        let w = self.row(row);
-        // 모든 가중치에서 최댓값을 빼도 확률은 같다. e^1000 같은 넘침만 막아 준다.
-        let max = max_of(w);
-        let exp: Vec<f64> = w.iter().map(|x| (x - max).exp()).collect();
-        let sum: f64 = exp.iter().sum();
-        exp.iter().map(|e| e / sum).collect()
+        softmax(self.row(row))
     }
 
     /// 손실: L = -ln p_b  (b는 정답 글자)
@@ -158,14 +134,7 @@ impl Model {
         let mut current = start;
         while out.len() < max_len && self.has_data(current) {
             let probs = self.probs(current);
-            let mut left = self.rng.next();
-            current = probs
-                .iter()
-                .position(|p| {
-                    left -= p;
-                    left < 0.0
-                })
-                .unwrap_or(probs.len() - 1);
+            current = self.rng.pick(&probs);
             out.push(current);
         }
         out
@@ -174,34 +143,6 @@ impl Model {
     fn row(&self, row: usize) -> &[f64] {
         let v = self.vocab.len();
         &self.weights[row * v..(row + 1) * v]
-    }
-}
-
-/// 수정: w ← w - η · 기울기  (η는 학습률)
-fn descend(weights: &mut [f64], grad: &[f64], lr: f64) {
-    for (w, g) in weights.iter_mut().zip(grad) {
-        *w -= lr * g;
-    }
-}
-
-fn max_of(values: &[f64]) -> f64 {
-    values.iter().copied().fold(f64::NEG_INFINITY, f64::max)
-}
-
-/// 같은 seed면 같은 순서로 나오는 간단한 난수(xorshift32).
-struct Rng(u32);
-
-impl Rng {
-    fn new(seed: u32) -> Self {
-        Self(seed.max(1))
-    }
-
-    /// 0 이상 1 미만의 난수.
-    fn next(&mut self) -> f64 {
-        self.0 ^= self.0 << 13;
-        self.0 ^= self.0 >> 17;
-        self.0 ^= self.0 << 5;
-        f64::from(self.0) / 4_294_967_296.0
     }
 }
 

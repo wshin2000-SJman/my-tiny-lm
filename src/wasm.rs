@@ -2,7 +2,8 @@
 //!
 //! 숫자 하나는 바로 돌려주고, 여러 개는 `OUTPUT`에 써 둔 뒤 그 주소를 돌려준다.
 
-use crate::model::{MAX_VOCAB, Model, TextError};
+use crate::common::{MAX_VOCAB, TextError};
+use crate::model::Model;
 use std::cell::RefCell;
 
 /// `engine.js`의 MAX_TEXT(60)보다 커야 한다.
