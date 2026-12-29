@@ -38,7 +38,7 @@
     chapters[current].pause();
     current = index;
     document.querySelectorAll('[data-for]').forEach(el => { el.hidden = Number(el.dataset.for) !== index; });
-    document.querySelectorAll('#tabs button').forEach((el, i) => el.setAttribute('aria-pressed', i === index));
+    document.querySelectorAll('#tabs [data-chapter]').forEach((el, i) => el.setAttribute('aria-pressed', i === index));
     $('viewer').scrollTop = 0;
     chapters[index].onOpen?.();
     chapters[index].render();
@@ -82,10 +82,19 @@
         if ($('text-error').textContent) warn($('text-error').textContent);
         break;
       }
-      case 'go':
-        open(arg - 1);
-        terminal.print(`[${arg}] ${TITLES[arg - 1]}. ${story.start}`);
+      case 'go': {
+        const [stage, page] = String(arg).split('-').map(Number);
+        const target = chapters[stage - 1];
+        if (page && page > (target.pageCount ?? 0)) {
+          warn(target.pageCount ? `${stage}단계의 작은 메뉴는 ${stage}-1부터 ${stage}-${target.pageCount}까지예요.` : `${stage}단계에는 작은 메뉴가 없어요. go ${stage}로 옮겨 주세요.`);
+          break;
+        }
+        // 같은 단계 안에서는 재생을 멈추지 않는다. 학습하며 표가 바뀌는 모습을 볼 수 있다.
+        if (stage - 1 !== current || !page) open(stage - 1);
+        if (page) target.openPage(page - 1);
+        else terminal.print(`[${stage}] ${TITLES[stage - 1]}. ${story.start}`);
         break;
+      }
       case 'help': terminal.print(HELP); break;
     }
   }
@@ -106,9 +115,12 @@
     });
   }
   $('tabs').addEventListener('click', event => {
-    const button = event.target.closest('button');
+    const button = event.target.closest('[data-chapter]');
     if (button) act('go', Number(button.dataset.chapter) + 1);
   });
+  // 작은 메뉴와 "다음" 단추. 지금은 1단계에만 있다.
+  document.querySelectorAll('button[data-page]').forEach(button =>
+    button.addEventListener('click', () => act('go', `1-${Number(button.dataset.page) + 1}`)));
   document.querySelectorAll('.go').forEach(button =>
     button.addEventListener('click', () => act('go', Number(button.dataset.chapter) + 1)));
   $('feed').addEventListener('submit', event => {
@@ -118,6 +130,12 @@
   });
   document.querySelectorAll('.use-text').forEach(button =>
     button.addEventListener('click', () => act('text', button.dataset.text)));
+
+  // 소개 창. Esc, 닫기 단추, 바깥 누르기로 닫는다.
+  $('about-open').addEventListener('click', () => $('about').showModal());
+  $('about').addEventListener('click', event => {
+    if (event.target === $('about') || event.target.closest('.about-close')) $('about').close();
+  });
 
   // 창이 좁으면 메뉴가 위로 올라가므로 "따라 해보기"를 접어 자리를 아낀다.
   const narrow = matchMedia('(max-width: 1099px)');
@@ -133,7 +151,7 @@
     if (event.target.matches('select')) event.target.blur();
   });
   document.addEventListener('keydown', event => {
-    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.ctrlKey || event.metaKey || event.altKey || $('about').open) return;
     if (event.target.closest('#text-input, #cmd, select')) return;
     if (event.code === 'Space' && event.target.closest('button, summary')) return;
     const tab = /^Digit([1-4])$/.exec(event.code);

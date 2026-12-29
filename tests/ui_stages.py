@@ -4,7 +4,7 @@
 """
 import re
 
-from ui_check import expert_text, load, log_lines, run, set_range, told
+from ui_check import expert_text, load, log_lines, open_page, run, set_range, told
 
 EASY = "나는 나비 나무"
 HARD = "비 오면 우산 눈 오면 장갑"
@@ -43,7 +43,7 @@ def check_tabs(page):
     page.keyboard.press("3")
     assert page.is_visible("#ch1")
     page.fill("#text-input", EASY)
-    page.click("#tabs button >> nth=2")
+    page.click("#tabs [data-chapter] >> nth=2")
     assert page.is_visible("#ch3")
     page.keyboard.press("r")
 
@@ -104,6 +104,7 @@ def check_missions(page):
         assert page.locator(".mission:visible li").count() == steps_count
     page.keyboard.press("1")
     start = number(page, "#mean-loss")
+    open_page(page, 6)
     page.click('#weights td[data-r="0"][data-c="3"]')
     set_range(page, "#weight-slider", 1)
     assert number(page, "#mean-loss") < start
@@ -134,7 +135,9 @@ def check_guides(page):
     page.click(".glossary summary")
     for chapter, prefix in ((1, ""), (2, "n-"), (3, "a-")):
         assert page.locator(f"#ch{chapter} .question:visible").count() == 1
-        assert page.locator(f"#ch{chapter} .legend:visible").count() == 2
+        if chapter == 1:
+            open_page(page, 2)
+        assert page.locator(f"#ch{chapter} .legend:visible").count() == (1 if chapter == 1 else 2)
         assert page.is_visible(f"#{prefix}write-note")
         page.keyboard.press("p")
         page.wait_for_timeout(400)
@@ -148,7 +151,7 @@ def check_guides(page):
         page.keyboard.press("r")
         page.click(f"#ch{chapter} .go")
         assert page.is_visible(f"#ch{chapter + 1}") and not page.is_visible(f"#ch{chapter}")
-        assert page.get_attribute(f"#tabs button >> nth={chapter}", "aria-pressed") == "true"
+        assert page.get_attribute(f"#tabs [data-chapter] >> nth={chapter}", "aria-pressed") == "true"
         assert page.evaluate("document.getElementById('viewer').scrollTop") == 0  # 새 단계는 맨 위부터 보인다
     assert page.locator("#ch4 .question:visible, #ch4 .analogy:visible").count() == 2
 
@@ -245,6 +248,10 @@ def check_layout(page):
             for width in (1920, 1280, 1100, 900):
                 page.set_viewport_size({"width": width, "height": 900})
                 assert fits(page), (text[:8], key, width)
+        page.keyboard.press("1")
+        for number in range(1, 8):
+            open_page(page, number)
+            assert fits(page), (text[:8], "1단계", number)
     page.set_viewport_size({"width": 1280, "height": 900})
 
 

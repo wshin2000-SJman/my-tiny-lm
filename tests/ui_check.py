@@ -65,6 +65,20 @@ def command(page, line):
     page.press("#cmd", "Enter")
 
 
+def open_page(page, number):
+    """1단계의 작은 메뉴 1-number를 연다."""
+    page.click(f".pages button >> nth={number - 1}")
+
+
+def pages_text(page, read):
+    """1단계의 일곱 화면을 차례로 열어 글을 모은다."""
+    texts = []
+    for number in range(1, 8):
+        open_page(page, number)
+        texts.append(read(page))
+    return "\n".join(texts)
+
+
 def leave_command(page):
     page.press("#cmd", "Escape")
 
@@ -109,6 +123,7 @@ def check_text(page):
 
 
 def check_hand(page):
+    open_page(page, 6)
     page.click('#weights td[data-r="0"][data-c="3"]')
     set_range(page, "#weight-slider", 3)
     assert abs(weights(page)[3] - 3) < 1e-9
@@ -216,6 +231,7 @@ def check_bad_text_while_playing(page):
 
 def check_hand_drag(page):
     """끌기 전체의 손실 변화를 보여주고, 곡선에도 손으로 바꾼 손실이 남는다."""
+    open_page(page, 6)
     page.click('#weights td[data-r="0"][data-c="3"]')
     start = page.inner_text("#mean-loss")
     for value in (0.5, 1, 1.5, 2):
@@ -231,6 +247,7 @@ def check_large_weight_arrow(page):
         page.click("#step")
     big = weights(page)[1]
     assert big > 5
+    open_page(page, 6)
     page.focus('#weights td[data-r="0"][data-c="1"]')
     page.keyboard.press("ArrowUp")
     assert weights(page)[1] == big
@@ -245,9 +262,11 @@ def check_lr_warning(page):
 
 
 def check_focus(page):
+    open_page(page, 1)
     page.locator("details.real-llm summary").first.click()
     page.keyboard.press("Space")
     assert page.locator(".stage.now").count() == 1
+    open_page(page, 1)
     page.locator("details.real-llm summary").first.click()
     page.focus("#speed")
     page.select_option("#speed", "10")
@@ -301,27 +320,28 @@ def check_write(page):
 
 
 def check_explanations(page):
-    assert page.locator("#ch1 details.real-llm").count() == 8
+    assert page.locator("#ch1 details.real-llm").count() == 9
     assert page.locator("details.real-llm:not([open])").count() == 0
     assert page.locator("#ch1 math.formula").count() == 5
-    assert all(term in page.inner_text("body") for term in TERMS)
-    assert "벌점" not in expert_text(page)
+    text = pages_text(page, expert_text)
+    assert all(term in text for term in TERMS)
+    assert "벌점" not in text
 
 
 def open_full(page):
     """새로 열고 수식까지 보기로 바꾼다. 기존 시험은 모두 이 상태에서 돈다."""
     page.goto(PAGE.as_uri())
-    page.wait_for_selector("#weights td")
+    page.wait_for_selector("#weights td", state="attached")
     page.click("#mode-full")
 
 
 def check_easy_mode(page):
     """처음 열면 쉬운 보기다. 수식은 숨고 핵심 용어와 한 줄 정의는 남는다."""
     page.reload()
-    page.wait_for_selector("#weights td")
+    page.wait_for_selector("#weights td", state="attached")
     assert page.get_attribute("#mode-easy", "aria-pressed") == "true"
     assert "다음 글자 맞히기" in page.inner_text(".intro")
-    text = page.inner_text("body")
+    text = pages_text(page, lambda page: page.inner_text("body"))
     assert all(term in text for term in TERMS)
     for key in "1234":
         page.keyboard.press(key)
@@ -337,7 +357,11 @@ def check_easy_mode(page):
     page.click("#mode-full")
     assert page.locator("#ch4 math.formula:visible").count() > 0  # 보기 모드는 탭을 옮겨도 이어진다
     page.keyboard.press("1")
-    assert page.locator("#ch1 math.formula:visible").count() == 5
+    shown = 0
+    for number in range(1, 8):
+        open_page(page, number)
+        shown += page.locator("#ch1 math.formula:visible").count()
+    assert shown == 5
     assert page.locator("details.real-llm:not([open])").count() == 0
 
 
@@ -508,11 +532,93 @@ def check_course_menu(page):
     assert page.locator("#tabs button:visible").count() == 0 and page.is_visible("#ch2")
     page.click(".course > summary")
     assert page.locator("#tabs button:visible").count() == 4
-    assert page.get_attribute("#tabs button >> nth=1", "aria-pressed") == "true"
+    assert page.get_attribute("#tabs [data-chapter] >> nth=1", "aria-pressed") == "true"
     page.keyboard.press("1")
 
 
-CHECKS = (check_train, check_commands, check_log, check_course_menu, check_easy_mode, check_story, check_page, check_text, check_hand, check_steps, check_play, check_bad_text_while_playing,
+def check_pages(page):
+    """1단계는 한 번에 주제 하나만 보이고, 메뉴·다음 단추·Space·명령이 같은 화면으로 데려간다."""
+    page.click("#reset")
+    start = weights(page)
+    for number in range(1, 8):
+        open_page(page, number)
+        assert page.locator("#ch1 .question:visible").count() == 1
+        assert page.locator(".pages button[aria-pressed=true]").inner_text().startswith(f"1-{number} ")
+        for width in (1920, 1280, 900):
+            page.set_viewport_size({"width": width, "height": 900})
+            assert page.evaluate(
+                "document.documentElement.scrollWidth <= innerWidth && "
+                "[...document.querySelectorAll('.box, .side, .viewer, .controls')].every(e => e.scrollWidth <= e.clientWidth + 1)"
+            ), (number, width)
+        page.set_viewport_size({"width": 1280, "height": 900})
+    assert weights(page) == start and count(page) == 0  # 둘러보기만 해서는 가중치가 바뀌지 않는다
+
+    # 토큰 화면의 숫자
+    page.click("#reset")
+    open_page(page, 1)
+    assert page.locator("#token-ids small").all_inner_texts() == ["0", "1", "2", "0", "3", "2", "0", "4"]
+    assert "8개" in page.inner_text("#token-count") and "5종" in page.inner_text("#token-count")
+    assert page.locator("#token-pairs .to").count() == 7
+
+    # 다음 단추로 끝까지 간다. 수정은 직접 눌러야 고쳐진다.
+    for number in range(2, 6):
+        page.click("#ch1 .turn:visible")
+        assert page.locator(".pages button[aria-pressed=true]").inner_text().startswith(f"1-{number} ")
+        assert page.locator("#ch1 .stage.now").count() == 1
+    p = page.inner_text("#card-probs .ok").split()[-1]
+    assert p in page.text_content("#probs-example") and p in page.text_content("#loss-example")
+    assert page.text_content("#pair-loss") in page.text_content("#loss-example")
+    assert count(page) == 0 and "아직 고치지 않았습니다" in page.inner_text("#fix-example")
+    planned = page.inner_text("#fix-example").split("≈ ")[1].split(". ")[0]
+    page.click("#fix-now")
+    assert count(page) == 1 and page.is_visible("#fix-example")
+    assert page.inner_text("#fix-example").split("≈ ")[1].split(". ")[0] == planned
+    assert abs(weights(page)[1] - float(planned.replace("−", "-"))) < 0.001
+    open_page(page, 2)  # 고친 뒤 돌아봐도 방금 한 계산이 그대로 보인다
+    assert page.inner_text("#card-probs .ok").split()[-1] == p
+    open_page(page, 5)
+    page.click("#fix-now")
+    assert "1-2" in page.locator(".pages button[aria-pressed=true]").inner_text()
+    assert "글자 쌍 2/7" in page.inner_text("#mode")
+
+    page.click("#reset")
+    page.click("#train")
+    assert "1-7" in page.locator(".pages button[aria-pressed=true]").inner_text()
+    open_page(page, 6)  # 학습하는 동안 가중치 표를 볼 수 있다
+    page.wait_for_function("document.getElementById('count').textContent === '50'")
+    assert page.is_visible("#weight-slider")
+    open_page(page, 4)
+    assert not page.is_visible("#weight-slider")
+    command(page, "go 1-3")
+    assert "1-3" in page.locator(".pages button[aria-pressed=true]").inner_text()
+    command(page, "go 1-9")
+    assert "1-7까지" in told(page)
+    command(page, "go 2-1")
+    assert page.is_visible("#ch1") and "작은 메뉴가 없어요" in told(page)
+    leave_command(page)
+    page.click("#reset")
+    open_page(page, 1)
+
+
+def check_about(page):
+    """좌측 위의 그림과 이름을 누르면 소개 창이 뜬다."""
+    page.click("#about-open")
+    assert page.is_visible("#about") and "제작자" in page.inner_text("#about")
+    assert page.get_attribute("#about a", "href") == "https://wsshin.vercel.app/"
+    page.keyboard.press("2")
+    assert page.is_visible("#ch1")  # 소개 창 뒤에서 단축키가 듣지 않는다
+    page.keyboard.press("Escape")
+    assert not page.is_visible("#about")
+    for close in (".about-x", ".about-ok"):
+        page.click("#about-open")
+        page.click(close)
+        assert not page.is_visible("#about")
+    page.click("#about-open")
+    page.mouse.click(5, 5)
+    assert not page.is_visible("#about")
+
+
+CHECKS = (check_pages, check_about, check_train, check_commands, check_log, check_course_menu, check_easy_mode, check_story, check_page, check_text, check_hand, check_steps, check_play, check_bad_text_while_playing,
           check_hand_drag, check_large_weight_arrow, check_lr_warning, check_focus,
           check_single_loop, check_write, check_explanations)
 

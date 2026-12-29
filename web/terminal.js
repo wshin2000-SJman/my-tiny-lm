@@ -8,6 +8,7 @@ lr 0.5     학습률 바꾸기
 write 나   "나"부터 이어 쓰기
 text 글    새 글 불러오기
 go 2       2단계로 이동
+go 1-3     작은 메뉴로 이동
 reset      처음으로
 clear      기록 지우기
 한글로도 쓸 수 있어요: 다음, 학습 50, 재생, 멈춤, 학습률 0.5, 쓰기 나, 글 바나나, 단계 2, 처음, 지우기, 도움말`;
@@ -37,7 +38,7 @@ function parseCommand(line) {
         ? { name, arg: Number(arg) }
         : { error: '학습률을 0보다 큰 숫자로 적어 주세요. 예: lr 0.5' };
     case 'go':
-      return /^[1-4]$/.test(arg) ? { name, arg: Number(arg) } : { error: '단계를 1~4로 적어 주세요. 예: go 2' };
+      return /^[1-4](-[1-9])?$/.test(arg) ? { name, arg } : { error: '단계를 1~4로 적어 주세요. 예: go 2, go 1-3' };
     case 'write':
       return [...arg].length <= 1
         ? { name, arg: arg === '' ? null : arg === '␣' ? ' ' : arg }

@@ -19,9 +19,46 @@ function createBigram(lm, app) {
   const drawCurve = createCurve($('curve'), $('curve-tip'), '글자 쌍 하나로 수정');
   const player = createPlayer({ speed: () => Number($('speed').value), tick, render });
 
+  // ---------- 화면(작은 메뉴) ----------
+  // 계산 단계 0~3은 예측~수정 화면(1~4)과 짝이다.
+  const [TOKENS, PREDICT, FIX, MEAN] = [0, 1, 4, 6];
+  const PAGES = ['토큰', '예측', '손실', '기울기', '수정', '가중치', '평균 손실'];
+  const isStep = page => page >= PREDICT && page <= FIX;
+  let page = TOKENS;
+
+  function showPage(next) {
+    page = next;
+    document.querySelectorAll('[data-pages]').forEach(el => {
+      el.hidden = !el.dataset.pages.split(' ').includes(String(page));
+    });
+    document.querySelectorAll('.pages button').forEach((el, i) => el.setAttribute('aria-pressed', i === page));
+    $('viewer').scrollTop = 0;
+  }
+
+  // 메뉴로 계산 화면을 열면 거기까지 계산한 상태로 맞춘다. 가중치는 바꾸지 않으므로 수정은 직접 눌러야 한다.
+  function openPage(next) {
+    if (isStep(next) && !(state.view === 'step' && state.stage === 3)) {
+      player.pause();
+      if (state.view !== 'step' || state.stage === -1) state.before = snapshot();
+      state.view = 'step';
+      state.stage = Math.min(next - PREDICT, 2);
+    }
+    showPage(next);
+    render();
+    if (!isStep(next)) app.print(`[1-${next + 1}] ${PAGES[next]}`);
+    else if (next === FIX && state.stage < 3) app.print(`[1-5] 수정. [Space]를 누르면 점수를 실제로 고쳐요.`);
+    else app.print(tell(cardData(), next - PREDICT));
+  }
+
+  // 반복 학습을 시작하면 결과가 보이는 화면으로 옮긴다. 가중치 표는 바뀌는 모습이 보이므로 그대로 둔다.
+  function showProgress() {
+    if (page <= FIX) showPage(MEAN);
+  }
+
   // ---------- 상태 바꾸기 ----------
   function resetProgress() {
     player.pause();
+    if (isStep(page)) showPage(PREDICT);
     Object.assign(state, { view: 'step', pair: 0, stage: -1, before: null, after: null, count: 0, handLoss: null, problem: '' });
     [state.row, state.col] = lm.pairs[0];
     state.firstLoss = lm.meanLoss();
@@ -32,6 +69,7 @@ function createBigram(lm, app) {
   function onText() {
     resetProgress();
     buildTable();
+    buildTokens();
     $('start').innerHTML = lm.vocab.map((_, i) => `<option value="${i}">${name(i)}</option>`).join('');
   }
 
@@ -66,9 +104,10 @@ function createBigram(lm, app) {
       state.handLoss = null;
       record(true);
     }
+    if (page !== PREDICT + state.stage) showPage(PREDICT + state.stage);
     render();
     revealStage($('ch1'));
-    app.print(tell(cardData()));
+    app.print(tell(cardData(), state.stage));
   }
 
   function setWeight(value) {
@@ -94,6 +133,7 @@ function createBigram(lm, app) {
       app.print(story.overall(state.count, state.firstLoss, lm.meanLoss()));
     } else {
       Object.assign(state, { view: 'all', handLoss: null, problem: '' });
+      showProgress();
       player.start();
     }
     render();
@@ -102,6 +142,7 @@ function createBigram(lm, app) {
   function train(times) {
     player.pause();
     Object.assign(state, { view: 'all', handLoss: null, problem: '' });
+    showProgress();
     trainFor(times, { player, app, info: () => ({ count: state.count, loss: lm.meanLoss() }) });
     render();
   }
@@ -191,7 +232,8 @@ function createBigram(lm, app) {
       el.classList.toggle('todo', i > d.stage);
     });
 
-    $('card-probs').innerHTML = rows(i => `${bar(d.probs[i])} ${percent(d.probs[i]).padStart(6)}`);
+    explain(d);
+    $('card-probs').innerHTML = rows(i => `${signed(d.weights[d.row * v + i]).padStart(6)}  ${bar(d.probs[i])} ${percent(d.probs[i]).padStart(6)}`);
     // 반올림한 숫자로 검산하면 끝자리가 다를 수 있어 결과 앞에는 ≈를 쓴다.
     // 가중치가 아주 크면 e의 거듭제곱을 숫자로 적을 수 없어 결과만 보여준다.
     $('probs-numbers').innerHTML = formula(sub('p', name(col)) + mo('=') +
@@ -226,10 +268,34 @@ function createBigram(lm, app) {
     $('mean-rose').hidden = !(fixed && state.after.mean > d.mean);
   }
 
-  function tell(d) {
+  // 화면마다 "지금 글로 보면"의 설명을 카드와 같은 숫자로 풀어 쓴다.
+  function explain(d) {
+    const v = lm.vocab.length;
+    const [a, b] = [show(lm.vocab[d.row]), show(lm.vocab[d.col])];
+    const p = d.probs[d.col];
+    const other = d.col === 0 ? 1 : 0; // 정답이 아닌 글자 하나를 예로 든다
+    const [w, g] = [d.weights[d.row * v + d.col], d.grad[d.col]];
+    $('probs-example').textContent = `지금 글자는 "${a}"이고 후보는 글에 나온 글자 ${v}종입니다. ` +
+      `글에서 이 자리 다음에 실제로 온 글자는 "${b}"이므로 정답은 "${b}"입니다. AI는 정답에 ${percent(p)}를 줬습니다.`;
+    $('loss-example').textContent = `정답 "${b}"에 준 확률은 ${percent(p)}입니다. ` +
+      `100%와 ${p < 0.5 ? '차이가 커서' : '가까워서'} 손실이 ${d.loss.toFixed(3)}${p < 0.5 ? '이나 됩니다.' : '에 그칩니다.'}`;
+    $('grad-example').textContent = `정답 "${b}": ${p.toFixed(3)} − 1 = ${plain(Number(p.toFixed(3)) - 1)}이므로 올립니다. ` +
+      `정답이 아닌 "${show(lm.vocab[other])}": ${d.probs[other].toFixed(3)} − 0 = ${d.probs[other].toFixed(3)}이므로 내립니다.`;
+    const fixed = d.stage === 3;
+    const lr = fixed ? state.after.lr : lrText();
+    const next = fixed ? state.after.weights[d.row * v + d.col] : w - learningRate() * g;
+    $('fix-example').textContent = `"${a}→${b}"의 새 점수 = 지금 점수 ${plain(w)} − 학습률 ${lr} × 기울기 (${plain(g)}) ≈ ${plain(next)}. ` +
+      (fixed
+        ? `점수를 고치고 다시 예측하니, 정답에 준 확률이 ${percent(p)}에서 ${percent(state.after.probs[d.col])}로 바뀌었습니다.`
+        : '아직 고치지 않았습니다. [Space]를 누르면 고칩니다.');
+    $('fix-now').textContent = fixed ? '[Space] 다음 글자 쌍으로 다시' : '[Space] 점수 고치기';
+  }
+
+  // stage: 풀어 쓸 계산(0 예측 ~ 3 수정)
+  function tell(d, stage) {
     const [a, b] = [show(lm.vocab[d.row]), show(lm.vocab[d.target])];
     const p = d.probs[d.target];
-    switch (d.stage) {
+    switch (stage) {
       case 0: return `AI가 "${a}" 다음 글자를 찍어 봤어요. 정답 "${b}"에 준 확률은 ${percent(p)}예요.`;
       case 1: return story.loss(p, d.loss);
       case 2: return `벌점을 줄이려면 "${a}→${b}" 점수는 올리고, 다른 글자 점수는 조금씩 깎아야 해요.` +
@@ -245,6 +311,20 @@ function createBigram(lm, app) {
       lm.vocab.map((_, c) => `<td tabindex="0" data-r="${r}" data-c="${c}"></td>`).join('') + '</tr>').join('');
     $('weights').classList.toggle('wide', v > 7);
     $('weight-count').textContent = v * v;
+    $('weight-side').textContent = v;
+    $('weight-side-2').textContent = `${v} × ${v}`;
+  }
+
+  // 토큰 화면: 글자 아래에 번호를 적고, 이웃한 두 글자로 만든 문제를 늘어놓는다.
+  function buildTokens() {
+    const letters = [...app.text()];
+    $('token-ids').innerHTML = letters.map(ch =>
+      `<span class="token">${escape(show(ch))}<small>${lm.vocab.indexOf(ch)}</small></span>`).join('');
+    $('token-count').innerHTML = `이 글은 토큰 <strong>${letters.length}개</strong>이고, 겹치는 것을 빼면 <strong>${lm.vocab.length}종</strong>입니다. ` +
+      `AI가 실제로 받는 것은 <strong>${letters.map(ch => lm.vocab.indexOf(ch)).join(' ')}</strong>이라는 숫자들입니다.`;
+    $('token-pairs').innerHTML = lm.pairs.map(([a, b]) =>
+      `<span><span class="token from">${name(a)}</span>→ <span class="token to">${name(b)}</span></span>`).join('') +
+      `<span class="muted">모두 ${lm.pairs.length}문제</span>`;
   }
 
   function renderTable() {
@@ -295,6 +375,7 @@ function createBigram(lm, app) {
 
   // ---------- 단추 ----------
   $('step').addEventListener('click', () => app.act('step'));
+  $('fix-now').addEventListener('click', () => app.act('step'));
   $('play').addEventListener('click', () => app.act(player.playing ? 'stop' : 'play'));
   $('reset').addEventListener('click', () => app.act('reset'));
   $('train').addEventListener('click', () => app.act('train', 50));
@@ -323,5 +404,6 @@ function createBigram(lm, app) {
     }
   });
 
-  return { onText, render, step, togglePlay, reset, train, write, setRate: rate.set, playing: () => player.playing, pause: player.pause, status };
+  showPage(TOKENS);
+  return { openPage, pageCount: PAGES.length, onText, render, step, togglePlay, reset, train, write, setRate: rate.set, playing: () => player.playing, pause: player.pause, status };
 }
