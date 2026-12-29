@@ -3,6 +3,7 @@ name = "my-tiny-lm"
 version = "0.1.0"
 edition = "2024"
 description = "앞 글자 하나로 다음 글자를 맞히는 아주 작은 언어 모델"
+license = "MIT"
 publish = false
 
 [lib]

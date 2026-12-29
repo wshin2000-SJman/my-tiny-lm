@@ -38,6 +38,6 @@ python tests/ui_check.py
 3. 어텐션
 4. 자동 미분기
 
-## 글꼴
+## 라이선스
 
-[D2Coding](https://github.com/naver/d2codingfont)(NAVER, SIL OFL 1.1)을 포함합니다. 라이선스는 `assets/D2Coding-OFL.txt`에 있습니다.
+코드는 [MIT 라이선스](LICENSE)입니다. 함께 넣은 글꼴 [D2Coding](https://github.com/naver/d2codingfont)(NAVER)은 SIL OFL 1.1을 따르며, 전문은 `assets/D2Coding-OFL.txt`에 있습니다.
