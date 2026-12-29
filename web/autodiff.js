@@ -10,7 +10,7 @@ function createAutodiff(lm, app) {
       note: '가장 단순한 예입니다. 곱하고, 더하고, 제곱합니다.' },
     { inputs: [['w₁', 0.5], ['x₁', 1], ['w₂', -1], ['x₂', 0.5], ['b', 0.2], ['정답', 1]], learn: [0, 2, 4],
       formula: mi('L') + mo('=') + '<msup><mrow>' + mo('(') + mi('tanh') + mo('(') + mi('w₁') + mi('x₁') + mo('+') + mi('w₂') + mi('x₂') + mo('+') + mi('b') + mo(')') + mo('−') + '<mtext>정답</mtext>' + mo(')') + '</mrow><mn>2</mn></msup>',
-      note: 'tanh까지는 2단계의 뉴런과 같은 모양이고, 그 뒤에 정답과의 차이를 제곱해 손실로 삼습니다. 여기서는 x를 고정된 데이터로 둡니다. 2단계에서는 x(임베딩)도 학습합니다.' },
+      note: 'tanh까지는 2단계의 뉴런과 같은 모양이고 그 뒤에 정답과의 차이를 제곱해 손실로 삼습니다. 여기서는 x를 고정된 데이터로 둡니다. 2단계에서는 x(임베딩)도 학습합니다.' },
     { inputs: [['w₁', 0.5], ['w₂', 1], ['w₃', -0.5]], learn: [0, 1, 2],
       formula: mi('L') + mo('=') + mo('−') + mi('ln') + '<mfrac><msup><mi>e</mi><mi>w₁</mi></msup><mrow><msup><mi>e</mi><mi>w₁</mi></msup>' + mo('+') + '<msup><mi>e</mi><mi>w₂</mi></msup>' + mo('+') + '<msup><mi>e</mi><mi>w₃</mi></msup></mrow></mfrac>',
       note: '1단계의 소프트맥스와 손실입니다. 정답은 첫 번째 글자입니다. 다 채우고 나면 기울기가 p − y와 같은지 확인해 보세요.' }

@@ -23,7 +23,7 @@
     text = normalizeText(raw);
     const cut = raw.normalize('NFC').replace(/\s+/g, ' ').trim() !== text;
     $('text-error').textContent = cut ? '글이 길어 앞 60글자만 불러왔습니다.' : '';
-    $('summary').textContent = `토큰 ${lm.vocab.length}종을 찾았고, 다음 글자 맞히기 문제 ${lm.pairs.length}개를 만들었습니다.`;
+    $('summary').textContent = `토큰 ${lm.vocab.length}종을 찾았고 다음 글자 맞히기 문제 ${lm.pairs.length}개를 만들었습니다.`;
     chapters.forEach(c => c.onText());
     chapters[current].render();
     return true;
