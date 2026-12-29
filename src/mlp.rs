@@ -45,6 +45,8 @@ pub fn layout(vocab: usize) -> Layout {
 pub struct Forward {
     pub context: [usize; CONTEXT],
     pub x: Vec<f64>,
+    /// tanh에 넣기 전의 합
+    pub sums: Vec<f64>,
     pub h: Vec<f64>,
     pub scores: Vec<f64>,
 }
@@ -86,15 +88,13 @@ impl Mlp {
         let x: Vec<f64> =
             context.iter().flat_map(|&id| &embed[id * EMBED..(id + 1) * EMBED]).copied().collect();
         // h = tanh(W·x + b)
-        let h: Vec<f64> = mat_vec(&p[l.hidden], &x)
-            .iter()
-            .zip(&p[l.hidden_bias])
-            .map(|(s, b)| (s + b).tanh())
-            .collect();
+        let sums: Vec<f64> =
+            mat_vec(&p[l.hidden], &x).iter().zip(&p[l.hidden_bias]).map(|(s, b)| s + b).collect();
+        let h: Vec<f64> = sums.iter().map(|s| s.tanh()).collect();
         // z = U·h + c
         let scores =
             mat_vec(&p[l.out], &h).iter().zip(&p[l.out_bias]).map(|(s, b)| s + b).collect();
-        Forward { context, x, h, scores }
+        Forward { context, x, sums, h, scores }
     }
 
     pub fn forward(&self, pos: usize) -> Forward {

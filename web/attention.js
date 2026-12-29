@@ -5,10 +5,11 @@ function createAttention(lm, app) {
   const net = () => lm.attention;
   const letter = i => show([...app.text()][i]);
   let grid = { left: 0, cell: 1 };
+  let ratios = []; // 지금 표에 그려진 비율
 
   const view = {
     seen: (d, i) => d.ratios[i],
-    describe: d => `앞의 ${d.pos + 1}글자를 보고 "${show(lm.vocab[d.target])}"를 맞힙니다.`,
+    describe: d => `앞의 ${d.pos + 1}글자를 봅니다. 정답은 "${show(lm.vocab[d.target])}"입니다.`,
     lines: () => [],
     render(d, { fixed, after, lr }) {
       const id = lm.pairs[d.pos][0];
@@ -35,14 +36,15 @@ function createAttention(lm, app) {
       const groups = [['글자 임베딩', grads.embed], ['위치 임베딩', grads.place], ['Q (질문)', grads.query],
         ['K (이름표)', grads.key], ['V (내용)', grads.value], ['출력층', [...grads.out, ...grads.outBias]]];
       $('a-back').innerHTML = groups.map(([label, values]) =>
-        `<div class="pair"><span>${label}</span><span>${size(values).toFixed(4)}</span></div>`).join('');
-      const index = [...grads.query.keys()].reduce((a, b) => (Math.abs(grads.query[b]) > Math.abs(grads.query[a]) ? b : a), 0);
-      const at = parts.embed.length + parts.place.length + index;
+        `<div class="pair"><span>${label}</span><span>${size(values).toFixed(4)}</span></div>`).join('') +
+        (d.pos === 0 ? '<div class="muted">볼 글자가 하나뿐이라 비율이 늘 100%입니다. 그래서 위치, Q, K의 기울기는 0입니다.</div>' : '');
+      const index = [...grads.value.keys()].reduce((a, b) => (Math.abs(grads.value[b]) > Math.abs(grads.value[a]) ? b : a), 0);
+      const at = parts.embed.length + parts.place.length + parts.query.length + parts.key.length + index;
       const [w, g] = [d.params[at], d.grad[at]];
-      $('a-fix-numbers').innerHTML = '<div class="muted">예: Q에서 기울기가 가장 큰 값</div>' + formula(
+      $('a-fix-numbers').innerHTML = '<div class="muted">예: V에서 기울기가 가장 큰 값</div>' + formula(
         mn(plain(w)) + mo('−') + mn(lr) + mo('×') + mo('(') + mn(plain(g)) + mo(')') + mo('≈') + mn(plain(fixed ? after.params[at] : w - Number(lr) * g)));
 
-      drawTable(d.pos);
+      drawTable(d.pos, d.ratios);
       $('a-top').textContent = `"${letter(d.pos)}"(${d.pos + 1}번째) 다음을 맞힐 때 가장 많이 보는 글자는 "${letter(top)}"(${top + 1}번째)입니다. 비율은 ${percent(d.ratios[top])}입니다.`;
       const [mean, without] = [net().meanLoss(), net().lossWithoutMixing()];
       $('a-loss-extra').innerHTML = `<p class="muted">앞 글자를 못 보게 하면</p><p id="a-without">${without.toFixed(3)}</p>`;
@@ -55,16 +57,18 @@ function createAttention(lm, app) {
     }
   };
 
-  const chapter = createNetChapter({ p: 'a', root: $('ch3'), lm, app, net, view });
+  const chapter = createNetChapter({ p: 'a', root: $('ch3'), lm, app, net, view, lrWarning: 1.2 });
 
   // ---------- 어텐션 표 ----------
-  function drawTable(pos) {
+  // 고른 행은 카드와 같은 값(수정 카드에서는 고치기 전 비율)으로 그린다.
+  function drawTable(pos, row) {
     const canvas = $('a-table');
     const g = canvas.getContext('2d');
     const css = getComputedStyle(document.documentElement);
     const color = name => css.getPropertyValue(name).trim();
     const t = net().positions;
-    const ratios = net().ratios();
+    ratios = net().ratios();
+    ratios.set(row, pos * t);
     const left = 64;
     const size = Math.min((SIZE - left) / t, 110);
     grid = { left, cell: size };
@@ -118,7 +122,7 @@ function createAttention(lm, app) {
     const hit = cellAt(event);
     $('a-table-tip').textContent = !hit || hit.col < 0 || hit.col >= net().positions ? ''
       : hit.col > hit.row ? '뒤에 올 글자라서 볼 수 없습니다.'
-        : `"${letter(hit.row)}"(${hit.row + 1}번째)가 "${letter(hit.col)}"(${hit.col + 1}번째)를 ${percent(net().ratios()[hit.row * net().positions + hit.col])} 봅니다.`;
+        : `"${letter(hit.row)}"(${hit.row + 1}번째)가 "${letter(hit.col)}"(${hit.col + 1}번째)를 ${percent(ratios[hit.row * net().positions + hit.col])} 봅니다.`;
   });
   $('a-table').addEventListener('pointerleave', () => { $('a-table-tip').textContent = ''; });
   $('a-table').addEventListener('keydown', event => {

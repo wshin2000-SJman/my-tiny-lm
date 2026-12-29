@@ -16,9 +16,12 @@ const escape = ch => ch.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>'
 const rateText = lr => (lr < 1 ? lr.toFixed(3) : lr.toFixed(lr < 10 ? 2 : 1));
 const tint = (v, limit) => `color-mix(in srgb, var(${v < 0 ? '--neg' : '--pos'}) ${Math.min(Math.abs(v) / limit, 1) * 70}%, var(--mid))`;
 
-// 숫자 여러 개를 색칠한 칸으로 늘어놓는다.
-const strip = (values, limit = 1) => `<div class="strip">${[...values].map(v =>
-  `<span style="background:${tint(v, limit)}" title="${signed(v, 4)}">${signed(v, 1)}</span>`).join('')}</div>`;
+// 숫자 여러 개를 색칠한 칸으로 늘어놓는다. 칸이 좁아 큰 수는 소수 자리를 줄인다.
+const strip = (values, limit = 1) => `<div class="strip">${[...values].map(v => {
+  const size = Math.abs(v);
+  const digits = size >= 100 ? 0 : size >= 10 || values.length > 9 ? 1 : limit < 0.1 ? 3 : 2;
+  return `<span style="background:${tint(v, limit)}" title="${signed(v, 4)}">${signed(v, digits)}</span>`;
+}).join('')}</div>`;
 
 // ---------- 수식 ----------
 const mn = v => `<mn>${v}</mn>`;
@@ -28,8 +31,25 @@ const sub = (base, text) => `<msub><mi>${base}</mi><mtext>${text}</mtext></msub>
 const formula = body => `<math display="block">${body}</math>`;
 
 // ---------- 손실 기록 ----------
-// 점이 너무 많아지면 하나 걸러 하나씩 지우고, 마지막 점은 남긴다.
-const thin = (list, max) => (list.length <= max ? list : list.filter((_, i) => i % 2 === 0 || i === list.length - 1));
+// 점이 max개를 넘으면 기록 간격을 두 배로 늘린다. 처음부터 끝까지 고르게 남고, 마지막 점은 늘 있다.
+function createLog(max) {
+  const log = { list: [] };
+  let every = 1;
+  const keep = point => point.count % every === 0;
+  log.push = point => {
+    if (log.list.length > 0 && !keep(log.list.at(-1))) log.list.pop();
+    log.list.push(point);
+    if (log.list.length > max) {
+      every *= 2;
+      log.list = log.list.filter((p, i) => keep(p) || i === log.list.length - 1);
+    }
+  };
+  log.reset = point => {
+    every = 1;
+    log.list = [point];
+  };
+  return log;
+}
 
 function createCurve(box, tip, singleLabel) {
   const W = 800, H = 240, LEFT = 46, RIGHT = 12, TOP = 12, BOTTOM = 26;

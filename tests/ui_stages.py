@@ -192,6 +192,69 @@ def check_lr_blowup(page):
         page.keyboard.press("r")
 
 
+def check_blowup_is_undone(page):
+    """발산하는 시작값(2099979)에서도 고치기 전으로 되돌리고 멈추며, 화면과 검산이 멀쩡하다."""
+    load(page, EASY)
+    page.keyboard.press("3")
+    page.evaluate("() => { crypto.getRandomValues = a => a.fill(2099979); }")
+    page.keyboard.press("r")
+    page.evaluate("() => { delete crypto.getRandomValues; }")
+    set_range(page, "#a-lr", 1)
+    page.select_option("#a-speed", "60")
+    page.click("#a-play")
+    page.wait_for_function("document.getElementById('a-mode').textContent.includes('계산을 멈췄습니다')")
+    assert page.get_attribute("#a-play", "aria-pressed") == "false"
+    assert number(page, "#a-mean-loss") <= 1000
+    assert "e+" not in page.inner_text("#ch3") and fits(page)
+    page.keyboard.press("4")
+    page.click("#d-verify")
+    assert page.locator("#d-report tr[data-gap]").count() == 3
+    page.keyboard.press("3")
+    set_range(page, "#a-lr", -0.3)
+    page.keyboard.press("r")
+    page.keyboard.press("4")
+    assert page.inner_text("#d-report") == ""  # 예전 검산 결과를 남기지 않는다
+
+
+def check_table_matches_sentence(page):
+    page.keyboard.press("3")
+    for _ in range(5):
+        page.keyboard.press("r")
+        set_range(page, "#a-lr", 0.25)
+        for _ in range(12):
+            page.keyboard.press("Space")
+        row = [float(v) for v in page.get_attribute("#a-table", "data-row").split(",")]
+        assert f"({row.index(max(row)) + 1}번째)입니다" in page.inner_text("#a-top")
+    set_range(page, "#a-lr", -0.3)
+    page.keyboard.press("r")
+
+
+def check_log_keeps_even_spacing(page):
+    counts = page.evaluate("""() => {
+        const log = createLog(60);
+        for (let count = 0; count <= 1000; count++) log.push({ count });
+        return log.list.map(p => p.count);
+    }""")
+    gaps = [b - a for a, b in zip(counts, counts[1:])]
+    assert counts[0] == 0 and counts[-1] == 1000 and 30 <= len(counts) <= 61
+    assert max(gaps) <= 32, gaps
+
+
+def check_drag_survives_tab_change(page):
+    page.keyboard.press("2")
+    letter = page.locator("#n-plane g[data-id='5'] circle")
+    letter.scroll_into_view_if_needed()
+    box = letter.bounding_box()
+    x, y = box["x"] + 17, box["y"] + 17
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.keyboard.press("1")
+    page.mouse.move(x + 5, y + 5)
+    page.mouse.up()
+    page.keyboard.press("2")
+    assert abs(letter.bounding_box()["x"] - box["x"]) < 1
+
+
 def check_playground(page):
     page.keyboard.press("4")
     for kind, ops in ((0, 3), (1, 7), (2, 8)):
@@ -244,7 +307,8 @@ def check_terms(page):
 
 
 CHECKS = (check_tabs, check_mlp_steps, check_mlp_learns, check_mlp_drag, check_token_pick, check_attention_steps,
-          check_attention_learns, check_layout, check_longest_stays_smooth, check_lr_blowup, check_playground,
+          check_attention_learns, check_layout, check_longest_stays_smooth, check_lr_blowup, check_blowup_is_undone,
+          check_table_matches_sentence, check_log_keeps_even_spacing, check_drag_survives_tab_change, check_playground,
           check_verify, check_terms)
 
 

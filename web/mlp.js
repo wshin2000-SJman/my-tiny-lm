@@ -4,19 +4,15 @@ function createMlp(lm, app) {
   const MAX_TRAIL = 60;
   const net = () => lm.mlp;
   const embedOf = params => params.slice(0, (lm.vocab.length + 1) * 2);
-  let trail = [];
+  const trail = createLog(MAX_TRAIL);
   let range = 1.5;
   let dragging = null;
 
   const view = {
-    onReset() { trail = [embedOf(net().params())]; },
-    onRecord() {
-      trail.push(embedOf(net().params()));
-      trail = thin(trail, MAX_TRAIL);
-    },
+    onReset() { trail.reset({ count: 0, embed: embedOf(net().params()) }); },
+    onRecord(count) { trail.push({ count, embed: embedOf(net().params()) }); },
     seen: (d, i) => (i > d.pos - 3 ? 0 : null),
-    describe: d => `앞 3글자 "${[...d.context].map(i => chapter.name(i)).join('')}" 다음에 "${show(lm.vocab[d.target])}"`
-      .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'),
+    describe: d => `앞 3글자는 "${[...d.context].map(i => show(lm.vocab[i] ?? '∅')).join('')}", 정답은 "${show(lm.vocab[d.target])}"입니다.`,
     lines() {
       const limit = net().limit();
       return limit > 0.0005 ? [{ value: limit, label: '3글자의 한계' }] : [];
@@ -26,9 +22,8 @@ function createMlp(lm, app) {
       $('n-embed').innerHTML = names.map((ch, i) =>
         `<div>${ch.padEnd(ch === '␣' || ch === '∅' ? 2 : 1)} (${signed(d.x[i * 2])}, ${signed(d.x[i * 2 + 1])})</div>`).join('');
       $('n-hidden').innerHTML = strip(d.h);
-      const sum = Math.atanh(Math.min(Math.max(d.h[0], -1 + 1e-15), 1 - 1e-15));
       $('n-hidden-numbers').innerHTML = formula('<msub><mi>h</mi><mn>1</mn></msub>' + mo('=') + mi('tanh') + mo('(') +
-        mn(plain(sum, 2)) + mo(')') + mo('≈') + mn(plain(d.h[0], 2)));
+        mn(plain(d.sums[0], 2)) + mo(')') + mo('≈') + mn(plain(d.h[0], 2)));
 
       const most = values => Math.max(...values.map(Math.abs), 1e-9);
       $('n-back').innerHTML =
@@ -46,7 +41,7 @@ function createMlp(lm, app) {
       drawPlane();
       const unused = lm.vocab.filter((_, i) => !lm.hasData(i)).map(ch => `"${show(ch)}"`);
       $('n-plane-note').textContent = unused.length === 0 ? ''
-        : `글의 맨 끝에만 있는 글자(${unused.join(', ')})는 앞 글자로 쓰인 적이 없어 움직이지 않습니다.`;
+        : `글의 맨 끝에만 있는 글자(${unused.join(', ')})는 앞 글자로 쓰인 적이 없어 학습해도 움직이지 않습니다. 손으로 옮겨도 손실이 그대로입니다.`;
       const limit = net().limit();
       const bigram = lm.lossFloor();
       $('n-loss-why').textContent = limit > 0.0005
@@ -57,16 +52,17 @@ function createMlp(lm, app) {
     }
   };
 
-  const chapter = createNetChapter({ p: 'n', root: $('ch2'), lm, app, net, view });
+  const chapter = createNetChapter({ p: 'n', root: $('ch2'), lm, app, net, view, lrWarning: 1.9 });
 
   // ---------- 임베딩 평면 ----------
   const toScreen = v => SIZE / 2 + v / range * (SIZE / 2 - 22);
   const toValue = px => (px - SIZE / 2) / (SIZE / 2 - 22) * range;
 
   function drawPlane() {
-    const now = trail[trail.length - 1] = embedOf(net().params());
+    const now = trail.list.at(-1).embed = embedOf(net().params());
+    const path = trail.list.map(point => point.embed);
     const focused = document.activeElement?.closest?.('#n-plane g')?.dataset.id;
-    if (dragging === null) range = Math.max(1.5, ...trail.flatMap(e => [...e]).map(v => Math.abs(v) * 1.12));
+    if (dragging === null) range = Math.max(1.5, ...path.flatMap(e => [...e]).map(v => Math.abs(v) * 1.12));
     const x = v => toScreen(v).toFixed(1);
     const y = v => toScreen(-v).toFixed(1);
     const letters = [...lm.vocab.keys(), lm.vocab.length];
@@ -74,7 +70,7 @@ function createMlp(lm, app) {
       <path d="M0 ${SIZE / 2}H${SIZE}M${SIZE / 2} 0V${SIZE}" stroke="var(--line)"/>
       <text x="${SIZE - 4}" y="${SIZE / 2 - 6}" text-anchor="end">첫 번째 값</text>
       <text x="${SIZE / 2 + 6}" y="14">두 번째 값</text>
-      ${letters.map(i => `<polyline points="${trail.map(e => `${x(e[i * 2])},${y(e[i * 2 + 1])}`).join(' ')}" fill="none" stroke="var(--accent)" opacity=".45"/>`).join('')}
+      ${letters.map(i => `<polyline points="${path.map(e => `${x(e[i * 2])},${y(e[i * 2 + 1])}`).join(' ')}" fill="none" stroke="var(--accent)" opacity=".45"/>`).join('')}
       ${letters.map(i => `<g data-id="${i}" tabindex="0" aria-label="${chapter.name(i)} 임베딩 ${signed(now[i * 2])}, ${signed(now[i * 2 + 1])}">
         <circle cx="${x(now[i * 2])}" cy="${y(now[i * 2 + 1])}" r="15"/>
         <text class="letter" x="${x(now[i * 2])}" y="${(toScreen(-now[i * 2 + 1]) + 5).toFixed(1)}" text-anchor="middle">${chapter.name(i)}</text></g>`).join('')}</svg>`;
@@ -95,6 +91,7 @@ function createMlp(lm, app) {
     $('n-plane').setPointerCapture(event.pointerId);
   });
   $('n-plane').addEventListener('pointermove', event => {
+    if ($('ch2').hidden) dragging = null; // 끄는 중에 탭을 바꿨다
     if (dragging === null) return;
     const rect = $('n-plane').firstElementChild.getBoundingClientRect();
     move(dragging, toValue((event.clientX - rect.left) / rect.width * SIZE), -toValue((event.clientY - rect.top) / rect.height * SIZE));

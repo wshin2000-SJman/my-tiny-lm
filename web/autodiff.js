@@ -10,7 +10,7 @@ function createAutodiff(lm, app) {
       note: '가장 단순한 예입니다. 곱하고, 더하고, 제곱합니다.' },
     { inputs: [['w₁', 0.5], ['x₁', 1], ['w₂', -1], ['x₂', 0.5], ['b', 0.2], ['정답', 1]], learn: [0, 2, 4],
       formula: mi('L') + mo('=') + '<msup><mrow>' + mo('(') + mi('tanh') + mo('(') + mi('w₁') + mi('x₁') + mo('+') + mi('w₂') + mi('x₂') + mo('+') + mi('b') + mo(')') + mo('−') + '<mtext>정답</mtext>' + mo(')') + '</mrow><mn>2</mn></msup>',
-      note: '2단계의 은닉층에 있는 뉴런 하나와 같은 계산입니다. x와 정답은 데이터라서 고치지 않습니다.' },
+      note: 'tanh까지는 2단계의 뉴런과 같은 모양이고, 그 뒤에 정답과의 차이를 제곱해 손실로 삼습니다. 여기서는 x를 고정된 데이터로 둡니다. 2단계에서는 x(임베딩)도 학습합니다.' },
     { inputs: [['w₁', 0.5], ['w₂', 1], ['w₃', -0.5]], learn: [0, 1, 2],
       formula: mi('L') + mo('=') + mo('−') + mi('ln') + '<mfrac><msup><mi>e</mi><mi>w₁</mi></msup><mrow><msup><mi>e</mi><mi>w₁</mi></msup>' + mo('+') + '<msup><mi>e</mi><mi>w₂</mi></msup>' + mo('+') + '<msup><mi>e</mi><mi>w₃</mi></msup></mrow></mfrac>',
       note: '1단계의 소프트맥스와 손실입니다. 정답은 첫 번째 글자입니다. 다 채우고 나면 기울기가 p − y와 같은지 확인해 보세요.' }
@@ -188,13 +188,14 @@ function createAutodiff(lm, app) {
   // ---------- 검산 ----------
   const tiny = gap => {
     if (gap === 0) return '0';
+    if (!Number.isFinite(gap)) return '계산할 수 없음';
     const [head, power] = gap.toExponential(1).split('e');
     return `${head} × 10<sup>${power.replace('-', '−').replace('+', '')}</sup>`;
   };
   $('d-verify').addEventListener('click', () => {
     const rows = ['1 글자 하나', '2 신경망', '3 어텐션'].map((title, i) => ({ title, ...lm.verify(i + 1) }));
     const same = rows.every(r => r.gap < 1e-9);
-    $('d-report').innerHTML = `<table><tr><th>모델</th><th>파라미터</th><th>테이프에 적힌 계산</th><th>가장 큰 차이</th></tr>${rows.map(r =>
+    $('d-report').innerHTML = `<table><tr><th>모델</th><th>파라미터</th><th>적어 둔 값</th><th>가장 큰 차이</th></tr>${rows.map(r =>
       `<tr data-gap="${r.gap}"><td>${r.title}</td><td>${r.params.toLocaleString()}개</td><td>${r.nodes.toLocaleString()}개</td><td>${tiny(r.gap)}</td></tr>`).join('')}</table>
       <p class="${same ? 'ok' : 'warn'}">${same
         ? '두 방법으로 구한 기울기가 같습니다. 남은 차이는 컴퓨터가 소수를 반올림하며 생긴 것입니다.'
@@ -219,5 +220,7 @@ function createAutodiff(lm, app) {
     $('d-report').innerHTML = '';
     choose(state.kind);
   }
-  return { onText, render, step, togglePlay, reset, pause, status };
+  // 다른 단계에서 모델이 바뀌었을 수 있으니 예전 검산 결과를 지운다.
+  const onOpen = () => { $('d-report').innerHTML = ''; };
+  return { onText, onOpen, render, step, togglePlay, reset, pause, status };
 }

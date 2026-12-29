@@ -248,14 +248,14 @@ pub extern "C" fn mlp_limit() -> f64 {
     with_models(|m| m.mlp.context_limit())
 }
 
-/// 한 위치의 계산 과정: 문맥 3 · x 6 · h 8 · 확률 V · 점수의 기울기 V · h의 기울기 8 · x의 기울기 6
+/// 한 위치의 계산 과정: 문맥 3 · x 6 · tanh에 넣을 합 8 · h 8 · 확률 V · 점수의 기울기 V · h의 기울기 8 · x의 기울기 6
 #[unsafe(no_mangle)]
 pub extern "C" fn mlp_inspect(pos: usize) -> usize {
     write_len(with_models(|m| {
         let f = m.mlp.forward(pos);
         let d = m.mlp.backward(pos, &f);
         let context: Vec<f64> = f.context.iter().map(|&id| id as f64).collect();
-        [context, f.x, f.h, softmax(&f.scores), d.scores, d.h, d.x].concat()
+        [context, f.x, f.sums, f.h, softmax(&f.scores), d.scores, d.h, d.x].concat()
     }))
 }
 

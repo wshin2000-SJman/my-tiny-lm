@@ -8,8 +8,9 @@ function createBigram(lm, app) {
   const state = {
     view: 'step', pair: 0, stage: -1, before: null, after: null,
     row: 0, col: 0, handLoss: null,
-    count: 0, history: [], firstSamples: [], problem: ''
+    count: 0, firstSamples: [], problem: ''
   };
+  const history = createLog(MAX_POINTS);
 
   const learningRate = () => 10 ** Number($('lr').value);
   const lrText = () => rateText(learningRate());
@@ -22,7 +23,7 @@ function createBigram(lm, app) {
     player.pause();
     Object.assign(state, { view: 'step', pair: 0, stage: -1, before: null, after: null, count: 0, handLoss: null, problem: '' });
     [state.row, state.col] = lm.pairs[0];
-    state.history = [{ count: 0, loss: lm.meanLoss(), single: false }];
+    history.reset({ count: 0, loss: lm.meanLoss(), single: false });
     state.firstSamples = lm.vocab.map((_, i) => lm.generate(i, SAMPLE_LEN));
     $('sample-after').textContent = '';
     $('stop-reason').textContent = '';
@@ -36,8 +37,7 @@ function createBigram(lm, app) {
 
   function record(single) {
     state.count += 1;
-    state.history.push({ count: state.count, loss: lm.meanLoss(), single });
-    state.history = thin(state.history, MAX_POINTS);
+    history.push({ count: state.count, loss: lm.meanLoss(), single });
   }
 
   const snapshot = () => ({
@@ -74,7 +74,7 @@ function createBigram(lm, app) {
     const before = lm.meanLoss();
     lm.setWeight(state.row, state.col, value);
     state.handLoss ??= before; // 칸을 고른 뒤의 변화 전체를 보여준다
-    state.history.at(-1).loss = lm.meanLoss();
+    history.list.at(-1).loss = lm.meanLoss();
     state.view = 'all';
     render();
   }
@@ -99,7 +99,7 @@ function createBigram(lm, app) {
   function tick() {
     lm.stepAll(learningRate(), 1);
     record(false);
-    if (Number.isFinite(state.history.at(-1).loss)) return;
+    if (Number.isFinite(history.list.at(-1).loss)) return;
     player.pause();
     state.problem = TOO_BIG;
   }
@@ -214,6 +214,7 @@ function createBigram(lm, app) {
     $('weights').innerHTML = head + lm.vocab.map((_, r) => `<tr><th scope="row">${name(r)}</th>` +
       lm.vocab.map((_, c) => `<td tabindex="0" data-r="${r}" data-c="${c}"></td>`).join('') + '</tr>').join('');
     $('weights').classList.toggle('wide', v > 7);
+    $('weight-count').textContent = v * v;
   }
 
   function renderTable() {
@@ -250,7 +251,7 @@ function createBigram(lm, app) {
     $('count').textContent = state.count;
     $('floor').textContent = floor.toFixed(3);
     $('pair-count').textContent = lm.pairs.length;
-    drawCurve(state.history, state.count, [{ value: floor, label: '최저' }]);
+    drawCurve(history.list, state.count, [{ value: floor, label: '최저' }]);
 
     // 다음 글자가 여러 개인 글자가 있으면 손실이 0이 될 수 없다.
     const nexts = lm.vocab.map((_, r) => [...new Set(lm.pairs.filter(([a]) => a === r).map(([, b]) => b))]);

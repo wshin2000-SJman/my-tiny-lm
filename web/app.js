@@ -34,6 +34,7 @@
     current = index;
     document.querySelectorAll('.chapter').forEach((el, i) => { el.hidden = i !== index; });
     document.querySelectorAll('#tabs button').forEach((el, i) => el.setAttribute('aria-pressed', i === index));
+    chapters[index].onOpen?.();
     chapters[index].render();
   }
 

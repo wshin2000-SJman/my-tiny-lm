@@ -90,7 +90,13 @@ fn compare(mut t: Tape, losses: Vec<Var>, by_hand: &[f64]) -> Report {
     let count = t.leaf(losses.len() as f64);
     let mean = t.div(total, count);
     let auto = t.backward(mean);
-    let max_gap = by_hand.iter().zip(&auto).map(|(a, b)| (a - b).abs()).fold(0.0, f64::max);
+    // f64::max는 NaN을 무시하므로, 계산할 수 없는 차이는 무한대로 바꿔 드러낸다.
+    let max_gap = by_hand
+        .iter()
+        .zip(&auto)
+        .map(|(a, b)| (a - b).abs())
+        .map(|gap| if gap.is_nan() { f64::INFINITY } else { gap })
+        .fold(0.0, f64::max);
     Report { params: by_hand.len(), nodes: t.nodes.len(), max_gap }
 }
 
@@ -159,6 +165,14 @@ mod tests {
         }
         let longest: String = "가나다라마바사아자차카타".chars().cycle().take(60).collect();
         agree(&Corpus::new(&longest).unwrap(), 3);
+    }
+
+    #[test]
+    fn broken_gradients_are_not_reported_as_equal() {
+        let corpus = Corpus::new("나는 나비 나무").unwrap();
+        let mut mlp = Mlp::new(&corpus, 1);
+        mlp.params_mut()[0] = f64::NAN;
+        assert_eq!(check_mlp(&mlp).max_gap, f64::INFINITY);
     }
 
     #[test]

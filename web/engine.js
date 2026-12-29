@@ -123,7 +123,7 @@
     inspect(pos) {
       const v = this.lm.vocab.length;
       return split(this.lm.output(this.lm.wasm.mlp_inspect(pos)),
-        { context: 3, x: 6, h: 8, probs: v, dScores: v, dH: 8, dX: 6 });
+        { context: 3, x: 6, sums: 8, h: 8, probs: v, dScores: v, dH: 8, dX: 6 });
     }
   }
 

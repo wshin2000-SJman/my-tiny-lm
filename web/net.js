@@ -39,8 +39,8 @@ const netResult = p => `
   <p><span class="muted">지금 &nbsp; &nbsp;</span><span id="${p}-sample-after" class="ok"></span></p>
   <p id="${p}-stop-reason" class="muted"></p>`;
 
-function createNetChapter({ p, root, lm, app, net, view }) {
-  const LR_WARNING = 1.9;
+function createNetChapter({ p, root, lm, app, net, view, lrWarning }) {
+  const TOO_LARGE = 1000; // 손실이나 파라미터가 이보다 커지면 발산한 것으로 본다
   const el = id => $(`${p}-${id}`);
   el('controls').innerHTML = netControls(p);
   el('result').innerHTML = netResult(p);
@@ -48,8 +48,9 @@ function createNetChapter({ p, root, lm, app, net, view }) {
   // view 'step': 위치 하나를 카드 한 장씩, 'all': 고른 위치의 지금 값을 카드 전체에
   const state = {
     view: 'step', pos: 0, stage: -1, before: null, after: null,
-    count: 0, history: [], firstSamples: [], problem: ''
+    count: 0, firstSamples: [], problem: ''
   };
+  const history = createLog(MAX_POINTS);
   const learningRate = () => 10 ** Number(el('lr').value);
   const lrText = () => rateText(learningRate());
   const name = i => (i === lm.vocab.length ? '∅' : escape(show(lm.vocab[i])));
@@ -71,7 +72,7 @@ function createNetChapter({ p, root, lm, app, net, view }) {
     Object.assign(state, {
       view: 'step', pos: Math.min(3, lm.pairs.length - 1), stage: -1, before: null, after: null, count: 0, problem: ''
     });
-    state.history = [{ count: 0, loss: net().meanLoss(), single: false }];
+    history.reset({ count: 0, loss: net().meanLoss(), single: false });
     state.firstSamples = lm.vocab.map((_, i) => net().generate(i, SAMPLE_LEN));
     el('sample-after').textContent = '';
     el('stop-reason').textContent = '';
@@ -87,16 +88,15 @@ function createNetChapter({ p, root, lm, app, net, view }) {
 
   function record(single) {
     state.count += 1;
-    state.history.push({ count: state.count, loss: net().meanLoss(), single });
-    state.history = thin(state.history, MAX_POINTS);
-    view.onRecord?.();
+    history.push({ count: state.count, loss: net().meanLoss(), single });
+    view.onRecord?.(state.count);
   }
 
-  // 고친 뒤 손실을 숫자로 구할 수 없으면 고치기 전으로 되돌리고 멈춘다.
+  // 고친 뒤 숫자가 끝없이 커지면 고치기 전으로 되돌리고 멈춘다. NaN도 여기서 걸린다.
   function train(update, single) {
     const before = net().params();
     update();
-    if (Number.isFinite(net().meanLoss())) {
+    if (net().meanLoss() <= TOO_LARGE && net().params().every(v => Math.abs(v) <= TOO_LARGE)) {
       record(single);
       return;
     }
@@ -132,7 +132,7 @@ function createNetChapter({ p, root, lm, app, net, view }) {
   function edited() {
     player.pause();
     state.view = 'all';
-    state.history.at(-1).loss = net().meanLoss();
+    history.list.at(-1).loss = net().meanLoss();
     render();
   }
 
@@ -181,7 +181,7 @@ function createNetChapter({ p, root, lm, app, net, view }) {
     el('mode').className = state.problem ? 'warn' : '';
     showPlaying(el('play'), player.playing);
     el('lr-value').textContent = lrText();
-    el('lr-warning').hidden = learningRate() < LR_WARNING;
+    el('lr-warning').hidden = learningRate() < lrWarning;
 
     renderShared(d, fixed);
     view.render(d, { fixed, after: state.after, lr: fixed ? state.after.lr : lrText() });
@@ -189,7 +189,7 @@ function createNetChapter({ p, root, lm, app, net, view }) {
     const bigram = lm.lossFloor();
     el('mean-loss').textContent = net().meanLoss().toFixed(3);
     el('count').textContent = state.count;
-    drawCurve(state.history, state.count, [{ value: bigram, label: '1단계의 한계' }, ...view.lines()]);
+    drawCurve(history.list, state.count, [{ value: bigram, label: '1단계의 한계' }, ...view.lines()]);
     el('sample-before').textContent = state.firstSamples[Number(el('start').value)];
     app.showStatus();
   }

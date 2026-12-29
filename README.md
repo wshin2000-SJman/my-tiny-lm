@@ -1,10 +1,17 @@
 <div align="center">
   <img src="assets/logo-512.png" alt="My Tiny LM 마스코트" width="168" style="border-radius: 24px;" />
   <h1>My Tiny LM</h1>
-  <p>앞 글자 하나로 다음 글자를 맞히는 아주 작은 언어 모델</p>
+  <p>다음 글자를 맞히는 아주 작은 언어 모델</p>
 </div>
 
 LLM이 학습하는 과정을 직접 조작하며 볼 수 있는 교육용 프로그램입니다. 짧은 글을 넣고, 가중치를 손으로 고쳐 보고, 예측 → 손실 → 기울기 → 수정이 반복되는 모습을 한 단계씩 지켜볼 수 있습니다. 단계마다 수식과 실제 LLM에서 쓰는 방식을 함께 설명합니다.
+
+## 네 단계
+
+1. **글자 하나:** 앞 글자 하나로 다음 글자를 맞히며 학습의 기본 순서를 익힙니다. 가중치를 손으로 고쳐 볼 수 있습니다.
+2. **신경망:** 앞 3글자를 봅니다. 글자가 평면 위에서 움직이는 모습으로 임베딩과 역전파를 봅니다.
+3. **어텐션:** 앞의 모든 글자 중 무엇을 얼마나 볼지 학습으로 정합니다. 어느 글자가 어느 글자를 보는지 표로 나타냅니다.
+4. **자동 미분기:** 계산 그래프를 한 칸씩 앞뒤로 따라가며 기울기를 구합니다. 1~3단계의 기울기가 맞는지도 검산합니다.
 
 계산은 라이브러리 없이 Rust로 짰고 WebAssembly로 브라우저에서 돕니다. 입력한 글은 컴퓨터 밖으로 나가지 않습니다.
 
@@ -27,16 +34,10 @@ node build.mjs
 cargo test
 node --test tests/engine.test.mjs
 python tests/ui_check.py
+python tests/ui_stages.py
 ```
 
-마지막 시험에는 Python용 Playwright와 Chromium이 필요합니다. `node build.mjs`를 먼저 실행하세요.
-
-## 다음 단계
-
-1. 앞 글자 하나로 맞히기 (지금)
-2. 신경망
-3. 어텐션
-4. 자동 미분기
+Python 시험 두 개에는 Python용 Playwright와 Chromium이 필요합니다. `node build.mjs`를 먼저 실행하세요.
 
 ## 라이선스
 
