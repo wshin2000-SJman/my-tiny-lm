@@ -21,6 +21,12 @@
   };
   const chapters = [];
   chapters.push(createBigram(lm, app), createMlp(lm, app), createAttention(lm, app), createAutodiff(lm, app), createWorkshop(lm, app));
+  // 99_용어 사전. 읽기만 하는 화면이라 계산이 없다. 5~97번 자리는 비어 있고 forEach가 건너뛴다.
+  TITLES[98] = '용어 사전';
+  chapters[98] = {
+    readOnly: true, hidesText: () => true, status: () => '용어 사전', render: app.showStatus,
+    onText() {}, pause() {}, playing: () => false
+  };
 
   function loadText(raw) {
     chapters.forEach(c => c.pause());
@@ -43,7 +49,7 @@
     chapters[current].pause();
     current = index;
     document.querySelectorAll('[data-for]').forEach(el => { el.hidden = Number(el.dataset.for) !== index; });
-    document.querySelectorAll('#tabs [data-chapter]').forEach((el, i) => el.setAttribute('aria-pressed', i === index));
+    document.querySelectorAll('#tabs [data-chapter]').forEach(el => el.setAttribute('aria-pressed', Number(el.dataset.chapter) === index));
     $('viewer').scrollTop = 0;
     chapters[index].onOpen?.();
     chapters[index].render();
@@ -66,6 +72,10 @@
     }
     terminal.echo(name === 'go' ? line + goNote(arg) : line);
     const warn = message => terminal.print(message, 'warn');
+    if (chapter.readOnly && !['go', 'text', 'help'].includes(name)) {
+      warn('용어 사전에서는 쓰지 않는 명령이에요. go 1처럼 입력해 단계로 옮긴 뒤 써 주세요.');
+      return;
+    }
     switch (name) {
       case 'step': chapter.step(); break;
       case 'reset': chapter.reset(); break;
@@ -159,12 +169,6 @@
     if (event.target === $('about') || event.target.closest('.about-close')) $('about').close();
   });
 
-  // 창이 좁으면 메뉴가 위로 올라가므로 "따라 해보기"를 접어 자리를 아낀다.
-  const narrow = matchMedia('(max-width: 1099px)');
-  const fold = () => document.querySelectorAll('.mission').forEach(el => { el.open = !narrow.matches; });
-  narrow.addEventListener('change', fold);
-  fold();
-
   // 조작한 자리에 초점이 남으면 단축키가 그 자리에서 다르게 동작하므로 초점을 뺀다.
   document.addEventListener('click', event => {
     if (event.detail > 0) event.target.closest('button, summary')?.blur();
@@ -178,6 +182,7 @@
     // 5단계에서 Space는 화면을 넘기므로 슬라이더를 만지던 중에는 듣지 않는다.
     if (event.code === 'Space' && event.target.closest('button, summary, [data-for="4"] input')) return;
     const tab = /^Digit([1-5])$/.exec(event.code);
+    if (!tab && chapters[current].readOnly) return;
     const command = tab ? ['go', Number(tab[1])]
       : { Space: ['step'], KeyP: [chapters[current].playing() ? 'stop' : 'play'], KeyR: ['reset'] }[event.code];
     if (!command || (event.code === 'KeyR' && chapters[current].resetKey?.() === false)) return;

@@ -56,7 +56,6 @@ def check_menu(page):
     page.keyboard.press("5")
     assert page.is_visible("#ch5") and page.locator(".chapter:visible").count() == 1
     assert not page.is_visible("#text-input") and "5-1" in current(page)
-    assert page.locator(".mission:visible li").count() == 4
     for n in range(2, 8):
         page.keyboard.press("Space")
         assert f"5-{n}" in current(page)

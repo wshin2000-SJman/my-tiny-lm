@@ -16,6 +16,7 @@ test('영문과 한글 명령이 같다', () => {
     ['go 2', '단계 2', 'go', '2'],
     ['go 1-3', '단계 1-3', 'go', '1-3'],
     ['go 5-7', '단계 5-7', 'go', '5-7'],
+    ['go 99', '단계 99', 'go', '99'],
     ['save', '저장', 'save', null],
     ['open', '열기', 'open', null],
     ['reset', '처음', 'reset', null],
@@ -43,7 +44,7 @@ test('빈 줄은 아무 일도 하지 않는다', () => {
 
 test('틀린 입력은 까닭을 알려준다', () => {
   for (const line of ['train', 'train 0', 'train 1.5', 'train abc', 'train 1001', 'train -5', 'lr', 'lr 0', 'lr -1',
-    'lr abc', 'lr .', 'go 9', 'go', 'go 1-', 'go 1-0', 'go 1-22', 'write 나비', 'text', 'step 3', '안녕', 'constructor', 'ㅅㄱ먀ㅜ 50']) {
+    'lr abc', 'lr .', 'go 9', 'go', 'go 1-', 'go 1-0', 'go 1-22', 'go 99-1', 'go 9-9','write 나비', 'text', 'step 3', '안녕', 'constructor', 'ㅅㄱ먀ㅜ 50']) {
     const result = parseCommand(line);
     assert.ok(result.error, line);
     assert.equal(result.name, undefined, line);

@@ -96,12 +96,9 @@ def check_stories(page):
         page.keyboard.press("r")
 
 
-def check_missions(page):
-    """따라 해보기 목록이 단계마다 있고, 결과를 약속한 1·4단계 동작은 실제로 그렇게 된다."""
+def check_loss_goes_down(page):
+    """1단계에서 이어지는 글자의 점수를 올리거나 4단계에서 기울기 반대쪽으로 옮기면 손실이 줄어든다."""
     load(page, EASY)
-    for key, steps_count in (("1", 4), ("2", 3), ("3", 3), ("4", 3)):
-        page.keyboard.press(key)
-        assert page.locator(".mission:visible li").count() == steps_count
     page.keyboard.press("1")
     start = number(page, "#mean-loss")
     open_page(page, 6)
@@ -122,17 +119,9 @@ def check_missions(page):
 
 
 def check_guides(page):
-    """용어표, 핵심 질문, 다음 단계 단추, 글쓰기 안내, 범례."""
+    """핵심 질문, 다음 단계 단추, 글쓰기 안내, 범례."""
     load(page, EASY)
     page.keyboard.press("1")
-    assert page.locator(".glossary dd:visible").count() == 0
-    page.click(".glossary summary")
-    assert page.locator(".glossary dt:visible").count() == 9
-    for width in (1280, 900):
-        page.set_viewport_size({"width": width, "height": 900})
-        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
-    page.set_viewport_size({"width": 1280, "height": 900})
-    page.click(".glossary summary")
     for chapter, prefix in ((1, ""), (2, "n-"), (3, "a-")):
         assert page.locator(f"#ch{chapter} .question:visible").count() == 1
         if chapter == 1:
@@ -260,7 +249,7 @@ def check_layout(page):
 
 
 def check_step_and_card_together(page):
-    """어느 단계든 [Space] 단추와 지금 계산한 카드가 한 화면에 보인다."""
+    """[Space]를 누르면 2·3단계는 지금 계산한 카드가, 설명을 읽는 1단계는 새 화면의 맨 위가 보인다."""
     load(page, EASY)
     inside = """selector => { const r = document.querySelector(selector).getBoundingClientRect();
         return r.top >= 0 && r.bottom <= document.querySelector('footer').getBoundingClientRect().top + 1; }"""
@@ -271,7 +260,12 @@ def check_step_and_card_together(page):
             page.keyboard.press("Space")
             page.wait_for_timeout(50)
             assert page.evaluate(inside, f"#{p}step"), (key, card)
-            assert page.evaluate(inside, f"#ch{key} .stage.now"), (key, card)
+            if key == "1":
+                assert page.eval_on_selector("#viewer", "e => e.scrollTop") == 0, card
+                assert page.locator("#ch1 .stage.now:visible").count() == 1, card
+                page.eval_on_selector("#viewer", "e => { e.scrollTop = e.scrollHeight; }")  # 끝까지 읽은 뒤 넘긴다
+            else:
+                assert page.evaluate(inside, f"#ch{key} .stage.now"), (key, card)
         page.keyboard.press("r")
 
 
@@ -419,7 +413,7 @@ def check_terms(page):
         assert "벌점" not in expert_text(page)
 
 
-CHECKS = (check_tabs, check_stories, check_missions, check_guides, check_mlp_steps,
+CHECKS = (check_tabs, check_stories, check_loss_goes_down, check_guides, check_mlp_steps,
           check_mlp_learns, check_mlp_drag, check_token_pick, check_attention_steps,
           check_attention_learns, check_layout, check_step_and_card_together, check_longest_stays_smooth, check_lr_blowup, check_blowup_is_undone,
           check_table_matches_sentence, check_log_keeps_even_spacing, check_drag_survives_tab_change, check_playground,

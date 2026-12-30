@@ -44,60 +44,9 @@
         <button data-page="6">5-7 완성</button>
       </div>
     </details>
+    <!-- 용어 사전은 단계가 아니다. 메뉴 번호 99에 맞춰 98번 자리를 쓴다(단계 번호 = 자리 + 1). -->
+    <button class="top" data-chapter="98" aria-pressed="false">99_용어 사전</button>
   </nav>
-
-  <details class="mission" data-for="0" open><summary>따라 해보기</summary>
-    <ol>
-      <li><strong>1-1 토큰</strong>을 읽고 [Space]를 4번 누릅니다. 누를 때마다 <strong>예측 → 손실 → 기울기 → 수정</strong> 화면으로 넘어갑니다.</li>
-      <li><strong>1-6 가중치</strong>를 열고, 표에서 글에 실제로 이어져 나온 두 글자의 칸(예: "나" 행의 "비" 열)을 누릅니다. 오른쪽 슬라이더로 점수를 올려 평균 손실(벌점)이 줄어드는지 봅니다.</li>
-      <li><strong>1-7 평균 손실</strong>을 열고 [50회 학습]을 눌러, 그래프가 내려가는 모습을 봅니다.</li>
-      <li>[이어 쓰기]를 눌러 공부하기 전의 글과 지금 글을 비교합니다.</li>
-    </ol>
-  </details>
-  <details class="mission" data-for="1" open hidden><summary>따라 해보기</summary>
-    <ol>
-      <li>[P]를 눌러 공부시키면서 <strong>글자의 자리</strong>에서 글자들이 움직이는 모습을 봅니다.</li>
-      <li>글자 하나를 끌어 옮기고, 평균 손실(벌점)이 바로 바뀌는지 봅니다.</li>
-      <li>[비 오면 우산 눈 오면 장갑 불러오기]를 누르고 다시 공부시켜, 앞 3글자만 봐서는 왜 막히는지 확인합니다.</li>
-    </ol>
-  </details>
-  <details class="mission" data-for="2" open hidden><summary>따라 해보기</summary>
-    <ol>
-      <li>[비 오면 우산 눈 오면 장갑 불러오기]로 글을 바꾸고 [P]로 공부시키면서, <strong>어텐션 표</strong>의 비율이 고르게 퍼져 있다가 몇몇 글자로 쏠리는 모습을 봅니다.</li>
-      <li>표에서 "우" 바로 앞의 "␣" 행을 눌러 "우산"을 맞힐 때 어디를 보는지 확인합니다. 꼭 "비"를 보지는 않습니다. 글이 하나뿐이라 자리만 알아도 맞힐 수 있기 때문입니다.</li>
-      <li>[R]로 다시 시작해 공부시키기를 되풀이하며, 쏠리는 모양이 매번 달라지는 것을 봅니다.</li>
-    </ol>
-  </details>
-  <details class="mission" data-for="3" open hidden><summary>따라 해보기</summary>
-    <ol>
-      <li>[Space]를 끝까지 눌러, 앞으로 가며 결과를 계산하고 뒤로 돌아오며 원인(기울기)을 찾는 순서를 따라갑니다.</li>
-      <li>[기울기 반대쪽으로 한 번 옮기기]를 여러 번 눌러 L(벌점)이 줄어드는 모습을 봅니다.</li>
-      <li>[검산하기]를 눌러, 1~3단계에서 사람이 미리 써 둔 식과 결과가 같은지 확인합니다.</li>
-    </ol>
-  </details>
-
-  <details class="mission" data-for="4" open hidden><summary>따라 해보기</summary>
-    <ol>
-      <li><strong>5-1</strong>의 동물 샘플을 그대로 두고, <strong>5-4</strong>에서 슬라이더를 움직여 손실(벌점)을 낮춰 봅니다.</li>
-      <li><strong>5-5</strong>에서 [200회 학습]을 눌러, 자동 학습이 손으로 낮춘 손실보다 얼마나 더 내려가는지 봅니다.</li>
-      <li><strong>5-6</strong>에서 빈칸의 단서가 될 글자를 고르고, 모델이 고른 글자와 비교합니다.</li>
-      <li><strong>5-7</strong>에서 첫 글자를 골라 모델에게 글을 쓰게 해 보고, 모델에 이름을 지어 저장합니다. 그다음에는 내가 쓴 글로 하나 더 만들어 봅니다.</li>
-    </ol>
-  </details>
-
-  <details class="glossary"><summary>용어를 쉬운 말로 보기</summary>
-    <dl>
-      <dt>토큰</dt><dd>AI가 글을 자르는 단위. 여기서는 글자 하나</dd>
-      <dt>가중치</dt><dd>학습하며 고쳐 가는 숫자. 1단계에서는 다음 글자 후보에 매기는 점수</dd>
-      <dt>소프트맥스</dt><dd>점수를 합이 100%인 확률로 바꾸는 계산</dd>
-      <dt>손실</dt><dd>틀린 정도를 매긴 벌점. 0에 가까울수록 정답을 잘 맞힌 것</dd>
-      <dt>기울기</dt><dd>벌점을 줄이려면 숫자를 올려야 할지 내려야 할지, 얼마나 고쳐야 할지 알려주는 값</dd>
-      <dt>학습률</dt><dd>한 번에 숫자를 고치는 보폭</dd>
-      <dt>임베딩</dt><dd>글자 하나를 나타내는 숫자 좌표</dd>
-      <dt>역전파</dt><dd>벌점에서 거꾸로 따라가며 각 숫자의 책임을 나누는 과정</dd>
-      <dt>어텐션</dt><dd>앞의 글자 중 어디를 얼마나 볼지 비율로 정하는 방법</dd>
-    </dl>
-  </details>
 
   </aside>
 
@@ -215,7 +164,7 @@
   <section class="page" data-pages="3">
     <p class="question">기울기: 어느 점수를 올리고 어느 점수를 내려야 할까요?</p>
     <h4>무엇을 하나요?</h4>
-    <p>점수마다 "이 점수를 조금 올리면 손실이 늘까, 줄까?"를 계산합니다. 그 답이 기울기(gradient)입니다. 안개 낀 산에서 발밑의 경사만 더듬어 <strong>내리막이 어느 쪽인지</strong> 알아내는 것과 비슷합니다. 아직 아무것도 고치지 않고 방향만 찾습니다.</p>
+    <p>점수마다 "이 점수를 조금 올리면 손실이 늘까, 줄까?"를 계산합니다. 그 답이 기울기(gradient)입니다. 안개 낀 산에서 발밑의 경사만 더듬어 <strong>내리막이 어느 쪽인지</strong> 알아내는 것과 비슷합니다.</p>
     <h4>어느 쪽이 내리막인가요?</h4>
     <p>손실을 줄이려면 AI가 정답에 준 확률이 100%에 가까워져야 합니다. 그러면 정답이 아닌 글자에 준 확률은 0%에 가까워집니다. 그래서 정답의 점수는 올리고, 나머지 글자의 점수는 내려야 합니다. 이쪽이 손실이 줄어드는 내리막입니다.</p>
     <h4>기울기는 어떻게 구하나요?</h4>
@@ -336,6 +285,25 @@
   <main class="chapter" id="ch5" data-for="4" hidden>
 {{WORKSHOP}}  </main>
 
+  <main class="chapter" id="glossary" data-for="98" hidden>
+  <h2 class="prompt">용어 사전</h2>
+  <p>이 프로그램에 나오는 용어를 쉬운 말로 풀었습니다.</p>
+  <table class="plain glossary">
+    <thead><tr><th scope="col">용어</th><th scope="col">쉬운 말</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">토큰</th><td>AI가 글을 자르는 단위. 여기서는 글자 하나</td></tr>
+      <tr><th scope="row">가중치</th><td>학습하며 고쳐 가는 숫자. 1단계에서는 다음 글자 후보에 매기는 점수</td></tr>
+      <tr><th scope="row">소프트맥스</th><td>점수를 합이 100%인 확률로 바꾸는 계산</td></tr>
+      <tr><th scope="row">손실</th><td>틀린 정도를 매긴 벌점. 0에 가까울수록 정답을 잘 맞힌 것</td></tr>
+      <tr><th scope="row">기울기</th><td>벌점을 줄이려면 숫자를 올려야 할지 내려야 할지, 얼마나 고쳐야 할지 알려주는 값</td></tr>
+      <tr><th scope="row">학습률</th><td>한 번에 숫자를 고치는 보폭</td></tr>
+      <tr><th scope="row">임베딩</th><td>글자 하나를 나타내는 숫자 좌표</td></tr>
+      <tr><th scope="row">역전파</th><td>벌점에서 거꾸로 따라가며 각 숫자의 책임을 나누는 과정</td></tr>
+      <tr><th scope="row">어텐션</th><td>앞의 글자 중 어디를 얼마나 볼지 비율로 정하는 방법</td></tr>
+    </tbody>
+  </table>
+  </main>
+
   <details class="license"><summary>글꼴 라이선스 (D2Coding)</summary><pre id="font-license">{{FONT_LICENSE}}</pre></details>
   </div>
 
@@ -343,6 +311,9 @@
   <aside class="panel" aria-label="컨트롤 패널">
   <div class="controls">
     <h2>이 화면에서 할 일</h2>
+    <div class="deck" data-for="98" hidden>
+      <p class="guide">모르는 용어의 뜻을 찾아봅니다. 왼쪽 메뉴를 누르면 단계로 돌아갑니다.</p>
+    </div>
     <div class="deck" data-for="0">
       <p class="guide" data-pages="0">학습할 글을 바꿔 볼 수 있습니다. 그대로 두고 [다음]을 눌러도 됩니다.</p>
       <p class="guide" data-pages="1">AI가 정답에 몇 %를 줬는지 확인하고 [다음]을 누릅니다.</p>

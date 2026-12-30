@@ -30,7 +30,7 @@ def expert_text(page):
     """초심자용 안내를 뺀 화면 글. 여기에는 "벌점"이 아니라 "손실"만 쓴다."""
     return page.evaluate("""() => {
         const style = document.createElement('style');
-        style.textContent = '.log, .mission, .glossary, .intro, .question, .bridge, .analogy { display: none !important; }';
+        style.textContent = '.log, .glossary, .intro, .question, .bridge, .analogy { display: none !important; }';
         document.head.append(style);
         const text = document.body.innerText;
         style.remove();
@@ -547,11 +547,44 @@ def check_course_menu(page):
     assert page.inner_text(".course > summary") == "01_언어모델"
     page.keyboard.press("2")
     page.click(".course > summary")
-    assert page.locator("#tabs button:visible").count() == 0 and page.is_visible("#ch2")
+    assert page.locator(".course button:visible").count() == 0 and page.is_visible("#ch2")
     page.click(".course > summary")
-    assert page.locator("#tabs button:visible").count() == 5
+    assert page.locator(".course button:visible").count() == 5
     assert page.get_attribute("#tabs [data-chapter] >> nth=1", "aria-pressed") == "true"
     page.keyboard.press("1")
+
+
+def check_glossary(page):
+    """99_용어 사전은 메뉴나 go 99로 열리는 표다. 계산이 없으므로 단축키와 학습 명령은 아무것도 바꾸지 않는다."""
+    assert page.locator(".side details:not(.course)").count() == 0  # 메뉴 아래의 접는 목록은 없앴다
+    button = "#tabs button:has-text('99_용어 사전')"
+    page.click(button)
+    assert page.locator(".chapter:visible").count() == 1 and page.is_visible("table.glossary")
+    assert page.locator("#tabs button[aria-pressed='true']:visible").all_inner_texts() == ["99_용어 사전"]
+    assert page.locator(".glossary tbody tr:visible").count() == 9
+    assert all(text.strip() for text in page.locator(".glossary tbody th, .glossary tbody td").all_inner_texts())
+    assert log_lines(page)[-1] == "$ go 99  # 용어 사전"
+    assert page.locator(".guide:visible").count() == 1 and not page.is_visible("#text-input")
+    for width in (1280, 900):
+        page.set_viewport_size({"width": width, "height": 900})
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
+        assert page.eval_on_selector("#viewer", "e => e.scrollWidth <= e.clientWidth"), width
+        assert page.is_visible(button)
+    page.set_viewport_size({"width": 1280, "height": 900})
+    before = log_lines(page)
+    for key in ("Space", "p", "r"):
+        page.keyboard.press(key)
+    assert log_lines(page) == before
+    for line in ("step", "train 50", "play", "stop", "lr 0.5", "write 나", "reset", "save", "open"):
+        command(page, line)
+        assert "용어 사전" in log_lines(page)[-1], line
+    command(page, "go 1")
+    assert page.is_visible("#ch1") and not page.is_visible("table.glossary")
+    command(page, "go 99")
+    assert page.is_visible("table.glossary")
+    leave_command(page)
+    page.keyboard.press("1")
+    assert page.is_visible("#ch1")
 
 
 def check_pages(page):
@@ -665,7 +698,7 @@ def check_side_panel(page):
     page.click("#reset")
 
 
-CHECKS = (check_side_panel, check_pages, check_about, check_train, check_commands, check_log, check_course_menu, check_easy_mode, check_story, check_page, check_text, check_hand, check_steps, check_play, check_bad_text_while_playing,
+CHECKS = (check_side_panel, check_pages, check_about, check_train, check_commands, check_log, check_course_menu, check_glossary, check_easy_mode, check_story, check_page, check_text, check_hand, check_steps, check_play, check_bad_text_while_playing,
           check_hand_drag, check_large_weight_arrow, check_lr_warning, check_focus,
           check_single_loop, check_write, check_explanations)
 

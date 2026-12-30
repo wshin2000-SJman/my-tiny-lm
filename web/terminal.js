@@ -9,6 +9,7 @@ write 나   "나"부터 이어 쓰기
 text 글    새 글 불러오기
 go 2       2단계로 이동
 go 1-3     작은 메뉴로 이동
+go 99      용어 사전
 reset      처음으로
 save       5단계에서 만든 모델 저장
 open       저장한 모델 열기 (5단계)
@@ -40,7 +41,7 @@ function parseCommand(line) {
         ? { name, arg: Number(arg) }
         : { error: '학습률을 0보다 큰 숫자로 적어 주세요. 예: lr 0.5' };
     case 'go':
-      return /^[1-5](-[1-9])?$/.test(arg) ? { name, arg } : { error: '단계를 1~5로 적어 주세요. 예: go 2, go 1-3' };
+      return /^([1-5](-[1-9])?|99)$/.test(arg) ? { name, arg } : { error: '단계를 1~5로 적어 주세요. 용어 사전은 go 99예요. 예: go 2, go 1-3' };
     case 'write':
       return [...arg].length <= 1
         ? { name, arg: arg === '' ? null : arg === '␣' ? ' ' : arg }
