@@ -244,7 +244,7 @@ function createBigram(lm, app) {
     $('loss-numbers').innerHTML = !single ? '' : formula('<mi>L</mi>' + mo('=') +
       (p >= 0.001 ? `${mo('−')}<mi>ln</mi>${mo('(')}${mn(p.toFixed(3))}${mo(')')}${mo('≈')}` : '') + mn(d.loss.toFixed(3)));
 
-    $('grad-label').textContent = single ? 'AI가 준 확률에서 목표(정답 1, 나머지 0)를 뺍니다' : '모든 글자 쌍의 기울기를 평균 냅니다';
+    $('grad-label').textContent = single ? 'AI가 부여한 확률값에서 목표값(정답 1, 오답 0)을 뺍니다' : '모든 글자 쌍의 기울기를 평균 냅니다';
     $('card-grad').innerHTML = rows(i => {
       const flat = Math.abs(d.grad[i]) < 0.0005;
       return `${signed(d.grad[i], 3)}  ${flat ? '· 그대로' : d.grad[i] < 0 ? '↑ 올린다' : '↓ 내린다'}`;
