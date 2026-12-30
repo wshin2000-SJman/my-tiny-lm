@@ -10,13 +10,15 @@ text 글    새 글 불러오기
 go 2       2단계로 이동
 go 1-3     작은 메뉴로 이동
 reset      처음으로
+save       5단계에서 만든 모델 저장
+open       저장한 모델 열기 (5단계)
 clear      기록 지우기
-한글로도 쓸 수 있어요: 다음, 학습 50, 재생, 멈춤, 학습률 0.5, 쓰기 나, 글 바나나, 단계 2, 처음, 지우기, 도움말`;
+한글로도 쓸 수 있어요: 다음, 학습 50, 재생, 멈춤, 학습률 0.5, 쓰기 나, 글 바나나, 단계 2, 처음, 저장, 열기, 지우기, 도움말`;
 
 const COMMANDS = {
   step: 'step', 다음: 'step', train: 'train', 학습: 'train', play: 'play', 재생: 'play', stop: 'stop', 멈춤: 'stop',
   lr: 'lr', 학습률: 'lr', write: 'write', 쓰기: 'write', text: 'text', 글: 'text', go: 'go', 단계: 'go',
-  reset: 'reset', 처음: 'reset', clear: 'clear', 지우기: 'clear', help: 'help', 도움말: 'help'
+  reset: 'reset', 처음: 'reset', save: 'save', 저장: 'save', open: 'open', 열기: 'open', clear: 'clear', 지우기: 'clear', help: 'help', 도움말: 'help'
 };
 
 // 한 줄을 { name, arg }나 { error }로 바꾼다. 빈 줄은 null이다. 화면은 건드리지 않는다.
@@ -38,7 +40,7 @@ function parseCommand(line) {
         ? { name, arg: Number(arg) }
         : { error: '학습률을 0보다 큰 숫자로 적어 주세요. 예: lr 0.5' };
     case 'go':
-      return /^[1-4](-[1-9])?$/.test(arg) ? { name, arg } : { error: '단계를 1~4로 적어 주세요. 예: go 2, go 1-3' };
+      return /^[1-5](-[1-9])?$/.test(arg) ? { name, arg } : { error: '단계를 1~5로 적어 주세요. 예: go 2, go 1-3' };
     case 'write':
       return [...arg].length <= 1
         ? { name, arg: arg === '' ? null : arg === '␣' ? ' ' : arg }

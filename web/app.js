@@ -1,8 +1,8 @@
-// 글을 불러와 네 단계에 나눠 주고, 메뉴·명령·단축키를 처리한다.
+// 글을 불러와 1~4단계에 나눠 주고(5단계는 글을 따로 받는다), 메뉴·명령·단축키를 처리한다.
 (async () => {
   const bytes = Uint8Array.from(atob(WASM_BASE64), ch => ch.charCodeAt(0));
   const lm = await TinyLM.create(bytes);
-  const TITLES = ['글자 하나', '신경망', '어텐션', '자동 미분기'];
+  const TITLES = ['글자 하나', '신경망', '어텐션', '자동 미분기', '직접 만들어보기'];
   let text = '';
   let current = 0;
 
@@ -15,7 +15,7 @@
     act
   };
   const chapters = [];
-  chapters.push(createBigram(lm, app), createMlp(lm, app), createAttention(lm, app), createAutodiff(lm, app));
+  chapters.push(createBigram(lm, app), createMlp(lm, app), createAttention(lm, app), createAutodiff(lm, app), createWorkshop(lm, app));
 
   function loadText(raw) {
     chapters.forEach(c => c.pause());
@@ -39,6 +39,7 @@
     current = index;
     document.querySelectorAll('[data-for]').forEach(el => { el.hidden = Number(el.dataset.for) !== index; });
     document.querySelectorAll('#tabs [data-chapter]').forEach((el, i) => el.setAttribute('aria-pressed', i === index));
+    $('text-box').hidden = Boolean(chapters[index].ownText);
     $('viewer').scrollTop = 0;
     chapters[index].onOpen?.();
     chapters[index].render();
@@ -71,11 +72,20 @@
         if (!chapter.train) warn('4단계에서는 쓰지 않는 명령이에요. go 1처럼 다른 단계로 옮긴 뒤 써 주세요.');
         else if (name === 'train') chapter.train(arg);
         else if (name === 'lr') chapter.setRate(arg);
-        else if (arg !== null && !lm.vocab.includes(arg)) {
+        else if (arg !== null && !chapter.ownText && !lm.vocab.includes(arg)) {
           warn(`지금 글에 없는 글자예요: ${arg}. 쓸 수 있는 글자: ${lm.vocab.map(show).join(' ')}`);
         } else chapter.write(arg);
         break;
+      case 'save':
+      case 'open':
+        if (chapter[name]) chapter[name]();
+        else warn('5단계에서 만든 모델에만 쓰는 명령이에요. go 5로 옮긴 뒤 써 주세요.');
+        break;
       case 'text': {
+        if (chapter.ownText) {
+          warn('5단계의 글은 5-1 데이터 넣기에서 여러 줄로 넣어 주세요. go 5-1로 갈 수 있어요.');
+          break;
+        }
         const ok = loadText(arg);
         if (ok) $('text-input').value = text;
         if (ok) terminal.print(`글을 불러왔어요. ${$('summary').textContent}`);
@@ -92,7 +102,7 @@
         // 같은 단계 안에서는 재생을 멈추지 않는다. 학습하며 표가 바뀌는 모습을 볼 수 있다.
         if (stage - 1 !== current || !page) open(stage - 1);
         if (page) target.openPage(page - 1);
-        else terminal.print(`[${stage}] ${TITLES[stage - 1]}. ${story.start}`);
+        else terminal.print(`[${stage}] ${TITLES[stage - 1]}. ${target.intro ?? story.start}`);
         break;
       }
       case 'help': terminal.print(HELP); break;
@@ -118,9 +128,11 @@
     const button = event.target.closest('[data-chapter]');
     if (button) act('go', Number(button.dataset.chapter) + 1);
   });
-  // 작은 메뉴와 "다음" 단추. 지금은 1단계에만 있다.
-  document.querySelectorAll('button[data-page]').forEach(button =>
-    button.addEventListener('click', () => act('go', `1-${Number(button.dataset.page) + 1}`)));
+  // 작은 메뉴와 "다음" 단추. 어느 단계의 것인지는 바깥의 data-for가 알려준다.
+  document.querySelectorAll('button[data-page]').forEach(button => {
+    const stage = Number(button.closest('[data-for]').dataset.for) + 1;
+    button.addEventListener('click', () => act('go', `${stage}-${Number(button.dataset.page) + 1}`));
+  });
   document.querySelectorAll('.go').forEach(button =>
     button.addEventListener('click', () => act('go', Number(button.dataset.chapter) + 1)));
   $('feed').addEventListener('submit', event => {
@@ -152,9 +164,10 @@
   });
   document.addEventListener('keydown', event => {
     if (event.ctrlKey || event.metaKey || event.altKey || $('about').open) return;
-    if (event.target.closest('#text-input, #cmd, select')) return;
-    if (event.code === 'Space' && event.target.closest('button, summary')) return;
-    const tab = /^Digit([1-4])$/.exec(event.code);
+    if (event.target.closest('#text-input, #cmd, select, textarea, #w-name')) return;
+    // 5단계에서 Space는 화면을 넘기므로 슬라이더를 만지던 중에는 듣지 않는다.
+    if (event.code === 'Space' && event.target.closest('button, summary, [data-for="4"] input')) return;
+    const tab = /^Digit([1-5])$/.exec(event.code);
     const command = tab ? ['go', Number(tab[1])]
       : { Space: ['step'], KeyP: [chapters[current].playing() ? 'stop' : 'play'], KeyR: ['reset'] }[event.code];
     if (!command) return;

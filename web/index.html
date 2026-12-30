@@ -33,6 +33,16 @@
       <button data-chapter="1" aria-pressed="false">[2] 신경망</button>
       <button data-chapter="2" aria-pressed="false">[3] 어텐션</button>
       <button data-chapter="3" aria-pressed="false">[4] 자동 미분기</button>
+      <button data-chapter="4" aria-pressed="false">[5] 직접 만들어보기</button>
+      <div class="pages" data-for="4" hidden>
+        <button data-page="0">5-1 데이터 넣기</button>
+        <button data-page="1">5-2 토큰 확인</button>
+        <button data-page="2">5-3 모델 설계</button>
+        <button data-page="3">5-4 손으로 튜닝</button>
+        <button data-page="4">5-5 자동 학습</button>
+        <button data-page="5">5-6 어텐션</button>
+        <button data-page="6">5-7 완성</button>
+      </div>
     </details>
   </nav>
 
@@ -63,6 +73,15 @@
       <li>[Space]를 끝까지 눌러, 앞으로 가며 결과를 계산하고 뒤로 돌아오며 원인(기울기)을 찾는 순서를 따라갑니다.</li>
       <li>[기울기 반대쪽으로 한 번 옮기기]를 여러 번 눌러 L(벌점)이 줄어드는 모습을 봅니다.</li>
       <li>[검산하기]를 눌러, 1~3단계에서 사람이 미리 써 둔 식과 결과가 같은지 확인합니다.</li>
+    </ol>
+  </details>
+
+  <details class="mission" data-for="4" open hidden><summary>따라 해보기</summary>
+    <ol>
+      <li><strong>5-1</strong>의 동물 샘플을 그대로 두고, <strong>5-4</strong>에서 슬라이더를 움직여 손실(벌점)을 낮춰 봅니다.</li>
+      <li><strong>5-5</strong>에서 [200회 학습]을 눌러, 자동 학습이 손으로 낮춘 손실보다 얼마나 더 내려가는지 봅니다.</li>
+      <li><strong>5-6</strong>에서 빈칸의 단서가 될 글자를 고르고, 모델이 고른 글자와 비교합니다.</li>
+      <li><strong>5-7</strong>에서 글을 쓰게 해 보고, 이름을 지어 저장합니다. 그다음에는 내가 쓴 글로 하나 더 만들어 봅니다.</li>
     </ol>
   </details>
 
@@ -305,18 +324,24 @@
   <main class="chapter" id="ch4" data-for="3" hidden>
 {{AUTODIFF}}  </main>
 
+  <main class="chapter" id="ch5" data-for="4" hidden>
+{{WORKSHOP}}  </main>
+
   <details class="license"><summary>글꼴 라이선스 (D2Coding)</summary><pre id="font-license">{{FONT_LICENSE}}</pre></details>
   </div>
 
   <!-- 우측: 터미널 형식의 컨트롤 패널. data-for가 지금 단계와 같은 조작만 보인다. -->
   <aside class="panel" aria-label="컨트롤 패널">
   <div class="controls">
+    <!-- 1~4단계가 함께 쓰는 글. 5단계는 5-1에서 따로 넣는다. -->
+    <div id="text-box">
     <form class="keys" id="feed">
       <input id="text-input" aria-label="학습할 글" value="나는 나비 나무" autocomplete="off" spellcheck="false">
       <button id="load">불러오기</button>
     </form>
     <p id="text-error" role="alert"></p>
     <p class="muted small" id="summary"></p>
+    </div>
 
     <div class="deck" data-for="0">
       <div class="keys">
@@ -372,6 +397,30 @@
       </div>
       <div class="group"><button id="d-verify">검산하기</button></div>
     </div>
+    <div class="deck" data-for="4" hidden>
+      <p class="muted small" id="w-side"></p>
+      <div class="keys" data-pages="3"><button id="w-zero">점수 모두 0으로</button></div>
+      <div data-pages="4">
+        <div class="keys">
+          <button id="w-train">200회 학습</button>
+          <button id="w-play" aria-pressed="false">[P] 재생</button>
+          <button id="w-reset">[R] 처음</button>
+        </div>
+        <label class="slide">학습률 <input type="range" id="w-lr" min="-1" max="0.477" step="0.01" value="0">
+          <output id="w-lr-value"></output></label>
+        <p class="muted small">크게 하면 빨리 배우지만 손실이 튈 수 있습니다.</p>
+      </div>
+      <div class="keys" data-pages="5"><button id="w-clear">고른 글자 비우기</button></div>
+      <div data-pages="6">
+        <label class="keys">이름 <input id="w-name" autocomplete="off" spellcheck="false"></label>
+        <div class="keys">
+          <button id="w-write">글쓰기</button>
+          <button id="w-save">모델 저장</button>
+          <button id="w-open">모델 열기</button>
+        </div>
+        <input type="file" id="w-file" accept=".json,application/json" aria-label="모델 파일" hidden>
+      </div>
+    </div>
   </div>
   <div class="log" id="log" role="log" aria-label="기록" tabindex="0"></div>
   <label class="command"><span aria-hidden="true">$</span>
@@ -393,7 +442,7 @@
     <button class="about-close about-ok" autofocus>닫기</button>
   </div>
 </dialog>
-<footer><span id="status"></span><span>1~4 단계 · Space 다음 · P 재생 · R 처음</span></footer>
+<footer><span id="status"></span><span>1~5 단계 · Space 다음 · P 재생 · R 처음</span></footer>
 <script>{{ENGINE}}</script>
 <script>const WASM_BASE64 = '{{WASM}}';</script>
 <script>{{APP}}</script>

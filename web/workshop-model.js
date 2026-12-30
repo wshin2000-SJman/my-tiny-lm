@@ -11,6 +11,14 @@
   const MAX_NAME = 20;
   const TOO_LARGE = 1000; // 가중치나 손실이 이보다 커지면 계산이 터진 것으로 본다
 
+  // 정리한 글이 한도 안인지 본다. 모델을 만들지 않고 미리 알려줄 때 쓴다(기준은 workshop.rs와 같다).
+  function inspectText(text) {
+    const tokens = [...`\n${text}\n`];
+    const kinds = new Set(tokens).size;
+    const reason = kinds < 3 ? 'few' : tokens.length > WORK_LIMITS.letters ? 'long' : kinds > WORK_LIMITS.kinds ? 'many' : null;
+    return { letters: tokens.length, kinds, reason };
+  }
+
   // ---------- 볼 비율 ----------
   // i번 글자를 value만큼 보고, 남은 몫은 켜 둔 다른 글자들이 지금 비율대로 나눠 갖는다.
   function setShare(shares, i, value) {
@@ -40,9 +48,11 @@
       const clues = w.clues(i);
       if (clues.length < 2 || answers[context[0]].size < 2 || [' ', '\n'].includes(w.vocab[target])) return;
       const p = w.look(i).probs[target];
-      const near = w.look(i, clues.map((_, j) => Number(j === clues.length - 1))).probs[target];
-      const gain = Math.log(p) - Math.log(Math.max(near, 1e-300));
-      if (p >= 0.5 && gain >= 0.5) found.push({ i, target, gain });
+      const alone = clues.map((_, j) => w.look(i, clues.map((_, k) => Number(k === j))).probs[target]);
+      const gain = Math.log(p) - Math.log(Math.max(alone.at(-1), 1e-300));
+      // 답이 반반인 자리("나는 새야/나는 나비야")는 어디를 봐도 풀리지 않으므로 뺀다.
+      // 글자 하나를 잘 골라도 풀리지 않는 자리 역시 맞게 골라도 틀린 것처럼 보이므로 뺀다.
+      if (p >= 0.7 && gain >= 0.5 && Math.max(...alone) >= 0.7) found.push({ i, target, gain });
     });
     found.sort((a, b) => b.gain - a.gain);
     return found.filter((q, at) => found.findIndex(other => other.target === q.target) === at).slice(0, 4).map(q => q.i);
@@ -72,10 +82,8 @@
     const { name, text, design, first, count } = f;
     if (typeof name !== 'string' || name.trim() === '' || [...name].length > MAX_NAME || typeof first !== 'string') return { error: '파일에 적힌 이름이나 글이 올바르지 않아요.' };
     if (typeof text !== 'string' || normalizeLines(text) !== text) return { error: '파일에 적힌 학습 글이 올바르지 않아요.' };
-    const tokens = [...`\n${text}\n`];
-    const vocab = [...new Set(tokens)];
-    if (tokens.length > WORK_LIMITS.letters || vocab.length > WORK_LIMITS.kinds || vocab.length < 3 ||
-      JSON.stringify(vocab) !== JSON.stringify(f.vocab)) return { error: '파일에 적힌 학습 글이 올바르지 않아요.' };
+    const vocab = [...new Set(`\n${text}\n`)];
+    if (inspectText(text).reason || JSON.stringify(vocab) !== JSON.stringify(f.vocab)) return { error: '파일에 적힌 학습 글이 올바르지 않아요.' };
     if (!CONTEXTS.includes(design?.context) || !SIZES.includes(design.size) || typeof design.attention !== 'boolean' ||
       (design.context === 1 && design.attention)) return { error: '파일에 적힌 모델 설계가 올바르지 않아요.' };
     const shape = { context: design.context, size: design.size, attention: design.attention };
@@ -90,5 +98,5 @@
     };
   }
 
-  globalThis.workshopModel = { SAMPLES, CONTEXTS, SIZES, MAX_NAME, TOO_LARGE, setShare, toggleShare, percents, pickQuizzes, toFile, fromFile };
+  globalThis.workshopModel = { SAMPLES, CONTEXTS, SIZES, MAX_NAME, TOO_LARGE, inspectText, setShare, toggleShare, percents, pickQuizzes, toFile, fromFile };
 })();

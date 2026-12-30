@@ -18,12 +18,13 @@ $ write 나
 
 `학습 50`처럼 한글로 써도 됩니다. 전체 목록은 `help`로 볼 수 있습니다.
 
-## 네 단계
+## 다섯 단계
 
 1. **글자 하나:** 앞 글자 하나로 다음 글자를 맞히며 학습의 기본 순서를 익힙니다. 토큰, 예측, 손실, 기울기, 수정, 가중치, 평균 손실을 한 화면에 하나씩 설명합니다. 가중치를 손으로 고쳐 볼 수 있습니다.
 2. **신경망:** 앞 3글자를 봅니다. 글자가 평면 위에서 움직이는 모습으로 임베딩과 역전파를 봅니다.
 3. **어텐션:** 앞의 모든 글자 중 무엇을 얼마나 볼지 학습으로 정합니다. 어느 글자가 어느 글자를 보는지 표로 나타냅니다.
 4. **자동 미분기:** 계산 그래프를 한 칸씩 앞뒤로 따라가며 기울기를 구합니다. 1~3단계의 기울기가 맞는지도 검산합니다.
+5. **직접 만들어보기:** 내가 쓴 글로 모델 하나를 처음부터 끝까지 만듭니다. 데이터를 넣고, 앞 글자를 몇 개 볼지와 어텐션을 넣을지를 정하고, 손으로 튜닝한 뒤 자동 학습에 맡깁니다. 빈칸의 단서를 직접 골라 모델의 어텐션과 비교하고, 완성한 모델은 파일로 저장해 다시 열 수 있습니다.
 
 계산은 라이브러리 없이 Rust로 짰고 WebAssembly로 브라우저에서 돕니다. 입력한 글은 컴퓨터 밖으로 나가지 않습니다.
 
@@ -44,12 +45,13 @@ node build.mjs
 
 ```
 cargo test
-node --test tests/engine.test.mjs tests/terminal.test.mjs
+node --test tests/engine.test.mjs tests/terminal.test.mjs tests/workshop.test.mjs
 python tests/ui_check.py
 python tests/ui_stages.py
+python tests/ui_workshop.py
 ```
 
-Python 시험 두 개에는 Python용 Playwright와 Chromium이 필요합니다. `node build.mjs`를 먼저 실행하세요.
+Python 시험 세 개에는 Python용 Playwright와 Chromium이 필요합니다. `node build.mjs`를 먼저 실행하세요.
 
 ## 라이선스
 

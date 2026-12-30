@@ -10,6 +10,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 PAGE = Path(__file__).resolve().parent.parent / "dist" / "my-tiny-lm.html"
+OPEN_PAGE = '.pages[data-for="0"] button[aria-pressed=true]'  # 1단계에서 열려 있는 작은 메뉴
 TERMS = ["가중치", "토큰", "예측 확률", "손실", "기울기", "학습률"]
 
 
@@ -503,7 +504,7 @@ def check_log(page):
     for _ in range(110):
         page.keyboard.press("Space")
     assert len(log_lines(page)) == 200
-    for key in "2341":  # 단계마다 조작 높이가 달라도 최신 줄이 보인다
+    for key in "23451":  # 단계마다 조작 높이가 달라도 최신 줄이 보인다
         page.keyboard.press(key)
         page.wait_for_timeout(100)
         assert page.evaluate(gap) < 24, key
@@ -531,7 +532,7 @@ def check_course_menu(page):
     page.click(".course > summary")
     assert page.locator("#tabs button:visible").count() == 0 and page.is_visible("#ch2")
     page.click(".course > summary")
-    assert page.locator("#tabs button:visible").count() == 4
+    assert page.locator("#tabs button:visible").count() == 5
     assert page.get_attribute("#tabs [data-chapter] >> nth=1", "aria-pressed") == "true"
     page.keyboard.press("1")
 
@@ -543,7 +544,7 @@ def check_pages(page):
     for number in range(1, 8):
         open_page(page, number)
         assert page.locator("#ch1 .question:visible").count() == 1
-        assert page.locator(".pages button[aria-pressed=true]").inner_text().startswith(f"1-{number} ")
+        assert page.locator(OPEN_PAGE).inner_text().startswith(f"1-{number} ")
         for width in (1920, 1280, 900):
             page.set_viewport_size({"width": width, "height": 900})
             assert page.evaluate(
@@ -563,7 +564,7 @@ def check_pages(page):
     # 다음 단추로 끝까지 간다. 수정은 직접 눌러야 고쳐진다.
     for number in range(2, 6):
         page.click("#ch1 .turn:visible")
-        assert page.locator(".pages button[aria-pressed=true]").inner_text().startswith(f"1-{number} ")
+        assert page.locator(OPEN_PAGE).inner_text().startswith(f"1-{number} ")
         assert page.locator("#ch1 .stage.now").count() == 1
     p = page.inner_text("#card-probs .ok").split()[-1]
     assert p in page.text_content("#probs-example") and p in page.text_content("#loss-example")
@@ -578,19 +579,19 @@ def check_pages(page):
     assert page.inner_text("#card-probs .ok").split()[-1] == p
     open_page(page, 5)
     page.click("#fix-now")
-    assert "1-2" in page.locator(".pages button[aria-pressed=true]").inner_text()
+    assert "1-2" in page.locator(OPEN_PAGE).inner_text()
     assert "글자 쌍 2/7" in page.inner_text("#mode")
 
     page.click("#reset")
     page.click("#train")
-    assert "1-7" in page.locator(".pages button[aria-pressed=true]").inner_text()
+    assert "1-7" in page.locator(OPEN_PAGE).inner_text()
     open_page(page, 6)  # 학습하는 동안 가중치 표를 볼 수 있다
     page.wait_for_function("document.getElementById('count').textContent === '50'")
     assert page.is_visible("#weight-slider")
     open_page(page, 4)
     assert not page.is_visible("#weight-slider")
     command(page, "go 1-3")
-    assert "1-3" in page.locator(".pages button[aria-pressed=true]").inner_text()
+    assert "1-3" in page.locator(OPEN_PAGE).inner_text()
     command(page, "go 1-9")
     assert "1-7까지" in told(page)
     command(page, "go 2-1")

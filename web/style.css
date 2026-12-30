@@ -212,6 +212,40 @@ h4 { margin-top: 16px; font: inherit; color: var(--accent); }
 #d-report th { color: var(--muted); }
 #d-report td:first-child, #d-report th:first-child { text-align: left; }
 
+/* 5단계 직접 만들어보기 */
+#tabs .pages button.done { color: var(--text); }
+#tabs .pages button.done::after { content: ' ✓'; color: var(--ok); }
+#w-text { display: block; width: 100%; min-height: 176px; resize: vertical; margin: 8px 0; padding: 10px 12px; font: inherit; background: var(--deep); color: var(--text); border: 1px solid var(--line); }
+#w-name { flex: 1; min-width: 0; background: var(--bg); color: var(--text); border: 1px solid var(--line); }
+.keys button[aria-pressed='true'] { background: var(--mid); }
+.guard { margin: 12px 0; padding: 8px 14px; border: 1px solid var(--warn); }
+.guard .keys { margin-bottom: 0; }
+.flow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.flow span { padding: 3px 10px; border: 1px solid var(--line); }
+.flow .on { border-color: var(--accent); color: var(--accent); }
+.tune { display: grid; grid-template-columns: 2.6em minmax(0, 1fr) 3em 3em; gap: 10px; align-items: center; max-width: 620px; margin: 6px 0; }
+.tune .token { margin: 0; text-align: center; }
+.tune.bars { grid-template-columns: 2.6em minmax(0, 1fr) 4em; max-width: 460px; }
+.track { height: 14px; background: var(--mid); }
+.track span { display: block; height: 100%; background: var(--accent); }
+.out { margin: 8px 0; padding: 10px 14px; background: var(--deep); overflow-wrap: anywhere; }
+.out > div { min-height: 1.6em; }
+dl.out > div { display: grid; grid-template-columns: 4em minmax(0, 1fr); }
+.out dt { color: var(--muted); }
+.out dd { margin: 0; }
+/* 글자 칸과 선 그림이 같은 폭을 (글자 수 + 빈칸)으로 똑같이 나눈다. */
+.clues { max-width: calc(var(--n) * 58px); margin: 6px auto; }
+.clues svg { display: block; width: 100%; height: auto; }
+#w-letters { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+#w-letters .token { margin: 0 12%; padding: 5px 0; text-align: center; font-size: 17px; }
+#w-letters .from { background: var(--mid); }
+#w-blank { border-style: dashed; }
+.model-card { max-width: 520px; padding: 14px 20px; border: 1px solid var(--accent); }
+.model-card .num { overflow-wrap: anywhere; }
+.model-card dl { display: grid; grid-template-columns: 9em minmax(0, 1fr); }
+.model-card dt { color: var(--muted); }
+.model-card dd { margin: 0; }
+
 .real-llm { color: var(--muted); margin-top: 12px; }
 .real-llm summary { color: var(--ok); cursor: pointer; list-style: none; }
 .real-llm summary::-webkit-details-marker { display: none; }

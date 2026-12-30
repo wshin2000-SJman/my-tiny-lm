@@ -23,7 +23,8 @@ const parts = {
   MLP: text('web/mlp.html'),
   ATTENTION: text('web/attention.html'),
   AUTODIFF: text('web/autodiff.html'),
-  APP: ['common', 'bigram', 'net', 'mlp', 'attention', 'autodiff', 'terminal', 'app'].map(name => text(`web/${name}.js`)).join('\n')
+  WORKSHOP: text('web/workshop.html'),
+  APP: ['common', 'bigram', 'net', 'mlp', 'attention', 'autodiff', 'workshop-model', 'workshop', 'terminal', 'app'].map(name => text(`web/${name}.js`)).join('\n')
 };
 
 const html = text('web/index.html').replace(/\{\{(\w+)\}\}/g, (_, key) => {

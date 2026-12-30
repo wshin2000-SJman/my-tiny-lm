@@ -17,6 +17,7 @@ function setEasy(easy) {
 
 // ---------- 표시 형식 ----------
 const show = ch => (ch === ' ' ? '␣' : ch);
+const mark = ch => (ch === '\n' ? '↵' : show(ch)); // 줄바꿈은 5단계에만 나온다
 const cell = ch => (ch === ' ' ? '␣ ' : ch); // 한글은 두 칸 폭이라 띄어쓰기 기호 뒤를 채운다
 const signed = (v, digits = 2) => (v < 0 ? '−' : '+') + Math.abs(v).toFixed(digits);
 const plain = (v, digits = 3) => (v < 0 ? '−' : '') + Math.abs(v).toFixed(digits);
@@ -64,6 +65,17 @@ const story = {
 // 지금 계산한 카드가 가려져 있으면 중앙 칸을 스크롤해 보여준다.
 const revealStage = root => root.querySelector('.stage.now')?.scrollIntoView({ block: 'nearest' });
 
+// ---------- 작은 메뉴 ----------
+// 한 단계(0부터 센 번호)를 여러 화면으로 나눈다. data-pages에 적힌 번호의 화면에서만 보인다.
+function showPages(stage, page) {
+  const mine = el => el.closest('[data-for]').dataset.for === String(stage);
+  [...document.querySelectorAll('[data-pages]')].filter(mine).forEach(el => {
+    el.hidden = !el.dataset.pages.split(' ').includes(String(page));
+  });
+  [...document.querySelectorAll('.pages button')].filter(mine).forEach((el, i) => el.setAttribute('aria-pressed', i === page));
+  $('viewer').scrollTop = 0;
+}
+
 // ---------- 학습률 ----------
 // 슬라이더는 정해진 눈금으로만 움직이므로 값은 따로 둔다. 그래야 lr 0.5가 정확히 0.5가 된다.
 function createRate(slider, app, render) {
@@ -74,7 +86,7 @@ function createRate(slider, app, render) {
   });
   slider.addEventListener('change', () => app.echo(`lr ${rateText(rate.value)}`));
   rate.set = value => {
-    const [min, max] = [10 ** Number(slider.min), 10 ** Number(slider.max)];
+    const [min, max] = [slider.min, slider.max].map(v => Number((10 ** Number(v)).toPrecision(3)));
     if (value < min || value > max) {
       app.print(`이 단계의 학습률은 ${min}~${max} 사이로 적어 주세요.`, 'warn');
       return;

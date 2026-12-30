@@ -28,11 +28,7 @@ function createBigram(lm, app) {
 
   function showPage(next) {
     page = next;
-    document.querySelectorAll('[data-pages]').forEach(el => {
-      el.hidden = !el.dataset.pages.split(' ').includes(String(page));
-    });
-    document.querySelectorAll('.pages button').forEach((el, i) => el.setAttribute('aria-pressed', i === page));
-    $('viewer').scrollTop = 0;
+    showPages(0, page);
   }
 
   // 메뉴로 계산 화면을 열면 거기까지 계산한 상태로 맞춘다. 가중치는 바꾸지 않으므로 수정은 직접 눌러야 한다.

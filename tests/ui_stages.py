@@ -154,6 +154,8 @@ def check_guides(page):
         assert page.get_attribute(f"#tabs [data-chapter] >> nth={chapter}", "aria-pressed") == "true"
         assert page.evaluate("document.getElementById('viewer').scrollTop") == 0  # 새 단계는 맨 위부터 보인다
     assert page.locator("#ch4 .question:visible, #ch4 .analogy:visible").count() == 2
+    page.click("#ch4 .go")
+    assert page.is_visible("#ch5") and not page.is_visible("#ch4")
 
 
 def check_mlp_learns(page):

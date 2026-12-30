@@ -35,10 +35,12 @@ test('한도를 넘으면 까닭을 알리고 이전 모델을 남긴다', () =>
   for (const [text, reason] of [['', 'few'], ['\n \n', 'few'], ['가', 'few'], ['가가가', 'few'],
     [letters(299, 5), 'long'], [letters(5000, 5), 'long'], [letters(200, 40), 'many']]) {
     assert.deepEqual(w.make(text, DESIGN, 1), { ok: false, reason });
+    assert.equal(workshopModel.inspectText(normalizeLines(text)).reason, reason);
     assert.equal(w.text, SAMPLES.동물);
     assert.equal(w.loss(), loss);
   }
   assert.ok(w.make(letters(298, 39), DESIGN, 1).ok);
+  assert.deepEqual(workshopModel.inspectText(w.text), { letters: 300, kinds: 40, reason: null });
 });
 
 test('세 샘플이 모두 학습된다', () => {
@@ -126,7 +128,9 @@ test('앞 글자를 봐야 풀리는 문제를 고른다', () => {
   assert.ok(list.length >= 1 && list.length <= 4);
   assert.equal(new Set(list.map(q => w.problems[q].target)).size, list.length);
   for (const q of list) {
-    assert.ok(w.clues(q).length >= 2);
+    const clues = w.clues(q);
+    assert.ok(clues.length >= 2);
+    assert.ok(clues.some((_, j) => w.look(q, clues.map((_, k) => Number(k === j))).probs[w.problems[q].target] >= 0.7)); // 하나만 잘 골라도 풀린다
     assert.ok(![' ', '\n'].includes(w.vocab[w.problems[q].target]));
   }
   w.make('가나\n가나\n가나', DESIGN, 1);

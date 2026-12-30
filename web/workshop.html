@@ -1,0 +1,150 @@
+  <h2 class="prompt">직접 만들어보기</h2>
+
+  <section class="page" data-pages="0">
+    <p class="question">무엇을 가르칠까요?</p>
+    <p>이제 모델 하나를 처음부터 끝까지 직접 만듭니다. AI는 여기에 적은 글만 보고 배웁니다. 어떤 글을 넣느냐가 어떤 모델이 되느냐를 정합니다.</p>
+    <div class="keys" id="w-samples"></div>
+    <textarea id="w-text" aria-label="학습할 글" spellcheck="false"></textarea>
+    <p>한 줄이 문장 하나입니다. <span id="w-count" class="muted"></span></p>
+    <p id="w-text-error" class="warn" role="alert"></p>
+    <div class="guard" data-guard="text" hidden></div>
+    <h4>좋은 데이터는 어떤 데이터인가요?</h4>
+    <p>비슷한 모양의 문장이 여러 번 나오면 규칙을 배우기 쉽습니다. "나비가 꽃에 앉는다", "새가 나무에 앉는다"처럼 한두 군데만 바꾼 문장을 넣어 보세요.</p>
+    <details class="real-llm"><summary>실제 LLM에서는</summary>
+      <p>인터넷 문서, 책, 코드처럼 사람이 평생 읽어도 다 못 읽을 만큼 많은 글을 모읍니다. 그대로 쓰지 않고, 겹치는 글이나 질이 낮은 글을 걸러낸 뒤에 가르칩니다.</p></details>
+    <p class="next"><button class="turn" data-page="1">다음: 5-2 토큰 확인</button></p>
+  </section>
+
+  <section class="page" data-pages="1" hidden>
+    <p class="question">내 데이터는 어떤 숫자가 되었을까요?</p>
+    <p>1-1에서 본 것처럼 글자마다 번호가 붙습니다. 이번에는 내가 넣은 글입니다.</p>
+    <section class="box"><h3>내 토큰</h3>
+      <p id="w-ids" class="ids"></p>
+      <p id="w-tokens"></p>
+      <p class="muted">줄바꿈(↵)도 토큰입니다. AI는 ↵를 보고 문장이 어디서 시작하고 어디서 끝나는지 배웁니다.</p>
+    </section>
+    <h4>정답으로 자주 나온 글자</h4>
+    <p id="w-common" class="pairs"></p>
+    <details class="real-llm"><summary>실제 LLM에서는</summary>
+      <p>글자 하나보다 긴 조각을 토큰으로 써서 토큰 종류가 수만~수십만 종입니다. 문장이나 문서가 끝났다는 것을 알리는 특별한 토큰도 따로 둡니다.</p></details>
+    <p class="next"><button class="turn" data-page="2">다음: 5-3 모델 설계</button></p>
+  </section>
+
+  <section class="page" data-pages="2" hidden>
+    <p class="question">어떤 모양의 모델을 만들까요?</p>
+    <p>고를 때마다 아래 그림과 가중치 개수가 바뀝니다. 크게 만들수록 많이 배울 수 있지만, 학습이 느려지고 글을 통째로 외우기 쉽습니다.</p>
+    <h4>앞 글자를 몇 개까지 볼까요?</h4>
+    <div class="keys" id="w-context"></div>
+    <h4>어텐션을 넣을까요?</h4>
+    <div class="keys" id="w-attention"></div>
+    <p id="w-attention-note" class="muted small">앞 글자를 1개만 보면 고를 것이 없어 어텐션을 넣을 수 없습니다.</p>
+    <h4>글자 하나를 숫자 몇 개로 나타낼까요?</h4>
+    <div class="keys" id="w-size"></div>
+    <div class="guard" data-guard="design" hidden></div>
+    <section class="box"><h3>내 모델</h3>
+      <div class="flow" id="w-flow"></div>
+      <p>가중치 <span id="w-params" class="num"></span>개</p>
+    </section>
+    <details class="real-llm"><summary>실제 LLM에서는</summary>
+      <p>만드는 사람이 정하는 것은 똑같습니다. 앞 글을 얼마나 볼지, 토큰 하나를 숫자 몇 개로 나타낼지, 층을 몇 개 쌓을지를 정합니다. 다만 규모가 커서 가중치가 수십억 개를 넘습니다.</p></details>
+    <p class="next"><button class="turn" data-page="3">다음: 5-4 손으로 튜닝</button></p>
+  </section>
+
+  <section class="page" data-pages="3" hidden>
+    <p class="question">내 손으로 손실을 낮출 수 있을까요?</p>
+    <p>가중치 <span id="w-hand-params"></span>개를 모두 손으로 맞추기는 어렵습니다. 그중 글자마다 하나씩 있는 <strong>기본 점수</strong>만 직접 움직여 보세요. 자주 나오는 글자의 점수를 올리면 손실이 줄어듭니다.</p>
+    <section class="box"><h3>평균 손실</h3>
+      <p><span id="w-hand-loss" class="num"></span> <span class="muted">처음 <span id="w-start-loss"></span></span></p>
+    </section>
+    <div id="w-tune">
+      <div id="w-sliders"></div>
+      <h4>무엇을 느꼈나요?</h4>
+      <p>몇 개만 움직여도 손실은 줄지만 금방 막힙니다. 기본 점수는 앞 글자가 무엇이든 똑같기 때문입니다. 앞 글자에 맞춰 답을 바꾸려면 나머지 가중치도 함께 맞춰야 합니다. 다음 화면에서 그 일을 자동 학습에 맡깁니다.</p>
+    </div>
+    <div id="w-tuned" hidden>
+      <p>이미 학습한 모델입니다. 손 튜닝은 학습 전에 합니다. 되돌리면 학습한 내용이 지워지고, 손으로 맞춘 기본 점수는 남습니다.</p>
+      <p><button id="w-untrain">학습 전으로 되돌리기</button></p>
+    </div>
+    <details class="real-llm"><summary>실제 LLM에서는</summary>
+      <p>가중치를 사람이 손으로 맞추는 일은 없습니다. 수십억 개를 하나하나 정할 수도 없고, 각 숫자가 무슨 뜻인지 사람이 알기도 어렵기 때문입니다.</p></details>
+    <p class="next"><button class="turn" data-page="4">다음: 5-5 자동 학습</button></p>
+  </section>
+
+  <section class="page" data-pages="4" hidden>
+    <p class="question">자동 학습은 내 손보다 얼마나 잘할까요?</p>
+    <p>오른쪽에서 [200회 학습]을 누르세요. 손으로 맞춘 점수에서 이어서, 가중치 전부를 조금씩 고칩니다. 점선은 학습을 시작할 때의 손실입니다.</p>
+    <p id="w-problem" class="warn" role="alert"></p>
+    <section class="box"><h3>평균 손실</h3>
+      <p><span id="w-loss" class="num"></span> <span class="muted"><span id="w-steps"></span>번 고침</span></p>
+      <div class="curve" id="w-curve"></div>
+      <p id="w-curve-tip" class="muted curve-tip"></p>
+    </section>
+    <h4>배우는 동안 AI가 쓴 글</h4>
+    <dl class="out">
+      <div><dt>처음</dt><dd id="w-first"></dd></div>
+      <div><dt>지금</dt><dd id="w-now"></dd></div>
+    </dl>
+    <h4>손실이 0까지 내려가지 않는 이유</h4>
+    <p>답이 하나로 정해지지 않는 자리가 있기 때문입니다. 문장의 첫 글자가 그렇습니다. 앞에 아무것도 없으니 어떤 문장이 시작될지 알 수 없습니다.</p>
+    <details class="real-llm"><summary>실제 LLM에서는</summary>
+      <p>데이터가 너무 많아 한 번 고칠 때 모든 글을 보지 않습니다. 조금씩 떼어낸 묶음(배치)을 보고 고치기를 되풀이합니다. 학습률도 처음부터 끝까지 똑같이 두지 않고 학습하면서 바꿉니다.</p></details>
+    <p class="next"><button class="turn" data-page="5">다음: 5-6 어텐션</button></p>
+  </section>
+
+  <section class="page" data-pages="5" hidden>
+    <p class="question">내가 어텐션이 되어 볼까요?</p>
+    <div id="w-no-quiz">
+      <p id="w-no-quiz-why"></p>
+      <p><button id="w-no-quiz-go"></button></p>
+    </div>
+    <div id="w-quiz">
+      <p>빈칸을 맞히려면 앞의 어느 글자를 봐야 할까요? 단서가 될 글자를 누르세요. 다시 누르면 꺼집니다. 여러 글자를 켜면 슬라이더로 얼마나 볼지 나눌 수 있습니다.</p>
+      <div class="keys" id="w-quizzes"></div>
+      <section class="box"><h3>어느 글자를 볼까요?</h3>
+        <div class="clues" id="w-clues">
+          <div id="w-arcs"></div>
+          <div id="w-letters"></div>
+          <div id="w-model-arcs"></div>
+        </div>
+        <div id="w-shares"></div>
+        <p id="w-share-note" class="muted small"></p>
+      </section>
+      <div class="half">
+        <section class="box"><h3>내가 고른 단서로 예측</h3>
+          <div id="w-mine"></div>
+          <p id="w-off-clue" class="warn small">모델은 이렇게 보고 답하는 법을 배우지 않았습니다. 그래서 예측이 빗나갔습니다. 다른 글자를 골라 보세요.</p>
+        </section>
+        <section class="box"><h3>모델이 찾은 단서로 예측</h3>
+          <div id="w-model"></div>
+          <p id="w-reveal-box"><button id="w-reveal">모델은 어디를 봤을까?</button></p>
+        </section>
+      </div>
+      <div id="w-look-done">
+        <h4>무엇을 했나요?</h4>
+        <p>방금 정한 "어디를 얼마나 볼지"가 바로 어텐션입니다. 위쪽 보라색 선은 내가 본 글자이고, 아래쪽 초록색 선은 모델이 학습으로 찾은 글자입니다. 모델은 이 일을 모든 글자에서 스스로 합니다.</p>
+        <p>모델의 선택이 내 생각과 달라도 틀린 것은 아닙니다. 데이터가 적으면 뜻과 상관없는 글자도 좋은 단서가 됩니다.</p>
+      </div>
+    </div>
+    <details class="real-llm"><summary>실제 LLM에서는</summary>
+      <p>이런 어텐션을 한 층에 여러 개 두고, 그 층을 수십 번 쌓습니다. 어떤 어텐션은 바로 앞을 보고 어떤 어텐션은 멀리 있는 낱말을 보는 식으로 역할이 나뉘기도 합니다.</p></details>
+    <p class="next"><button class="turn" data-page="6">다음: 5-7 완성</button></p>
+  </section>
+
+  <section class="page" data-pages="6" hidden>
+    <p class="question">내 모델이 완성됐습니다</p>
+    <p id="w-untrained" class="warn">아직 학습하지 않은 모델입니다. 5-5에서 먼저 학습시켜 주세요.</p>
+    <section class="model-card">
+      <p id="w-card-name" class="num"></p>
+      <dl id="w-card"></dl>
+    </section>
+    <div class="guard" data-guard="file" hidden></div>
+    <p id="w-file-error" class="warn" role="alert"></p>
+    <h4>글을 쓰게 해 보세요</h4>
+    <div class="out" id="w-out"></div>
+    <p>작은 모델은 데이터를 통째로 외우기 쉽습니다. "데이터에 있던 문장"만 나온다면 외운 것입니다. 데이터에 없던 문장이 나오면 배운 조각을 새로 이어 붙인 것입니다.</p>
+    <h4>모델 간직하기</h4>
+    <p>[모델 저장]을 누르면 데이터, 설계, 가중치가 파일 하나로 저장됩니다. 나중에 [모델 열기]로 불러와 이어서 가르칠 수 있습니다. 파일은 이 컴퓨터에만 저장되고 다른 곳으로 보내지 않습니다.</p>
+    <details class="real-llm"><summary>실제 LLM에서는</summary>
+      <p>학습을 마친 모델도 결국 가중치가 담긴 파일입니다. 누구나 내려받아 쓰도록 그 파일을 공개한 모델도 많습니다.</p></details>
+    <p class="next"><button class="turn" data-page="0">다른 데이터로 하나 더 만들기</button></p>
+  </section>
