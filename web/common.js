@@ -242,6 +242,30 @@ function printSample(app, lm, before, after) {
   app.print(stopReason(lm, after), 'muted');
 }
 
+// "AI가 쓴 글" 창. 최근에 쓴 글을 위에 두고, 멈춘 까닭은 방금 쓴 글에만 적는다.
+function createWritten(box) {
+  const MAX = 5;
+  let list = [];
+  const render = () => {
+    box.innerHTML = list.length === 0
+      ? '<p class="muted">아직 쓴 글이 없습니다. 오른쪽 [이어 쓰기]를 누르면 여기에 나옵니다. 학습하기 전과 후에 한 번씩 눌러 비교해 보세요.</p>'
+      : list.map(({ text, count, note }, i) =>
+        `<div class="line${i === 0 ? ' ok' : ''}"><span class="muted">수정 ${count}회</span><span>${escape(text)}</span></div>` +
+        (i === 0 ? `<p class="muted small">${escape(note)}</p>` : '')).join('');
+  };
+  return {
+    clear() {
+      list = [];
+      render();
+    },
+    add(text, count, note) {
+      list = [{ text, count, note }, ...list].slice(0, MAX);
+      render();
+      box.parentElement.scrollIntoView({ block: 'nearest' });
+    }
+  };
+}
+
 // 글쓰기가 왜 멈췄는지 알려준다.
 function stopReason(lm, text) {
   const last = [...text].at(-1);
