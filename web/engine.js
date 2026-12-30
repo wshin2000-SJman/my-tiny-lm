@@ -216,8 +216,8 @@
       return { ratios: seen, probs: flat.slice(-this.vocab.length) };
     }
 
-    // 문장 하나를 쓴다.
-    write(maxLen) { return [...this.lm.output(this.lm.wasm.work_generate(maxLen))].map(id => this.vocab[id]).join(''); }
+    // 문장 하나를 쓴다. start는 첫 글자의 번호이고, 0(줄바꿈)이면 첫 글자도 모델이 고른다.
+    write(maxLen, start = 0) { return [...this.lm.output(this.lm.wasm.work_generate(start, maxLen))].map(id => this.vocab[id]).join(''); }
   }
 
   Object.assign(globalThis, { TinyLM, normalizeText, normalizeLines, WORK_LIMITS });

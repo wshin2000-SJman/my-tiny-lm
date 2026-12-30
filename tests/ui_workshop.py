@@ -305,8 +305,19 @@ def check_finish(page):
     assert page.is_visible("#ch5") and "5-7" in current(page)
     page.fill("#w-name", "새: <b>1</b>")
     assert page.inner_text("#w-card-name") == "새: <b>1</b>"
+    assert page.is_disabled("#w-write") and page.locator("#w-starts button").count() == 17  # 줄바꿈과 띄어쓰기는 고를 수 없다
+    page.click('#w-starts button:text-is("고")')
     page.click("#w-write")
-    assert page.locator("#w-out > div").count() == 3
+    command(page, "write 새")
+    command(page, "write")
+    lines = page.locator("#w-out > div").all_inner_texts()
+    assert [line[0] for line in lines] == ["고", "고", "새", "새"]
+    assert page.locator('#w-starts [aria-pressed="true"]').inner_text() == "새"
+    command(page, "write 힣")
+    assert "없는 글자" in page.locator("#log > div").last.inner_text() and page.locator("#w-out > div").count() == 4
+    for _ in range(4):
+        page.click("#w-write")
+    assert page.locator("#w-out > div").count() == 6  # 오래된 문장부터 치운다
     assert all(any(word in line for word in ("데이터에 있던", "새로 지은", "멈췄", "끝냈")) for line in page.locator("#w-out > div").all_inner_texts())
     card = page.inner_text("#w-card")
     path = save(page)
@@ -390,8 +401,8 @@ def check_details(page):
     go(page, 7)
     page.keyboard.press("r")  # 학습 화면 밖에서는 R로 지워지지 않는다
     assert steps(page) == 205
-    page.click("#w-write")
-    assert page.locator("#w-out > div").count() == 3
+    page.click("#w-starts button >> nth=0")
+    assert page.locator("#w-out > div").count() == 1
     train(page, 10)  # 더 학습하면 예전 모델이 쓴 글은 치운다
     go(page, 7)
     assert page.locator("#w-out > div").count() == 0
@@ -404,7 +415,9 @@ def check_details(page):
     fresh(page, line)
     train(page, 300)
     go(page, 7)
-    page.click("#w-write")
+    command(page, "write")
+    assert "먼저" in page.locator("#log > div").last.inner_text()
+    page.click('#w-starts button:text-is("가")')
     assert f"{line} 데이터에 있던 문장" in page.inner_text("#w-out")
 
 
@@ -463,7 +476,7 @@ def check_layout(page):
         page.click('#w-context [data-value="16"]')
         train(page, 200)
         go(page, 7)
-        page.click("#w-write")
+        page.click("#w-starts button >> nth=0")
         for n in range(1, 8):
             go(page, n)
             if n == 6 and page.is_visible("#w-quiz"):
@@ -524,7 +537,8 @@ def take_shots(page, folder):
     page.click("#w-reveal")
     page.screenshot(path=folder / "w6b.png")
     go(page, 7)
-    page.click("#w-write")
+    for letter in "나새고꽃":
+        page.click(f'#w-starts button:text-is("{letter}")')
     page.screenshot(path=folder / "w7.png")
     go(page, 1)
     page.click('#w-samples [data-sample="날씨"]')

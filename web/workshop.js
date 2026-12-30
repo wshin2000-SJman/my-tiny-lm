@@ -8,6 +8,7 @@ function createWorkshop(lm, app) {
   const PLAY_SPEED = 60; // 초당 고치는 횟수
   const WRITE_LEN = 30;
   const HAND_LETTERS = 6;
+  const MAX_OUT = 6; // 완성 화면에 남겨 둘 문장 수
   const MAX_SHOWN = 60; // 토큰 확인 화면에 늘어놓을 글자 수
   const MAX_FILE = 2e6;
   const NO_NAME = '이름 없는 모델';
@@ -18,7 +19,7 @@ function createWorkshop(lm, app) {
   // draftText, draftDesign: 화면에서 고르는 중인 값. 학습한 모델이 있으면 [새로 만들기]를 눌러야 모델에 적용된다.
   const state = {
     page: DATA, name: '나비 1호', draftText: SAMPLES.동물, draftDesign: { context: 8, size: 16, attention: true },
-    hand: [], startLoss: 0, first: '', count: 0, saved: true, problem: '', now: '', out: [],
+    hand: [], startLoss: 0, first: '', count: 0, saved: true, problem: '', now: '', start: null, out: [],
     quizzes: null, quiz: 0, shares: [], revealed: false, incoming: null, fileError: ''
   };
   const seen = new Set([DATA]);
@@ -45,7 +46,7 @@ function createWorkshop(lm, app) {
     state.startLoss = w.loss();
     state.first = firstLine();
     state.hand.forEach((value, i) => w.setBias(i, value));
-    Object.assign(state, { count: 0, saved: true, problem: '', now: '', out: [], quizzes: null });
+    Object.assign(state, { count: 0, saved: true, problem: '', now: '', start: null, out: [], quizzes: null });
     history.reset({ count: 0, loss: w.loss() });
     return true;
   }
@@ -187,19 +188,30 @@ function createWorkshop(lm, app) {
 
   // ---------- 글쓰기 ----------
   function judge(line) {
-    if (line === '') return NO_LETTERS;
     if (w.text.split('\n').includes(line)) return '데이터에 있던 문장';
+    if ([...line].length === 1) return '모델이 다음 글자를 쓰지 않고 끝냈습니다';
     return [...line].length === WRITE_LEN ? `${WRITE_LEN}글자에서 멈췄습니다` : '새로 지은 문장';
   }
 
+  // 첫 글자로 고를 수 있는 글자
+  const starts = () => w.vocab.filter(ch => ch !== '\n' && ch !== ' ');
+
   function write(letter) {
-    if (letter !== null) {
-      app.print('5단계 모델은 첫 글자부터 스스로 써요. write만 쳐 주세요.', 'warn');
+    const start = letter ?? state.start;
+    if (start === null) {
+      app.print('먼저 첫 글자를 골라 주세요. 예: write 나', 'warn');
       return;
     }
+    if (!starts().includes(start)) {
+      app.print(`${start === ' ' ? '띄어쓰기로는 문장을 시작하지 않아요' : `내 데이터에 없는 글자예요: ${start}`}. 쓸 수 있는 글자: ${starts().join(' ')}`, 'warn');
+      return;
+    }
+    state.start = start;
     if (state.count === 0) app.print('아직 학습 전이라 아무 글자나 이어 써요.', 'muted');
-    state.out = [1, 2, 3].map(() => w.write(WRITE_LEN)).map(line => ({ line, note: judge(line) }));
-    state.out.forEach(({ line, note }) => app.print(`${line}  (${note})`, 'ok'));
+    const line = w.write(WRITE_LEN, w.vocab.indexOf(start));
+    const note = judge(line);
+    state.out = [...state.out, { line, note }].slice(-MAX_OUT);
+    app.print(`${line}  (${note})`, 'ok');
     render();
   }
 
@@ -445,8 +457,16 @@ function createWorkshop(lm, app) {
       ['손으로 맞춘 손실', tuned() ? `${state.startLoss.toFixed(3)} → ${handLoss().toFixed(3)}` : '손대지 않음'],
       ['학습한 손실', state.count > 0 ? `${w.loss().toFixed(3)} (${total(state.count)}번 고침)` : '아직 없음']
     ].map(([key, value]) => `<dt>${key}</dt><dd>${value}</dd>`).join('');
-    $('w-out').innerHTML = state.out.length === 0 ? '<span class="muted">오른쪽 [글쓰기]를 눌러 주세요.</span>'
-      : state.out.map(({ line, note }) => `<div>${escape(line)} <span class="muted small">${note}</span></div>`).join('');
+    const heads = new Set(w.text.split('\n').map(line => [...line][0]));
+    const letters = starts();
+    if ($('w-starts').dataset.of !== w.text) { // 누른 단추가 초점을 잃지 않게, 글이 바뀔 때만 새로 그린다
+      $('w-starts').dataset.of = w.text;
+      $('w-starts').innerHTML = letters.map(ch => `<button class="token${heads.has(ch) ? ' from' : ''}">${escape(ch)}</button>`).join('');
+    }
+    [...$('w-starts').children].forEach((el, i) => el.setAttribute('aria-pressed', letters[i] === state.start));
+    $('w-write').disabled = state.start === null;
+    $('w-out').innerHTML = state.out.length === 0 ? '<span class="muted">위에서 첫 글자를 골라 주세요.</span>'
+      : state.out.map(({ line, note }) => `<div><span class="head">${escape([...line][0])}</span>${escape([...line].slice(1).join(''))} <span class="muted small">${note}</span></div>`).join('');
     $('w-file-error').textContent = state.fileError;
   }
 
@@ -515,7 +535,8 @@ function createWorkshop(lm, app) {
     state.name = event.target.value;
     renderDone();
   });
-  on('w-write', 'click', () => app.act('write'));
+  onButton('w-starts', button => app.act('write', button.textContent));
+  on('w-write', 'click', () => app.act('write', state.start));
   on('w-save', 'click', () => app.act('save'));
   on('w-open', 'click', () => app.act('open'));
   on('w-file', 'change', event => {

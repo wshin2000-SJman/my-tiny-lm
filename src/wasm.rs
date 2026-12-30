@@ -386,6 +386,6 @@ pub extern "C" fn work_look(problem: usize, given: bool) -> usize {
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn work_generate(max_len: usize) -> usize {
-    write_len(with_workshop(|w| w.generate(max_len)).into_iter().map(|id| id as f64).collect())
+pub extern "C" fn work_generate(start: usize, max_len: usize) -> usize {
+    write_len(with_workshop(|w| w.generate(start, max_len)).into_iter().map(|id| id as f64).collect())
 }

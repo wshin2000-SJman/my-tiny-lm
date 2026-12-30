@@ -279,8 +279,11 @@ impl Workshop {
     }
 
     /// 문장 하나를 처음부터 쓴다. 줄바꿈이 나오거나 `max_len`글자가 되면 멈춘다.
-    pub fn generate(&mut self, max_len: usize) -> Vec<usize> {
+    pub fn generate(&mut self, start: usize, max_len: usize) -> Vec<usize> {
         let mut ids = vec![LINE];
+        if start != LINE {
+            ids.push(start);
+        }
         while ids.len() <= max_len {
             let context: Vec<usize> = ids.iter().rev().take(self.design.context).copied().collect();
             let next = {
@@ -416,12 +419,22 @@ mod tests {
     #[test]
     fn writes_until_line_end() {
         let mut w = trained(WITH, 300);
-        let lines: Vec<Vec<usize>> = (0..20).map(|_| w.generate(30)).collect();
+        let lines: Vec<Vec<usize>> = (0..20).map(|_| w.generate(LINE, 30)).collect();
         assert!(lines.iter().all(|l| l.len() <= 30 && !l.contains(&LINE)));
         let known = lines.iter().filter(|l| {
             let line: String = l.iter().map(|&i| w.vocab[i]).collect();
             ANIMALS.contains(&format!("\n{line}\n"))
         });
         assert!(known.count() >= 10);
+    }
+
+    #[test]
+    fn writes_from_chosen_letter() {
+        let mut w = trained(WITH, 300);
+        for start in 1..w.vocab.len() {
+            let line = w.generate(start, 30);
+            assert!(line[0] == start && line.len() <= 30 && !line.contains(&LINE));
+        }
+        assert_eq!(w.generate(1, 1), [1]);
     }
 }
