@@ -147,6 +147,38 @@ def check_hand(page):
     assert max(map(abs, weights(page))) <= 0.01
 
 
+def check_loss_beside_table(page):
+    """가중치 표 옆의 평균 손실은 손으로 고치거나 재생하는 동안 함께 바뀐다."""
+    open_page(page, 6)
+    page.click("#reset")
+    shown = lambda: float(page.inner_text("#weight-loss"))
+    start = shown()
+    assert f"학습 전 {start:.3f}" in page.inner_text("#weight-loss-first") and "−" not in page.inner_text("#weight-loss-first")
+    table, loss = page.locator("#weights").bounding_box(), page.locator("#weight-loss").bounding_box()
+    assert loss["x"] >= table["x"] + table["width"]  # 표의 오른쪽에 있다
+    assert table["y"] <= loss["y"] <= table["y"] + table["height"]
+    page.click('#weights td[data-r="0"][data-c="1"]')  # "나→는": 글에 실제로 있는 쌍
+    set_range(page, "#weight-slider", 1)
+    by_hand = shown()
+    assert by_hand < start and page.inner_text("#hand-loss").split(" → ")[1].startswith(f"{by_hand:.3f}")
+    assert f"(−{start - by_hand:.3f})" in page.inner_text("#weight-loss-first")
+    page.click("#play")
+    page.wait_for_function(f"Number(document.getElementById('weight-loss').textContent) < {by_hand - 0.1}")
+    page.click("#play")
+    assert page.is_visible("#weight-loss") and shown() == mean_loss_text(page)
+    page.click("#reset")
+    load(page, "가나다라마바사아자차카타")  # 가장 큰 표에서도 상자를 넘지 않는다
+    open_page(page, 6)
+    assert page.is_visible("#weight-loss")
+    assert page.evaluate("[...document.querySelectorAll('.box')].every(e => e.scrollWidth <= e.clientWidth + 1)")
+    load(page, "나는 나비 나무")
+
+
+def mean_loss_text(page):
+    """아래 상태 줄에 적힌 평균 손실"""
+    return float(page.inner_text("#status").split("평균 손실 ")[1])
+
+
 def check_steps(page):
     before = weights(page)
     for _ in range(3):
@@ -742,7 +774,7 @@ def check_side_panel(page):
     page.click("#reset")
 
 
-CHECKS = (check_side_panel, check_pages, check_about, check_train, check_commands, check_log, check_course_menu, check_glossary, check_live_text, check_one_view, check_story, check_page, check_text, check_hand, check_steps, check_play, check_bad_text_while_playing,
+CHECKS = (check_side_panel, check_pages, check_about, check_train, check_commands, check_log, check_course_menu, check_glossary, check_live_text, check_one_view, check_story, check_page, check_text, check_hand, check_loss_beside_table, check_steps, check_play, check_bad_text_while_playing,
           check_hand_drag, check_large_weight_arrow, check_lr_warning, check_focus,
           check_single_loop, check_write, check_explanations)
 

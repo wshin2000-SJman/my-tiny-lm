@@ -379,9 +379,14 @@ function createBigram(lm, app) {
 
   function renderLoss() {
     const floor = lm.lossFloor();
-    $('mean-loss').textContent = lm.meanLoss().toFixed(3);
+    const loss = lm.meanLoss();
+    $('mean-loss').textContent = $('weight-loss').textContent = loss.toFixed(3);
     $('count').textContent = state.count;
-    $('floor').textContent = floor.toFixed(3);
+    $('floor').textContent = $('weight-floor').textContent = floor.toFixed(3);
+    // 가중치 표 옆에는 처음과 얼마나 달라졌는지도 적는다. 줄면 초록, 늘면 경고 색이다.
+    const change = Number(loss.toFixed(3)) - Number(state.firstLoss.toFixed(3));
+    $('weight-loss-first').innerHTML = `학습 전 ${state.firstLoss.toFixed(3)}` +
+      (Math.abs(change) < 0.0005 ? '' : ` <span class="${change < 0 ? 'ok' : 'warn'}">(${signed(change, 3)})</span>`);
     $('pair-count').textContent = lm.pairs.length;
     drawCurve(history.list, state.count, [{ value: floor, label: '최저' }]);
 
