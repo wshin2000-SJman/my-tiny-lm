@@ -36,7 +36,7 @@ button, input, select, output, pre, h1, h2, h3 { font: inherit; }
 #about-open:hover { background: var(--mid); }
 #about-open img { width: 48px; height: 48px; border-radius: 8px; }
 #about-open > span { font-size: 16px; }
-#about-open .muted { display: block; font-size: 14px; }
+#about-open .muted { display: block; font-size: 13px; white-space: nowrap; } /* 스크롤바가 생겨 칸이 좁아져도 한 줄에 들어온다 */
 
 #about { margin: auto; padding: 0; width: min(384px, 92vw); border: 1px solid var(--line); border-radius: 16px; background: #0f172a; color: var(--text); font-size: 13px; }
 #about::backdrop { background: rgb(0 0 0 / .7); backdrop-filter: blur(4px); }
