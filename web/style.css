@@ -238,6 +238,7 @@ dl.out > div { display: grid; grid-template-columns: 4em minmax(0, 1fr); }
 .clues svg { display: block; width: 100%; height: auto; }
 #w-starts .token { padding: 3px 9px; font-size: 17px; }
 #w-starts [aria-pressed="true"] { background: var(--mid); }
+#w-out { min-height: 3.2em; overflow-wrap: anywhere; }
 #w-out .head { color: var(--accent); }
 #w-letters { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
 #w-letters .token { margin: 0 12%; padding: 5px 0; text-align: center; font-size: 17px; }
