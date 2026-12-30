@@ -138,12 +138,6 @@
   }
 
   // ---------- 단추 ----------
-  for (const [id, easy] of [['mode-easy', true], ['mode-full', false]]) {
-    $(id).addEventListener('click', () => {
-      setEasy(easy);
-      chapters[current].render();
-    });
-  }
   $('tabs').addEventListener('click', event => {
     const button = event.target.closest('[data-chapter]');
     if (button) act('go', Number(button.dataset.chapter) + 1);

@@ -80,11 +80,6 @@ button, input, select, output, pre, h1, h2, h3 { font: inherit; }
 #cmd::placeholder { color: var(--muted); }
 .scroll-x { overflow-x: auto; }
 
-/* 쉬운 보기: 수식과 기호 설명을 숨긴다. 카드의 한 줄 정의는 그대로 둔다. */
-.easy-mode .formula, .easy-mode .numbers, .easy-mode .math-note { display: none; }
-.view-mode { display: flex; justify-content: flex-end; margin-bottom: -30px; }
-.view-mode button + button { margin-left: -1px; }
-.view-mode button[aria-pressed='true'] { position: relative; }
 .intro { margin: 14px 0; padding: 6px 16px; border-left: 3px solid var(--accent); }
 .intro strong { color: var(--accent); font-weight: inherit; }
 

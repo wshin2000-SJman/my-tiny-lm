@@ -7,7 +7,7 @@
 <link rel="icon" href="{{LOGO_32}}">
 <style>{{STYLE}}</style>
 </head>
-<body class="easy-mode">
+<body>
 <div class="app">
   <!-- 좌측: 학습 순서. 다른 모델을 더할 때는 details.course를 하나 더 넣는다. -->
   <aside class="side" aria-label="학습 순서">
@@ -52,11 +52,6 @@
 
   <!-- 중앙: 메인 뷰어 -->
   <div class="viewer" id="viewer" tabindex="-1">
-  <div class="view-mode" role="group" aria-label="보기 모드">
-    <button id="mode-easy" aria-pressed="true">쉬운 보기</button>
-    <button id="mode-full" aria-pressed="false">수식까지 보기</button>
-  </div>
-
   <main class="chapter" id="ch1" data-for="0">
   <h2 class="prompt">글자 하나</h2>
   <section class="intro" aria-label="큰 그림" data-pages="0">
@@ -179,7 +174,7 @@
       <div id="card-grad" class="rows"></div>
       <math class="formula" display="block"><mfrac><mrow><mi>∂</mi><mi>L</mi></mrow><mrow><mi>∂</mi><msub><mi>w</mi><mrow><mi>a</mi><mo>,</mo><mi>c</mi></mrow></msub></mrow></mfrac><mo>=</mo><msub><mi>p</mi><mi>c</mi></msub><mo>−</mo><msub><mi>y</mi><mi>c</mi></msub></math>
       <div id="grad-numbers" class="numbers"></div>
-      <p class="muted math-note">y는 정답이면 1, 아니면 0입니다.</p>
+      <p class="muted">y는 정답이면 1, 아니면 0입니다.</p>
     </section>
     <h4>숫자를 어떻게 읽나요?</h4>
     <ul>
@@ -204,7 +199,7 @@
       <div id="card-fix"></div>
       <math class="formula" display="block"><msub><mi>w</mi><mrow><mi>a</mi><mo>,</mo><mi>c</mi></mrow></msub><mo>←</mo><msub><mi>w</mi><mrow><mi>a</mi><mo>,</mo><mi>c</mi></mrow></msub><mo>−</mo><mi>η</mi><mfrac><mrow><mi>∂</mi><mi>L</mi></mrow><mrow><mi>∂</mi><msub><mi>w</mi><mrow><mi>a</mi><mo>,</mo><mi>c</mi></mrow></msub></mrow></mfrac></math>
       <div id="fix-numbers" class="numbers"></div>
-      <p class="muted math-note">η는 학습률입니다.</p>
+      <p class="muted">η는 학습률입니다.</p>
       <p id="mean-rose" class="warn" hidden>평균 손실이 올랐습니다. 고장이 아닙니다. 글자 쌍 하나만 보고 고치면 다른 글자 쌍에는 손해일 수 있습니다. 그래서 [P] 재생과 [50회 학습]은 모든 글자 쌍의 평균으로 고칩니다.</p>
     </section>
     <h4>얼마나 옮기나요?</h4>
@@ -215,7 +210,7 @@
       <p>수정: 문제 하나마다 고치지 않고 여러 개를 묶음(batch)으로 모아 한 번에 고칩니다. 보통 Adam 계열처럼 지난 기울기도 함께 쓰는 방법으로 고치고, 학습률도 도중에 바꿉니다.</p></details>
     <p class="next"><button id="fix-now">[Space] 점수 고치기</button> <button class="turn" data-page="5">다음: 1-6 가중치</button></p>
   </section>
-  <p class="muted math-note" data-pages="1 2 3 4">기호: a는 지금 글자, b는 정답 글자, c는 다음 글자 후보, k는 모든 글자를 차례로 가리킵니다. w는 가중치입니다.</p>
+  <p class="muted" data-pages="1 2 3 4">기호: a는 지금 글자, b는 정답 글자, c는 다음 글자 후보, k는 모든 글자를 차례로 가리킵니다. w는 가중치입니다.</p>
 
   <section class="page" data-pages="5">
     <p class="question">가중치: AI가 배운 것은 어디에 저장될까요?</p>
@@ -252,7 +247,7 @@
         <p>수정 <span id="count"></span>회</p>
         <p class="muted">가능한 최저값 <span id="floor"></span></p>
         <math class="formula" display="block"><mover><mi>L</mi><mo>¯</mo></mover><mo>=</mo><mfrac><mn>1</mn><mi>N</mi></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><msub><mi>L</mi><mi>i</mi></msub></math>
-        <p class="muted math-note">N은 글자 쌍의 수(<span id="pair-count"></span>)입니다.</p>
+        <p class="muted">N은 글자 쌍의 수(<span id="pair-count"></span>)입니다.</p>
       </div>
       <div>
         <div id="curve" class="curve"></div>

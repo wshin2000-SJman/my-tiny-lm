@@ -5,16 +5,6 @@ const MAX_POINTS = 2000;
 const $ = id => document.getElementById(id);
 const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 
-// ---------- 보기 모드 ----------
-// 쉬운 보기는 수식을 숨기고 "실제 LLM에서는"을 접는다. 저장하지 않으므로 새로고침하면 쉬운 보기로 돌아간다.
-const isEasy = () => document.body.classList.contains('easy-mode');
-function setEasy(easy) {
-  document.body.classList.toggle('easy-mode', easy);
-  $('mode-easy').setAttribute('aria-pressed', easy);
-  $('mode-full').setAttribute('aria-pressed', !easy);
-  document.querySelectorAll('details.real-llm').forEach(el => { el.open = !easy; });
-}
-
 // ---------- 표시 형식 ----------
 const show = ch => (ch === ' ' ? '␣' : ch);
 const mark = ch => (ch === '\n' ? '↵' : show(ch)); // 줄바꿈은 5단계에만 나온다

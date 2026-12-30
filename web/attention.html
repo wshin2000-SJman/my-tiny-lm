@@ -11,20 +11,20 @@
       <p class="muted">글자와 위치를 숫자 8개씩으로 바꿉니다</p>
       <div id="a-embed"></div>
       <math class="formula" display="block"><mi>z</mi><mo>=</mo><mi>e</mi><mo>+</mo><mi>r</mi></math>
-      <p class="muted"><span class="math-note">e는 글자 임베딩, r은 위치 임베딩입니다.</span> 어텐션은 순서를 모르기 때문에 몇 번째 글자인지 따로 알려줍니다.</p>
+      <p class="muted">e는 글자 임베딩, r은 위치 임베딩입니다. 어텐션은 순서를 모르기 때문에 몇 번째 글자인지 따로 알려줍니다.</p>
     </section>
     <section class="box stage"><h3>2 점수</h3>
       <p class="muted">지금 글자의 질문과 앞 글자의 이름표를 견줍니다</p>
       <div id="a-scores" class="rows"></div>
       <math class="formula" display="block"><mi>q</mi><mo>=</mo><mi>Q</mi><mi>z</mi><mo>,</mo><mspace width="0.6em"/><msub><mi>k</mi><mi>j</mi></msub><mo>=</mo><mi>K</mi><msub><mi>z</mi><mi>j</mi></msub></math>
       <math class="formula" display="block"><msub><mi>s</mi><mi>j</mi></msub><mo>=</mo><mfrac><mrow><mi>q</mi><mo>·</mo><msub><mi>k</mi><mi>j</mi></msub></mrow><msqrt><mn>8</mn></msqrt></mfrac></math>
-      <p class="muted"><span class="math-note">q는 질문(query), k는 이름표(key)입니다.</span> 둘이 잘 맞을수록 점수가 높습니다. 뒤에 올 글자는 정답이라 보지 못하게 막습니다.</p>
+      <p class="muted">q는 질문(query), k는 이름표(key)입니다. 둘이 잘 맞을수록 점수가 높습니다. 뒤에 올 글자는 정답이라 보지 못하게 막습니다.</p>
     </section>
     <section class="box stage"><h3>3 어텐션 비율</h3>
       <p class="muted">점수를 합이 100%인 비율로 바꿉니다</p>
       <div id="a-ratios" class="rows"></div>
       <math class="formula" display="block"><msub><mi>α</mi><mi>j</mi></msub><mo>=</mo><mfrac><msup><mi>e</mi><msub><mi>s</mi><mi>j</mi></msub></msup><mrow><munder><mo>∑</mo><mi>m</mi></munder><msup><mi>e</mi><msub><mi>s</mi><mi>m</mi></msub></msup></mrow></mfrac></math>
-      <p class="muted">1단계에서 가중치를 확률로 바꾼 소프트맥스와 같은 식입니다. <span class="math-note">여기서 분수의 e는 임베딩이 아니라 자연상수입니다.</span></p>
+      <p class="muted">1단계에서 가중치를 확률로 바꾼 소프트맥스와 같은 식입니다. 여기서 분수의 e는 임베딩이 아니라 자연상수입니다.</p>
     </section>
     <section class="box stage"><h3>4 섞어서 예측</h3>
       <div id="a-mixed"></div>
@@ -32,7 +32,7 @@
       <math class="formula" display="block"><msub><mi>v</mi><mi>j</mi></msub><mo>=</mo><mi>V</mi><msub><mi>e</mi><mi>j</mi></msub></math>
       <math class="formula" display="block"><mi>h</mi><mo>=</mo><mi>e</mi><mo>+</mo><munder><mo>∑</mo><mi>j</mi></munder><msub><mi>α</mi><mi>j</mi></msub><msub><mi>v</mi><mi>j</mi></msub></math>
       <math class="formula" display="block"><mi>p</mi><mo>=</mo><mi>softmax</mi><mo>(</mo><mi>U</mi><mi>h</mi><mo>+</mo><mi>c</mi><mo>)</mo></math>
-      <p class="muted">앞 글자가 건네는 내용을 비율대로 섞어 지금 글자에 더합니다. <span class="math-note">v가 그 내용(value)입니다. 이 모델에서 위치는 어디를 볼지 정할 때만 쓰고 v에는 넣지 않습니다.</span></p>
+      <p class="muted">앞 글자가 건네는 내용을 비율대로 섞어 지금 글자에 더합니다. v가 그 내용(value)입니다. 이 모델에서 위치는 어디를 볼지 정할 때만 쓰고 v에는 넣지 않습니다.</p>
     </section>
     <section class="box stage"><h3>5 손실</h3>
       <p class="muted" id="a-loss-label"></p>

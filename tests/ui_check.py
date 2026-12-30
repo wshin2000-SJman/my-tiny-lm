@@ -345,23 +345,25 @@ def check_explanations(page):
 
 
 def open_full(page):
-    """새로 열고 수식까지 보기로 바꾼다. 기존 시험은 모두 이 상태에서 돈다."""
+    """새로 열고 "실제 LLM에서는"을 모두 펼친다. 글과 폭을 보는 시험이 접힌 글까지 살피게 한다."""
     page.goto(PAGE.as_uri())
     page.wait_for_selector("#weights td", state="attached")
-    page.click("#mode-full")
+    page.evaluate("document.querySelectorAll('details.real-llm').forEach(el => { el.open = true; })")
 
 
-def check_easy_mode(page):
-    """처음 열면 쉬운 보기다. 수식은 숨고 핵심 용어와 한 줄 정의는 남는다."""
+def check_one_view(page):
+    """보기 모드는 하나다. 처음부터 수식이 보이고, "실제 LLM에서는"은 접혀 있어 누르면 펼쳐진다."""
     page.reload()
     page.wait_for_selector("#weights td", state="attached")
-    assert page.get_attribute("#mode-easy", "aria-pressed") == "true"
+    assert page.locator(".view-mode, #mode-easy, #mode-full").count() == 0
     assert "다음 글자 맞히기" in page.inner_text(".intro")
     text = pages_text(page, lambda page: page.inner_text("body"))
     assert all(term in text for term in TERMS)
+    assert "쉬운 보기" not in text and "수식까지 보기" not in text
     for key in "1234":
         page.keyboard.press(key)
-        assert page.locator("math.formula:visible, .numbers:visible, .math-note:visible").count() == 0, key
+        if key != "1":
+            assert page.locator("math.formula:visible").count() > 0, key
         for width in (1280, 900):
             page.set_viewport_size({"width": width, "height": 900})
             assert page.evaluate(
@@ -369,16 +371,16 @@ def check_easy_mode(page):
                 "[...document.querySelectorAll('.box, .strip span')].every(e => e.scrollWidth <= e.clientWidth + 1)"
             ), (key, width)
     page.set_viewport_size({"width": 1280, "height": 900})
-    assert page.locator("details.real-llm[open]").count() == 0
-    page.click("#mode-full")
-    assert page.locator("#ch4 math.formula:visible").count() > 0  # 보기 모드는 탭을 옮겨도 이어진다
     page.keyboard.press("1")
     shown = 0
     for number in range(1, 8):
         open_page(page, number)
         shown += page.locator("#ch1 math.formula:visible").count()
     assert shown == 5
-    assert page.locator("details.real-llm:not([open])").count() == 0
+    assert page.locator("details.real-llm[open]").count() == 0
+    page.click("#ch1 .real-llm:visible summary")
+    assert page.locator("details.real-llm[open] p:visible").count() == 1
+    open_full(page)  # 다음 시험은 다시 모두 펼친 상태에서 돈다
 
 
 def check_story(page):
@@ -397,12 +399,6 @@ def check_story(page):
     assert "올리고" in story[2] and "기울기" in story[2]
     before, after = re.search(r"([\d.]+)% → ([\d.]+)%", story[3]).groups()
     assert before + "%" == answer and float(after) > float(before)
-    page.click("#mode-easy")
-    page.click("#reset")
-    for _ in range(3):
-        page.keyboard.press("Space")
-    assert "올리고" in told(page) and "기울기" not in told(page)
-    page.click("#mode-full")
     show_tool(page, "#speed")
     page.select_option("#speed", "60")
     page.keyboard.press("p")
@@ -698,7 +694,7 @@ def check_side_panel(page):
     page.click("#reset")
 
 
-CHECKS = (check_side_panel, check_pages, check_about, check_train, check_commands, check_log, check_course_menu, check_glossary, check_easy_mode, check_story, check_page, check_text, check_hand, check_steps, check_play, check_bad_text_while_playing,
+CHECKS = (check_side_panel, check_pages, check_about, check_train, check_commands, check_log, check_course_menu, check_glossary, check_one_view, check_story, check_page, check_text, check_hand, check_steps, check_play, check_bad_text_while_playing,
           check_hand_drag, check_large_weight_arrow, check_lr_warning, check_focus,
           check_single_loop, check_write, check_explanations)
 

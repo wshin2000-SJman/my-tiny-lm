@@ -296,8 +296,7 @@ function createBigram(lm, app) {
     switch (stage) {
       case 0: return `AI가 "${a}" 다음 글자를 찍어 봤어요. 정답 "${b}"에 준 확률은 ${percent(p)}예요.`;
       case 1: return story.loss(p, d.loss);
-      case 2: return `벌점을 줄이려면 "${a}→${b}" 점수는 올리고, 다른 글자 점수는 조금씩 깎아야 해요.` +
-        (isEasy() ? '' : ` (정답의 기울기 ${signed(d.grad[d.target], 3)})`);
+      case 2: return `벌점을 줄이려면 "${a}→${b}" 점수는 올리고, 다른 글자 점수는 조금씩 깎아야 해요. (정답의 기울기 ${signed(d.grad[d.target], 3)})`;
       case 3: return `"${a}→${b}" 점수를 실제로 고쳤어요! ${story.fixed(p, state.after.probs[d.target])}`;
     }
   }
