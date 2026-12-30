@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>시안 · [5] 직접 만들어보기</title>
+<link rel="stylesheet" href="../../web/style.css">
+<style>
+@font-face { font-family: 'D2Coding'; src: url('../../assets/D2Coding.woff2') format('woff2'); }
+.draft { background: var(--warn); color: #221505; padding: 4px 14px; font-size: 13px; }
+body { grid-template-rows: auto minmax(0, 1fr); }
+.brand { display: flex; gap: 12px; align-items: center; margin-bottom: 14px; }
+.brand img { width: 48px; border-radius: 8px; }
+.brand small { display: block; color: var(--muted); font-size: 14px; }
+.nav button { display: block; width: 100%; text-align: left; border: 0; border-left: 3px solid transparent; padding: 5px 10px; background: none; }
+.nav button.on { border-left-color: var(--accent); background: var(--mid); color: var(--accent); }
+.nav .sub { margin-left: 16px; }
+.nav .sub button { padding: 3px 10px; color: var(--muted); }
+.nav .sub button.on, .nav .sub button.done { color: var(--accent); }
+.nav .sub button.done::after { content: ' ✓'; color: var(--ok); }
+textarea { width: 100%; min-height: 132px; background: var(--deep); color: var(--text); border: 1px solid var(--line); padding: 10px 12px; font: inherit; }
+textarea:focus { outline: 1px solid var(--accent); }
+.choices { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 4px; }
+.choices button.on { border-color: var(--accent); color: var(--accent); background: var(--mid); }
+.tag { font-size: 12px; padding: 0 6px; border: 1px solid; margin-left: 8px; }
+.tag.real { color: var(--ok); }
+.tag.fake { color: var(--warn); }
+.tune { display: grid; grid-template-columns: 3em minmax(0, 1fr) 4em 4.5em; gap: 10px; align-items: center; margin: 6px 0; }
+.big { font-size: 26px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.flow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.flow span { border: 1px solid var(--line); padding: 3px 10px; }
+.flow span.off { opacity: .35; text-decoration: line-through; }
+.heat { border-collapse: collapse; margin: 8px 0; }
+.heat td, .heat th { width: 40px; height: 32px; text-align: center; font-weight: 400; border: 1px solid var(--bg); font-size: 13px; }
+.heat td { cursor: pointer; }
+.card { border: 1px solid var(--accent); padding: 16px 20px; max-width: 520px; }
+.card dl { display: grid; grid-template-columns: 9em 1fr; margin: 8px 0; }
+.card dt { color: var(--muted); } .card dd { margin: 0; }
+.out { background: var(--deep); padding: 10px 14px; margin: 8px 0; min-height: 3.2em; }
+.page h4 { margin-top: 16px; }
+</style>
+</head>
+<body>
+<div class="draft">시안입니다. 모양과 흐름을 보는 용도이며, <b>계산</b> 표시는 진짜로 계산한 값이고 <b>예시</b> 표시는 지어낸 값입니다.</div>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><img src="../../assets/logo-192.png" alt=""><span>My Tiny LM<small>아주 작은 언어 모델</small></span></div>
+    <p>▾ 01_언어모델</p>
+    <div class="nav">
+      <button>[1] 글자 하나</button><button>[2] 신경망</button><button>[3] 어텐션</button><button>[4] 자동 미분기</button>
+      <button class="on">[5] 직접 만들어보기</button>
+      <div class="sub" id="menu"></div>
+    </div>
+  </aside>
+
+  <main class="viewer" id="viewer"></main>
+
+  <aside class="panel">
+    <div class="controls" id="controls"></div>
+    <div class="log" id="log"></div>
+    <div class="command">$ <span class="muted">명령 입력 (help: 목록)</span></div>
+  </aside>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const NAMES = ['데이터 넣기', '토큰 확인', '모델 설계', '손으로 튜닝', '자동 학습', '어텐션', '완성'];
+const SAMPLES = {
+  동물: '나비가 꽃에 앉는다\n새가 나무에 앉는다\n고양이가 집에 앉는다\n나비가 꽃을 본다\n새가 나무를 본다\n고양이가 집을 본다',
+  날씨: '비가 온다\n눈이 온다\n비가 그친다\n해가 뜬다\n바람이 분다',
+  인사: '안녕 나는 나비야\n안녕 나는 새야\n만나서 반가워\n또 만나자'
+};
+const s = { page: 0, seen: new Set(), text: SAMPLES.동물, context: 8, attention: true, size: 16, bias: {}, trained: 0, name: '나비 1호', quiz: 0, share: {}, reveal: false, out: '' };
+const show = ch => ch === ' ' ? '␣' : ch === '\n' ? '↵' : ch;
+const letters = () => [...s.text.trim()];
+const vocab = () => [...new Set(letters())];
+const params = () => {
+  const v = vocab().length, d = s.size;
+  return v * d + s.context * d + (s.attention ? 3 * d * d : s.context * d * d) + v * d + v;
+};
+const tag = real => `<span class="tag ${real ? 'real' : 'fake'}">${real ? '계산' : '예시'}</span>`;
+const say = (cmd, text) => { $('log').innerHTML += `<div class="echo">${cmd}</div><div>${text}</div>`; $('log').scrollTop = 1e9; };
+
+// 손으로 튜닝: 글자마다 붙는 점수(편향)만으로 낸 진짜 손실
+function handLoss() {
+  const v = vocab(), all = letters();
+  const total = v.reduce((sum, ch) => sum + Math.exp(s.bias[ch] ?? 0), 0);
+  return all.reduce((sum, ch) => sum - Math.log(Math.exp(s.bias[ch] ?? 0) / total), 0) / all.length;
+}
+const topLetters = () => {
+  const n = {};
+  letters().forEach(ch => n[ch] = (n[ch] ?? 0) + 1);
+  return Object.entries(n).sort((a, b) => b[1] - a[1]).slice(0, 6);
+};
+
+const PAGES = [
+  () => `<p class="question">무엇을 가르칠까요?</p>
+    <p>AI는 여기에 적은 글만 보고 배웁니다. 어떤 글을 넣느냐가 어떤 모델이 되느냐를 정합니다.</p>
+    <div class="choices">샘플: ${Object.keys(SAMPLES).map(k => `<button data-sample="${k}">${k}</button>`).join('')}<button data-sample="">비우고 직접 쓰기</button></div>
+    <textarea id="text">${s.text}</textarea>
+    <p id="stat"></p>
+    <h4>좋은 데이터는 어떤 데이터인가요?</h4>
+    <p>비슷한 모양의 문장이 여러 번 나오면 규칙을 배우기 쉽습니다. "나비가 꽃에 앉는다", "새가 나무에 앉는다"처럼 한 부분만 바꾼 문장을 넣어 보세요.</p>`,
+  () => `<p class="question">내 데이터는 어떤 숫자가 되었을까요?</p>
+    <p>1-1에서 본 것처럼 글자마다 번호가 붙습니다. 이번에는 내가 쓴 글입니다.</p>
+    <section class="box"><h3>내 토큰 ${tag(true)}</h3><p class="ids">${letters().slice(0, 40).map(ch => `<span class="token">${show(ch)}<small>${vocab().indexOf(ch)}</small></span>`).join('')}${letters().length > 40 ? ' …' : ''}</p>
+    <p>이 글은 <strong>${vocab().length}종 ${letters().length}개</strong> 토큰으로 구성되어 있습니다. 다음 글자 맞히기 문제는 <strong>${letters().length - 1}개</strong>입니다.</p></section>
+    <h4>자주 나온 글자</h4><p>${topLetters().map(([ch, n]) => `<span class="token">${show(ch)}</span> ${n}번 `).join(' ')}</p>`,
+  () => `<p class="question">어떤 모양의 모델을 만들까요?</p>
+    <p>고를 때마다 아래 그림과 가중치 개수가 바뀝니다. 크게 만들수록 많이 배울 수 있지만, 학습이 느려지고 글을 통째로 외우기 쉽습니다.</p>
+    <h4>앞 글자를 몇 개까지 볼까요?</h4><div class="choices">${[1, 3, 8, 16].map(n => `<button data-set="context" data-v="${n}" class="${s.context === n ? 'on' : ''}">${n}개</button>`).join('')}</div>
+    <h4>어텐션을 넣을까요?</h4><div class="choices"><button data-set="attention" data-v="1" class="${s.attention ? 'on' : ''}">넣기: 중요한 글자를 골라 봄</button><button data-set="attention" data-v="" class="${s.attention ? '' : 'on'}">빼기: 자리대로 모두 봄</button></div>
+    <h4>글자 하나를 숫자 몇 개로 나타낼까요?</h4><div class="choices">${[4, 8, 16, 32].map(n => `<button data-set="size" data-v="${n}" class="${s.size === n ? 'on' : ''}">${n}개</button>`).join('')}</div>
+    <section class="box"><h3>내 모델 ${tag(true)}</h3>
+      <div class="flow"><span>앞 글자 ${s.context}개</span>→<span>글자마다 숫자 ${s.size}개</span>→<span class="${s.attention ? '' : 'off'}">어텐션</span>→<span>글자 ${vocab().length}종의 점수</span>→<span>확률</span></div>
+      <p style="margin-top:10px">가중치 <span class="big">${params().toLocaleString()}</span>개</p></section>`,
+  () => `<p class="question">내 손으로 손실을 낮출 수 있을까요?</p>
+    <p>가중치 ${params().toLocaleString()}개를 모두 손으로 맞추기는 어렵습니다. 그중 글자마다 붙는 기본 점수 몇 개만 직접 움직여 보세요. 자주 나오는 글자의 점수를 올리면 손실이 줄어듭니다.</p>
+    <section class="box"><h3>평균 손실 ${tag(true)}</h3><p><span class="big" id="hand">${handLoss().toFixed(3)}</span> <span class="muted">처음 ${Math.log(vocab().length).toFixed(3)}</span></p></section>
+    ${topLetters().map(([ch, n]) => `<label class="tune"><span class="token">${show(ch)}</span><input type="range" min="-2" max="4" step="0.1" value="${s.bias[ch] ?? 0}" data-bias="${ch === ' ' ? 'space' : ch === '\n' ? 'line' : ch}"><output>${(s.bias[ch] ?? 0).toFixed(1)}</output><span class="muted">${n}번</span></label>`).join('')}
+    <h4>무엇을 느꼈나요?</h4><p>몇 개만 움직여도 손실은 줄지만 금방 막힙니다. 나머지 가중치까지 한꺼번에 맞추는 일을 다음 화면에서 AI에게 맡깁니다.</p>`,
+  () => {
+    const start = Math.log(vocab().length), now = curve(s.trained), hand = handLoss();
+    const pts = Array.from({ length: 41 }, (_, i) => i * s.trained / 40).map(t => `${40 + t / Math.max(s.trained, 200) * 540},${20 + (1 - curve(t) / start) * 150}`).join(' ');
+    const y = 20 + (1 - hand / start) * 150;
+    return `<p class="question">자동 학습은 내 손보다 얼마나 잘할까요?</p>
+    <p>오른쪽에서 학습률을 정하고 [학습 시작]을 누르세요. 점선은 방금 손으로 낮춘 손실입니다.</p>
+    <section class="box"><h3>평균 손실 ${tag(false)}</h3><p><span class="big">${now.toFixed(3)}</span> <span class="muted">${s.trained}번 고침</span></p>
+      <svg viewBox="0 0 600 190" style="width:100%;max-width:720px"><path d="M40 20V170H580" fill="none" stroke="#334155"/><line x1="40" x2="580" y1="${y}" y2="${y}" stroke="#f2b66d" stroke-dasharray="4 4"/><text x="575" y="${y - 6}" fill="#f2b66d" font-size="12" text-anchor="end">내 손으로 ${hand.toFixed(3)}</text><polyline points="${pts}" fill="none" stroke="#b79ad0" stroke-width="2"/></svg></section>
+    <h4>배우는 동안 AI가 쓴 글 ${tag(false)}</h4>
+    <div class="out">처음: ${scramble()}<br>${s.trained ? `지금: ${write()}` : '지금: 아직 학습 전입니다'}</div>`;
+  },
+  () => {
+    if (!s.attention) return `<p class="question">내 모델은 어느 글자를 보고 있을까요?</p><section class="box"><h3>어텐션 없음</h3><p>1개도 고르지 않고 자리대로 모두 보는 모델을 만들었습니다. 5-3에서 어텐션을 넣으면 이 화면을 쓸 수 있습니다.</p><p><button data-go="2">5-3 모델 설계로 돌아가기</button></p></section>`;
+    const list = quizzes();
+    if (!list.length) return `<p class="question">내가 어텐션이 되어 볼까요?</p><p>이 데이터에는 멀리 있는 글자를 봐야 풀리는 문제가 없습니다. 바로 앞 글자만 봐도 충분하기 때문입니다. 5-1에서 동물 샘플을 넣으면 해볼 수 있습니다.</p>`;
+    const q = list[s.quiz % list.length], n = q.ctx.length;
+    const chosen = Object.keys(s.share).map(Number).sort((a, b) => a - b), total = chosen.length;
+    const mine = q.ctx.map((_, i) => s.share[i] ?? 0);
+    const best = bestRatios(q);
+    const gap = 58, end = 30 + n * gap + 20;
+    const arcs = (w, color, down) => w.map((r, i) => r < .01 ? '' : `<path d="M${30 + i * gap} ${down ? 146 : 104} Q${(30 + i * gap + end) / 2} ${down ? 146 + 14 * (n - i) : 104 - 24 * (n - i) / Math.max(1, n / 4)} ${end} ${down ? 146 : 104}" fill="none" stroke="${color}" stroke-width="${1 + r * 9}" opacity="${.35 + r * .65}"/>`).join('');
+    const bars = w => {
+      const p = mix(q, w), top = Object.entries(p).sort((a, b) => b[1] - a[1]).slice(0, 4);
+      return top.map(([ch, x]) => `<div class="tune" style="grid-template-columns:3em minmax(0,1fr) 4em"><span class="token ${ch === q.target && s.reveal ? 'to' : ''}">${show(ch)}</span><span style="background:var(--mid);height:14px"><span style="display:block;height:14px;width:${x * 100}%;background:var(--accent)"></span></span><span>${Math.round(x * 100)}%</span></div>`).join('');
+    };
+    const loss = w => -Math.log(Math.max(.001, mix(q, w)[q.target] ?? 0));
+    return `<p class="question">내가 어텐션이 되어 볼까요?</p>
+    <p>빈칸을 맞히려면 앞의 어느 글자를 봐야 할까요? 단서가 될 글자를 누르세요. 다시 누르면 꺼집니다. 여러 글자를 켜면 슬라이더로 얼마나 볼지 나눌 수 있습니다.</p>
+    <div class="choices">${list.map((_, i) => `<button data-quiz="${i}" class="${i === s.quiz % list.length ? 'on' : ''}">문제 ${i + 1}</button>`).join('')}</div>
+    <p id="quiz-text" hidden>${q.ctx.join('')}__ (${show(q.target)})</p>
+    <section class="box"><h3>어느 글자를 볼까요? ${tag(true)}</h3>
+      <svg viewBox="0 0 ${end + 50} ${s.reveal ? 160 + 8 * n : 160}" style="width:100%;max-width:${end + 50}px"><g id="arcs">${arcs(mine, '#b79ad0', false)}</g>${s.reveal ? arcs(best, '#7fc8a9', true) : ''}
+      ${q.ctx.map((ch, i) => `<g data-clue="${i}" style="cursor:pointer"><rect x="${10 + i * gap}" y="106" width="40" height="38" fill="${mine[i] ? '#1e293b' : '#020617'}" stroke="${mine[i] ? '#b79ad0' : '#334155'}"/><text x="${30 + i * gap}" y="131" fill="#e2e8f0" font-size="17" text-anchor="middle">${show(ch)}</text></g>`).join('')}
+      <rect x="${end - 20}" y="106" width="40" height="38" fill="none" stroke="#7fc8a9" stroke-dasharray="4 3"/><text x="${end}" y="131" fill="#7fc8a9" font-size="17" text-anchor="middle">${s.reveal ? show(q.target) : '?'}</text></svg>
+      ${chosen.map(i => `<label class="tune" style="grid-template-columns:3em minmax(0,1fr) 4em;max-width:460px"><span class="token from">${show(q.ctx[i])}</span><input type="range" min="1" max="${total > 1 ? 99 : 100}" value="${Math.round(mine[i] * 100)}" data-share="${i}" ${total > 1 ? '' : 'disabled'}><output>${Math.round(mine[i] * 100)}%</output></label>`).join('')}
+      ${total ? `<p class="muted small">${total > 1 ? '한 글자를 더 보면 다른 글자는 덜 보게 됩니다. 합은 늘 100%입니다.' : '한 글자만 켜면 그 글자를 100% 봅니다. 다른 글자도 켜 보세요.'}</p>` : ''}</section>
+    <div class="two">
+      <section class="box" id="mine-box"><h3>내가 고른 단서로 예측</h3>${total ? `${bars(mine)}<p>손실 <strong id="mine">${loss(mine).toFixed(3)}</strong></p>` : '<p class="muted">글자를 하나 눌러 보세요</p>'}</section>
+      <section class="box"><h3>모델이 찾은 단서로 예측</h3>${s.reveal ? `${bars(best)}<p>손실 <strong id="model">${loss(best).toFixed(3)}</strong></p>` : `<p class="muted">먼저 골라 본 뒤 비교하세요</p><p><button id="reveal" ${total ? '' : 'disabled'}>모델은 어디를 봤을까?</button></p>`}</section>
+    </div>
+    ${s.reveal ? `<h4>무엇을 했나요?</h4><p>방금 고른 "어디를 얼마나 볼지"가 바로 어텐션입니다. 보라색은 내가 본 글자이고, 초록색은 모델이 학습으로 찾은 글자입니다. 모델은 이 일을 모든 글자에서 스스로 합니다.</p>` : ''}`;
+  },
+  () => `<p class="question">내 모델이 완성됐습니다</p>
+    <section class="card"><p class="big">${s.name}</p><dl>
+      <dt>배운 글</dt><dd>${vocab().length}종 ${letters().length}개 토큰</dd><dt>보는 앞 글자</dt><dd>${s.context}개</dd><dt>어텐션</dt><dd>${s.attention ? '있음' : '없음'}</dd>
+      <dt>가중치</dt><dd>${params().toLocaleString()}개</dd><dt>손으로 낮춘 손실</dt><dd>${handLoss().toFixed(3)}</dd><dt>학습한 손실</dt><dd>${curve(s.trained).toFixed(3)} (${s.trained}번 고침) ${tag(false)}</dd></dl></section>
+    <h4>글을 쓰게 해 보세요 ${tag(false)}</h4><div class="out" id="out">${s.out || '<span class="muted">오른쪽 [글쓰기]를 눌러 주세요</span>'}</div>
+    <h4>모델 간직하기</h4><p>[모델 저장]을 누르면 데이터, 설계, 가중치가 파일 하나로 저장됩니다. 나중에 [모델 열기]로 불러와 이어서 가르칠 수 있습니다.</p>`
+];
+// 어텐션 화면의 간이 계산: 글자마다 "나에게서 몇 칸 뒤에 무엇이 왔는지"를 데이터에서 세어 예측을 낸다.
+function votes(ch, distance) {
+  const count = {}; let total = 0;
+  for (const line of s.text.trim().split('\n').map(l => [...l]))
+    line.forEach((next, j) => { if (line[j - distance] === ch) { count[next] = (count[next] ?? 0) + 1; total++; } });
+  return Object.fromEntries(Object.entries(count).map(([k, n]) => [k, n / total]));
+}
+function mix(q, w) {
+  const p = {};
+  w.forEach((r, i) => { if (r) for (const [ch, x] of Object.entries(q.votes[i])) p[ch] = (p[ch] ?? 0) + r * x; });
+  return p;
+}
+// 정답을 잘 맞히는 글자의 비율을 조금씩 키운다.
+function bestRatios(q) {
+  let w = q.ctx.map(() => 1 / q.ctx.length);
+  for (let t = 0; t < 4; t++) {
+    w = w.map((r, i) => r * (q.votes[i][q.target] ?? 0));
+    const sum = w.reduce((a, b) => a + b, 0);
+    w = w.map(r => r / sum);
+  }
+  return w;
+}
+// 바로 앞 글자만으로는 헷갈리지만 멀리 있는 글자를 보면 풀리는 문제를 고른다.
+function quizzes() {
+  const found = [], used = new Set();
+  for (const line of s.text.trim().split('\n').map(l => [...l]))
+    for (let i = 3; i < line.length; i++) {
+      const ctx = line.slice(0, i), target = line[i];
+      const v = ctx.map((ch, k) => votes(ch, i - k));
+      const near = v[i - 1][target], best = Math.max(...v.map(x => x[target]));
+      if (target !== ' ' && !used.has(target) && best - near > .4) { used.add(target); found.push({ ctx, target, votes: v, gain: best - near }); }
+    }
+  return found.sort((a, b) => b.gain - a.gain).slice(0, 4);
+}
+function curve(t) { const a = Math.log(vocab().length); return .35 + (a - .35) * Math.exp(-t / 90); }
+function scramble() { const v = vocab().filter(c => c !== '\n'); return Array.from({ length: 12 }, () => show(v[Math.floor(Math.random() * v.length)])).join('').replaceAll('␣', ' '); }
+function write() {
+  const all = letters(); let ch = all[0], out = ch;
+  while (out.length < 14) { const next = all.filter((_, i) => i && all[i - 1] === ch); if (!next.length) break; ch = next[Math.floor(Math.random() * next.length)]; if (ch === '\n') break; out += ch; }
+  return out;
+}
+
+const CONTROLS = [
+  () => `<p class="muted">데이터 ${letters().length}글자</p>`,
+  () => `<p class="muted">볼 것만 있는 화면입니다</p>`,
+  () => `<p>가중치 ${params().toLocaleString()}개</p><p class="muted small">설계를 바꾸면 학습한 내용이 지워집니다</p>`,
+  () => `<div class="keys"><button id="zero">점수 모두 0으로</button></div>`,
+  () => `<div class="keys"><button id="train">학습 시작</button> <button id="untrain">처음</button></div><label class="slide">학습률 <input type="range"><output>0.50</output></label>`,
+  () => `<div class="keys"><button id="empty">고른 글자 비우기</button></div>`,
+  () => `<label>이름 <input id="name" value="${s.name}"></label><div class="keys"><button id="write">글쓰기</button> <button id="save">모델 저장</button> <button id="load">모델 열기</button></div>`
+];
+
+function draw() {
+  s.seen.add(s.page);
+  $('menu').innerHTML = NAMES.map((n, i) => `<button data-go="${i}" class="${i === s.page ? 'on' : s.seen.has(i) ? 'done' : ''}">5-${i + 1} ${n}</button>`).join('');
+  $('viewer').innerHTML = `<div class="page"><p class="muted">tiny-lm&gt; 직접 만들어보기 · ${s.page + 1}/7</p>${PAGES[s.page]()}<p class="next">${s.page < 6 ? `<button data-go="${s.page + 1}">다음: 5-${s.page + 2} ${NAMES[s.page + 1]}</button>` : '<button data-go="0">다른 데이터로 하나 더 만들기</button>'}</p></div>`;
+  $('controls').innerHTML = CONTROLS[s.page]();
+  stat();
+}
+function stat() { if ($('stat')) $('stat').innerHTML = `${vocab().length}종 ${letters().length}개 토큰 ${tag(true)}`; }
+const retry = () => { s.share = {}; s.reveal = false; };
+// i번 글자를 value만큼 보고, 남은 몫은 다른 글자들이 지금 비율대로 나눠 갖는다.
+function setShare(i, value) {
+  const others = Object.keys(s.share).filter(k => +k !== +i);
+  const rest = others.reduce((sum, k) => sum + s.share[k], 0);
+  others.forEach(k => s.share[k] = s.share[k] / rest * (1 - value));
+  if (value) s.share[i] = value; else delete s.share[i];
+}
+function toggleShare(i) {
+  if (i in s.share) setShare(i, 0);
+  else setShare(i, 1 / (Object.keys(s.share).length + 1));
+}
+const clear = () => { s.trained = 0; s.quiz = 0; s.out = ''; retry(); };
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button, [data-clue]'); if (!b) return;
+  const d = b.dataset;
+  if (d.go) { s.page = +d.go; $('viewer').scrollTop = 0; say(`go 5-${s.page + 1}`, `[5-${s.page + 1}] ${NAMES[s.page]}`); }
+  else if (d.sample !== undefined) { s.text = SAMPLES[d.sample] ?? ''; s.bias = {}; clear(); }
+  else if (d.set) { s[d.set] = d.set === 'attention' ? !!d.v : +d.v; clear(); say(`설계 ${d.set} ${d.v || '없음'}`, `가중치가 ${params().toLocaleString()}개가 됐어요.`); }
+  else if (d.clue) toggleShare(d.clue);
+  else if (d.quiz) { s.quiz = +d.quiz; retry(); }
+  else if (b.id === 'empty') retry();
+  else if (b.id === 'reveal') { s.reveal = true; say('compare', '모델이 본 글자와 비교했어요.'); }
+  else if (b.id === 'zero') s.bias = {};
+  else if (b.id === 'untrain') clear();
+  else if (b.id === 'write') { s.out = [write(), write(), write()].join('<br>'); say('write', '세 문장을 썼어요.'); }
+  else if (b.id === 'save' || b.id === 'load') say(b.id, '시안에서는 동작하지 않아요.');
+  else if (b.id === 'train') {
+    say('train 200', '학습을 시작했어요. (예시)');
+    const goal = s.trained + 200, timer = setInterval(() => { s.trained += 10; if (s.trained >= goal || s.page !== 4) clearInterval(timer); if (s.page === 4) draw(); }, 40);
+  } else return;
+  draw();
+});
+document.addEventListener('input', e => {
+  if (e.target.id === 'text') { s.text = e.target.value; s.bias = {}; clear(); stat(); $('controls').innerHTML = CONTROLS[0](); }
+  if (e.target.id === 'name') { s.name = e.target.value; document.querySelector('.card .big').textContent = s.name; }
+  if (e.target.dataset.share) {
+    setShare(e.target.dataset.share, e.target.value / 100);
+    // 끌고 있는 슬라이더는 그대로 두고 선, 예측, 다른 슬라이더의 값만 새로 그린다.
+    const next = document.createElement('div');
+    next.innerHTML = PAGES[5]();
+    for (const id of ['arcs', 'mine-box']) $(id).innerHTML = next.querySelector('#' + id).innerHTML;
+    document.querySelectorAll('[data-share]').forEach(el => {
+      const pct = Math.round(s.share[el.dataset.share] * 100);
+      if (el !== e.target) el.value = pct;
+      el.nextElementSibling.value = pct + '%';
+    });
+  }
+  const key = e.target.dataset.bias;
+  if (key) { s.bias[key === 'space' ? ' ' : key === 'line' ? '\n' : key] = +e.target.value; e.target.nextElementSibling.value = (+e.target.value).toFixed(1); $('hand').textContent = handLoss().toFixed(3); }
+});
+say('go 5', '[5] 직접 만들어보기. 데이터부터 넣어 볼까요?');
+draw();
+</script>
+</body>
+</html>

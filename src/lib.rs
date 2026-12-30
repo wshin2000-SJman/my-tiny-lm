@@ -8,3 +8,4 @@ pub mod model;
 pub mod verify;
 #[cfg(target_arch = "wasm32")]
 mod wasm;
+pub mod workshop;

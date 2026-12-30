@@ -8,10 +8,11 @@ use crate::common::{Corpus, Net, TextError, softmax};
 use crate::mlp::Mlp;
 use crate::model::Model;
 use crate::verify::{check_attention, check_bigram, check_mlp};
+use crate::workshop::{Design, TextProblem, Workshop};
 use std::cell::RefCell;
 
-/// `engine.js`의 MAX_TEXT(60)보다 커야 한다.
-const INPUT_LEN: usize = 64;
+/// `engine.js`의 MAX_TEXT(60)와 5단계의 `MAX_LETTERS`(300)보다 커야 한다.
+const INPUT_LEN: usize = 512;
 
 /// 같은 글을 배우는 1~3단계 모델.
 struct Models {
@@ -23,18 +24,21 @@ struct Models {
 
 struct State {
     models: Option<Models>,
+    /// 5단계 모델. 1~3단계와 글도 가중치도 따로다.
+    workshop: Option<Workshop>,
     input: [u32; INPUT_LEN],
     numbers: [f64; INPUT_NUMBERS],
     output: Vec<f64>,
 }
 
-/// 4단계 놀이터에 넣는 입력의 최대 개수.
-const INPUT_NUMBERS: usize = 8;
+/// 4단계 놀이터의 입력과, 5단계에서 사용자가 정한 비율(앞 글자 최대 16개)을 쓰는 자리의 크기.
+const INPUT_NUMBERS: usize = 16;
 
 thread_local! {
     static STATE: RefCell<State> = const {
         RefCell::new(State {
             models: None,
+            workshop: None,
             input: [0; INPUT_LEN],
             numbers: [0.0; INPUT_NUMBERS],
             output: Vec::new(),
@@ -304,4 +308,84 @@ pub extern "C" fn verify(stage: usize) -> usize {
         _ => check_attention(&m.attention),
     });
     write_len(vec![r.params as f64, r.nodes as f64, r.max_gap])
+}
+
+// ---------- 5단계 ----------
+
+/// 모델을 만든 뒤에만 부른다. `engine.js`가 이 순서를 지킨다.
+fn with_workshop<T>(f: impl FnOnce(&mut Workshop) -> T) -> T {
+    STATE.with_borrow_mut(|s| f(s.workshop.as_mut().expect("work_load를 먼저 불러야 한다")))
+}
+
+/// 성공하면 글자 종류 수, 실패하면 -1(종류가 적음) · -2(종류가 많음) · -3(글이 김). 실패하면 이전 모델을 남긴다.
+#[unsafe(no_mangle)]
+pub extern "C" fn work_load(len: usize, context: usize, size: usize, attention: bool, seed: u32) -> i32 {
+    STATE.with_borrow_mut(|s| {
+        let text: String =
+            s.input[..len.min(INPUT_LEN)].iter().filter_map(|&c| char::from_u32(c)).collect();
+        match Workshop::new(&text, Design { context, size, attention }, seed) {
+            Ok(workshop) => {
+                let kinds = workshop.vocab().len() as i32;
+                s.workshop = Some(workshop);
+                kinds
+            }
+            Err(TextProblem::Few) => -1,
+            Err(TextProblem::Many) => -2,
+            Err(TextProblem::Long) => -3,
+        }
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn work_vocab() -> usize {
+    write_len(with_workshop(|w| w.vocab().iter().map(|&c| f64::from(c as u32)).collect()))
+}
+
+/// 문제마다 [정답, 문맥 글자 수 n, 문맥 n개(가까운 글자가 앞)]
+#[unsafe(no_mangle)]
+pub extern "C" fn work_problems() -> usize {
+    write_len(with_workshop(|w| {
+        let row = |q: &crate::workshop::Problem| {
+            [q.target, q.context.len()].iter().chain(&q.context).map(|&n| n as f64).collect::<Vec<_>>()
+        };
+        w.problems().iter().flat_map(row).collect()
+    }))
+}
+
+/// 모델을 만들지 않고 가중치 개수만 구한다.
+#[unsafe(no_mangle)]
+pub extern "C" fn work_size(kinds: usize, context: usize, size: usize, attention: bool) -> usize {
+    Design { context, size, attention }.param_count(kinds)
+}
+
+/// 가중치를 바로 읽고 쓰는 자리. 모델을 새로 만들면 주소가 바뀐다.
+#[unsafe(no_mangle)]
+pub extern "C" fn work_params_ptr() -> *mut f64 {
+    with_workshop(|w| w.params_mut().as_mut_ptr())
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn work_loss() -> f64 {
+    with_workshop(|w| w.loss())
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn work_step(lr: f64) {
+    with_workshop(|w| w.step(lr));
+}
+
+/// 문제 하나의 비율 n개와 확률 V개. `given`이면 `numbers_ptr`에 써 둔 비율로 섞는다.
+#[unsafe(no_mangle)]
+pub extern "C" fn work_look(problem: usize, given: bool) -> usize {
+    let numbers = STATE.with_borrow(|s| s.numbers);
+    let (ratios, probs) = with_workshop(|w| {
+        let n = w.problems()[problem].context.len();
+        w.look(problem, given.then_some(&numbers[..n]))
+    });
+    write_len([ratios, probs].concat())
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn work_generate(max_len: usize) -> usize {
+    write_len(with_workshop(|w| w.generate(max_len)).into_iter().map(|id| id as f64).collect())
 }

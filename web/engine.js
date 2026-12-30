@@ -20,6 +20,7 @@
       this.wasm = wasm;
       this.vocab = [];
       this.pairs = [];
+      this.workshop = new Workshop(this); // 5단계. 1~4단계의 글과 따로다.
     }
 
     load(raw, seed) {
@@ -144,5 +145,80 @@
     }
   }
 
-  Object.assign(globalThis, { TinyLM, normalizeText });
+  // 5단계: 한 줄이 문장 하나다. 빈 줄은 버리고, 길이는 자르지 않는다.
+  const normalizeLines = raw => raw.normalize('NFC').split(/\r\n|\r|\n/)
+    .map(line => line.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n');
+
+  // workshop.rs의 MAX_LETTERS, MAX_KINDS와 같다. 줄바꿈도 센다.
+  const WORK_LIMITS = { letters: 300, kinds: 40 };
+
+  class Workshop {
+    constructor(lm) { this.lm = lm; }
+
+    // 글의 앞뒤에도 줄바꿈을 붙인다. 문장의 시작과 끝을 배우는 데 쓴다.
+    static tokens(text) { return [...`\n${text}\n`]; }
+
+    // design: { context, size, attention }. 실패하면 이전 모델을 그대로 둔다.
+    make(raw, design, seed) {
+      const text = normalizeLines(raw);
+      const tokens = Workshop.tokens(text);
+      if (tokens.length > WORK_LIMITS.letters) return { ok: false, reason: 'long' };
+      const { wasm } = this.lm;
+      const codes = tokens.map(ch => ch.codePointAt(0));
+      new Uint32Array(wasm.memory.buffer, wasm.input_ptr(), codes.length).set(codes);
+      const result = wasm.work_load(codes.length, design.context, design.size, design.attention, seed);
+      if (result < 0) return { ok: false, reason: ['few', 'many', 'long'][-result - 1] };
+      this.text = text;
+      this.design = { ...design };
+      this.vocab = [...this.lm.output(wasm.work_vocab())].map(code => String.fromCodePoint(code));
+      this.problems = [];
+      const flat = this.lm.output(wasm.work_problems());
+      for (let at = 0; at < flat.length; at += 2 + flat[at + 1]) {
+        this.problems.push({ target: flat[at], context: [...flat.slice(at + 2, at + 2 + flat[at + 1])] });
+      }
+      return { ok: true };
+    }
+
+    size(design, kinds) { return this.lm.wasm.work_size(kinds, design.context, design.size, design.attention); }
+
+    // 모델을 새로 만들거나 메모리가 늘어나면 주소가 바뀌므로 매번 다시 얻는다.
+    #view() {
+      const { wasm } = this.lm;
+      return new Float64Array(wasm.memory.buffer, wasm.work_params_ptr(), this.size(this.design, this.vocab.length));
+    }
+
+    params() { return this.#view().slice(); }
+    setParams(values) { this.#view().set(values); }
+    // 기본 점수(출력층 편향)는 가중치의 맨 끝에 있다.
+    setBias(index, value) {
+      const view = this.#view();
+      view[view.length - this.vocab.length + index] = value;
+    }
+
+    loss() { return this.lm.wasm.work_loss(); }
+    step(lr) { this.lm.wasm.work_step(lr); }
+
+    // 문제의 앞 글자들을 화면 순서(왼쪽부터)로. 줄의 시작 표시는 뺀다.
+    clues(problem) { return this.problems[problem].context.filter(id => id !== 0).reverse(); }
+
+    // 비율은 clues와 같은 순서로 주고받는다. 엔진은 가까운 글자가 앞이고 줄의 시작 표시가 끝에 붙는다.
+    look(problem, ratios = null) {
+      const { lm } = this;
+      const { wasm } = lm;
+      const n = this.problems[problem].context.length;
+      if (ratios) {
+        const given = [...ratios].reverse();
+        while (given.length < n) given.push(0);
+        new Float64Array(wasm.memory.buffer, wasm.numbers_ptr(), n).set(given);
+      }
+      const flat = [...lm.output(wasm.work_look(problem, ratios !== null))];
+      const seen = this.design.attention ? flat.slice(0, this.clues(problem).length).reverse() : [];
+      return { ratios: seen, probs: flat.slice(-this.vocab.length) };
+    }
+
+    // 문장 하나를 쓴다.
+    write(maxLen) { return [...this.lm.output(this.lm.wasm.work_generate(maxLen))].map(id => this.vocab[id]).join(''); }
+  }
+
+  Object.assign(globalThis, { TinyLM, normalizeText, normalizeLines, WORK_LIMITS });
 })();
