@@ -320,7 +320,7 @@ function createBigram(lm, app) {
     const letters = [...app.text()];
     $('token-ids').innerHTML = letters.map(ch =>
       `<span class="token">${escape(show(ch))}<small>${lm.vocab.indexOf(ch)}</small></span>`).join('');
-    $('token-count').innerHTML = `이 글은 토큰 <strong>${letters.length}개</strong>이고, 겹치는 것을 빼면 <strong>${lm.vocab.length}종</strong>입니다. ` +
+    $('token-count').innerHTML = `이 글은 <strong>${lm.vocab.length}종 ${letters.length}개</strong> 토큰으로 구성되어 있습니다. ` +
       `AI가 실제로 받는 것은 <strong>${letters.map(ch => lm.vocab.indexOf(ch)).join(' ')}</strong>이라는 숫자들입니다.`;
     $('token-pairs').innerHTML = lm.pairs.map(([a, b]) =>
       `<span><span class="token from">${name(a)}</span>→ <span class="token to">${name(b)}</span></span>`).join('') +
