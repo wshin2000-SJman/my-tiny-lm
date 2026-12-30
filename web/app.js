@@ -9,7 +9,12 @@
   const terminal = createTerminal({ log: $('log'), input: $('cmd'), run });
   const app = {
     text: () => text,
-    showStatus: () => { $('status').textContent = chapters[current].status(); },
+    // 단계마다 화면을 다시 그린 뒤에 부른다.
+    showStatus() {
+      const chapter = chapters[current];
+      $('status').textContent = chapter.status();
+      $('text-box').hidden = Boolean(chapter.ownText || chapter.hidesText?.());
+    },
     echo: terminal.echo,
     print: terminal.print,
     act
@@ -39,13 +44,19 @@
     current = index;
     document.querySelectorAll('[data-for]').forEach(el => { el.hidden = Number(el.dataset.for) !== index; });
     document.querySelectorAll('#tabs [data-chapter]').forEach((el, i) => el.setAttribute('aria-pressed', i === index));
-    $('text-box').hidden = Boolean(chapters[index].ownText);
     $('viewer').scrollTop = 0;
     chapters[index].onOpen?.();
     chapters[index].render();
   }
 
   // ---------- 명령 ----------
+  // 어디로 옮겼는지 명령 옆에 적는다. 없는 화면이면 비워 둔다.
+  function goNote(arg) {
+    const [stage, page] = String(arg).split('-').map(Number);
+    const title = page ? chapters[stage - 1].pages?.[page - 1] : TITLES[stage - 1];
+    return title ? `  # ${title}` : '';
+  }
+
   // 단추, 단축키, 입력줄이 모두 여기를 거친다. 그래서 무엇을 눌러도 같은 명령이 기록에 남는다.
   function act(name, arg = null, line = [name, arg === ' ' ? '␣' : arg].filter(v => v !== null).join(' ')) {
     const chapter = chapters[current];
@@ -53,7 +64,7 @@
       terminal.clear();
       return;
     }
-    terminal.echo(line);
+    terminal.echo(name === 'go' ? line + goNote(arg) : line);
     const warn = message => terminal.print(message, 'warn');
     switch (name) {
       case 'step': chapter.step(); break;
@@ -95,14 +106,13 @@
       case 'go': {
         const [stage, page] = String(arg).split('-').map(Number);
         const target = chapters[stage - 1];
-        if (page && page > (target.pageCount ?? 0)) {
-          warn(target.pageCount ? `${stage}단계의 작은 메뉴는 ${stage}-1부터 ${stage}-${target.pageCount}까지예요.` : `${stage}단계에는 작은 메뉴가 없어요. go ${stage}로 옮겨 주세요.`);
+        if (page && page > (target.pages?.length ?? 0)) {
+          warn(target.pages ? `${stage}단계의 작은 메뉴는 ${stage}-1부터 ${stage}-${target.pages.length}까지예요.` : `${stage}단계에는 작은 메뉴가 없어요. go ${stage}로 옮겨 주세요.`);
           break;
         }
         // 같은 단계 안에서는 재생을 멈추지 않는다. 학습하며 표가 바뀌는 모습을 볼 수 있다.
         if (stage - 1 !== current || !page) open(stage - 1);
         if (page) target.openPage(page - 1);
-        else terminal.print(`[${stage}] ${TITLES[stage - 1]}. ${target.intro ?? story.start}`);
         break;
       }
       case 'help': terminal.print(HELP); break;

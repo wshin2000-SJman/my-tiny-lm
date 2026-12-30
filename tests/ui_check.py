@@ -46,7 +46,15 @@ def set_range(page, selector, value):
     )
 
 
+def show_tool(page, selector):
+    """1단계의 조작은 쓰는 화면에만 있다. 안 보이면 그 화면을 연다."""
+    if not page.is_visible(selector):
+        open_page(page, {"#text-input": 1, "#lr": 5}.get(selector, 7))
+
+
 def load(page, text):
+    if page.is_visible("#ch1"):
+        show_tool(page, "#text-input")
     page.fill("#text-input", text)
     page.click("#load")
 
@@ -163,6 +171,7 @@ def check_steps(page):
     page.click("#reset")
     assert not page.is_visible("#mean-rose")
 
+    open_page(page, 1)
     page.focus("#text-input")
     page.keyboard.press("Space")
     page.keyboard.press("r")
@@ -173,6 +182,7 @@ def check_steps(page):
 
 def check_play(page):
     def first_sample():
+        show_tool(page, "#generate")
         page.click("#generate")
         return next(line for line in reversed(log_lines(page)) if line.startswith("학습 전"))
 
@@ -212,6 +222,7 @@ def check_play(page):
     assert not page.is_visible("#floor-why") or "여러 개" not in page.inner_text("#floor-why")
     load(page, "나는 나비 나무")
 
+    open_page(page, 7)
     set_range(page, "#lr", 2)
     assert page.is_visible("#lr-warning")
     page.click("#play")
@@ -257,6 +268,7 @@ def check_large_weight_arrow(page):
 
 
 def check_lr_warning(page):
+    show_tool(page, "#lr")
     set_range(page, "#lr", 0.9)  # 학습률 7.9부터 손실이 튀는 글이 있다
     assert page.is_visible("#lr-warning")
     set_range(page, "#lr", 0)
@@ -269,11 +281,13 @@ def check_focus(page):
     assert page.locator(".stage.now").count() == 1
     open_page(page, 1)
     page.locator("details.real-llm summary").first.click()
+    open_page(page, 7)
     page.focus("#speed")
     page.select_option("#speed", "10")
     page.keyboard.press("p")
     assert playing(page)
     page.keyboard.press("p")
+    open_page(page, 1)
     page.focus("#text-input")
     page.keyboard.press("Enter")
     page.keyboard.press("Space")
@@ -310,6 +324,7 @@ def check_single_loop(page):
 
 
 def check_write(page):
+    show_tool(page, "#generate")
     page.select_option("#start", "4")
     page.click("#generate")
     echo, before, after, reason = log_lines(page)[-4:]
@@ -388,6 +403,7 @@ def check_story(page):
         page.keyboard.press("Space")
     assert "올리고" in told(page) and "기울기" not in told(page)
     page.click("#mode-full")
+    show_tool(page, "#speed")
     page.select_option("#speed", "60")
     page.keyboard.press("p")
     lines = len(log_lines(page))
@@ -405,6 +421,7 @@ def check_story(page):
 def check_train(page):
     """횟수를 정한 학습은 딱 그만큼 돌고, 도중에 멈추면 그 자리에서 선다."""
     page.click("#reset")
+    show_tool(page, "#train")
     page.click("#train")
     page.wait_for_function("!document.getElementById('status').textContent.includes('재생 중')")
     assert count(page) == 50
@@ -583,7 +600,9 @@ def check_pages(page):
     assert "글자 쌍 2/7" in page.inner_text("#mode")
 
     page.click("#reset")
-    page.click("#train")
+    open_page(page, 2)
+    command(page, "train 50")  # 다른 화면에서 명령으로 학습하면 1-7로 옮겨 간다
+    leave_command(page)
     assert "1-7" in page.locator(OPEN_PAGE).inner_text()
     open_page(page, 6)  # 학습하는 동안 가중치 표를 볼 수 있다
     page.wait_for_function("document.getElementById('count').textContent === '50'")
@@ -619,7 +638,34 @@ def check_about(page):
     assert not page.is_visible("#about")
 
 
-CHECKS = (check_pages, check_about, check_train, check_commands, check_log, check_course_menu, check_easy_mode, check_story, check_page, check_text, check_hand, check_steps, check_play, check_bad_text_while_playing,
+def check_side_panel(page):
+    """우측에는 지금 화면에 맞는 안내와 조작만 있고, 안내·다음 단추·기록은 자리를 지킨다."""
+    tools = ["#text-input", "#lr", "#weight-slider", "#train", "#speed", "#generate"]
+    where = {1: ["#text-input"], 5: ["#lr"], 6: ["#weight-slider"], 7: ["#lr", "#train", "#speed", "#generate"]}
+    places, seen = set(), set()
+    top = "e => Math.round(e.getBoundingClientRect().top)"
+    for number in range(1, 8):
+        command(page, f"go 1-{number}")
+        assert [t for t in tools if page.is_visible(t)] == where.get(number, []), number
+        assert page.locator(".guide:visible").count() == 1
+        seen.add(page.inner_text(".guide:visible"))
+        places.add((page.eval_on_selector("#step", top), page.eval_on_selector("#log", top)))
+    for number in range(1, 8):
+        command(page, f"go 5-{number}")
+        assert page.locator(".guide:visible").count() == 1 and page.is_visible("#w-side")
+        seen.add(page.inner_text(".guide:visible"))
+        places.add((page.eval_on_selector("#w-next", top), page.eval_on_selector("#log", top)))
+    assert len(seen) == 14 and len(places) == 1, places
+    assert log_lines(page)[-2:] == ["$ go 5-6  # 어텐션", "$ go 5-7  # 완성"]  # 화면 이동은 한 줄로 남는다
+    for stage in (2, 3, 4):
+        command(page, f"go {stage}")
+        assert page.locator(".guide:visible").count() == 1 and page.is_visible("#text-input")
+    command(page, "go 1-1")
+    leave_command(page)
+    page.click("#reset")
+
+
+CHECKS = (check_side_panel, check_pages, check_about, check_train, check_commands, check_log, check_course_menu, check_easy_mode, check_story, check_page, check_text, check_hand, check_steps, check_play, check_bad_text_while_playing,
           check_hand_drag, check_large_weight_arrow, check_lr_warning, check_focus,
           check_single_loop, check_write, check_explanations)
 

@@ -128,12 +128,13 @@ function createWorkshop(lm, app) {
   function openPage(page) {
     showPage(page);
     render();
-    app.print(`[5-${page + 1}] ${PAGES[page]}`);
   }
 
   function step() {
-    if (state.page < DONE) openPage(state.page + 1);
-    else app.print('마지막 화면이에요. 이름을 짓고 [모델 저장]을 눌러 간직해 보세요.');
+    if (state.page < DONE) {
+      openPage(state.page + 1);
+      app.print(`[5-${state.page + 1}] ${PAGES[state.page]}`);
+    } else app.print('마지막 화면이에요. 이름을 짓고 [모델 저장]을 눌러 간직해 보세요.');
   }
 
   // ---------- 학습 ----------
@@ -263,7 +264,8 @@ function createWorkshop(lm, app) {
     RENDER[state.page]();
     renderGuards();
     const { context, attention } = w.design;
-    $('w-side').textContent = `내 모델: 글자 ${w.vocab.length}종 · 앞 ${context}글자 · 어텐션 ${attention ? '있음' : '없음'} · 가중치 ${total(w.params().length)}개`;
+    $('w-next').disabled = state.page === DONE;
+    $('w-side').textContent = `글자 ${w.vocab.length}종 · 앞 ${context}글자 · 어텐션 ${attention ? '있음' : '없음'} · 가중치 ${total(w.params().length)}개`;
     showPlaying($('w-play'), player.playing);
     $('w-lr-value').textContent = rate.value.toFixed(2);
     app.showStatus();
@@ -507,6 +509,7 @@ function createWorkshop(lm, app) {
     render();
   });
   on('w-untrain', 'click', () => app.act('reset'));
+  on('w-next', 'click', () => app.act('step'));
   on('w-train', 'click', () => app.act('train', 200));
   on('w-play', 'click', () => app.act(player.playing ? 'stop' : 'play'));
   on('w-reset', 'click', () => app.act('reset'));
@@ -550,8 +553,8 @@ function createWorkshop(lm, app) {
   $('w-name').value = state.name;
   showPages(STAGE, DATA);
   return {
-    ownText: true, intro: '데이터부터 넣어 볼까요? [Space]를 누르면 다음 화면으로 넘어가요.',
-    openPage, pageCount: PAGES.length, onText() {}, render, step, togglePlay, reset, train, write, setRate: rate.set,
+    ownText: true,
+    openPage, pages: PAGES, onText() {}, render, step, togglePlay, reset, train, write, setRate: rate.set,
     resetKey: () => state.page === TRAIN, // 다른 화면에서 R(ㄱ)을 잘못 눌러 학습한 모델을 잃지 않게 한다
     save, open:() => $('w-file').click(), playing: () => player.playing, pause: player.pause, status
   };

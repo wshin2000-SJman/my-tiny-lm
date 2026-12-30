@@ -50,7 +50,7 @@
     <ol>
       <li><strong>1-1 토큰</strong>을 읽고 [Space]를 4번 누릅니다. 누를 때마다 <strong>예측 → 손실 → 기울기 → 수정</strong> 화면으로 넘어갑니다.</li>
       <li><strong>1-6 가중치</strong>를 열고, 표에서 글에 실제로 이어져 나온 두 글자의 칸(예: "나" 행의 "비" 열)을 누릅니다. 오른쪽 슬라이더로 점수를 올려 평균 손실(벌점)이 줄어드는지 봅니다.</li>
-      <li>[50회 학습]을 눌러 공부시키고, <strong>평균 손실</strong> 그래프가 내려가는 모습을 봅니다.</li>
+      <li><strong>1-7 평균 손실</strong>을 열고 [50회 학습]을 눌러, 그래프가 내려가는 모습을 봅니다.</li>
       <li>[이어 쓰기]를 눌러 공부하기 전의 글과 지금 글을 비교합니다.</li>
     </ol>
   </details>
@@ -335,31 +335,31 @@
   <!-- 우측: 터미널 형식의 컨트롤 패널. data-for가 지금 단계와 같은 조작만 보인다. -->
   <aside class="panel" aria-label="컨트롤 패널">
   <div class="controls">
-    <!-- 1~4단계가 함께 쓰는 글. 5단계는 5-1에서 따로 넣는다. -->
-    <div id="text-box">
-    <form class="keys" id="feed">
-      <input id="text-input" aria-label="학습할 글" value="나는 나비 나무" autocomplete="off" spellcheck="false">
-      <button id="load">불러오기</button>
-    </form>
-    <p id="text-error" role="alert"></p>
-    <p class="muted small" id="summary"></p>
-    </div>
-
+    <h2>이 화면에서 할 일</h2>
     <div class="deck" data-for="0">
+      <p class="guide" data-pages="0">학습할 글을 바꿔 볼 수 있습니다. 그대로 두고 [다음]을 눌러도 됩니다.</p>
+      <p class="guide" data-pages="1">AI가 정답에 몇 %를 줬는지 확인하고 [다음]을 누릅니다.</p>
+      <p class="guide" data-pages="2">손실이 얼마인지 확인하고 [다음]을 누릅니다.</p>
+      <p class="guide" data-pages="3">어느 점수를 올리고 어느 점수를 내리는지 확인하고 [다음]을 누릅니다.</p>
+      <p class="guide" data-pages="4">[다음]을 누르면 AI가 점수를 고칩니다. 학습률을 바꾸면 고치는 폭이 달라집니다.</p>
+      <p class="guide" data-pages="5">가운데 표에서 칸을 하나 누르고 아래 슬라이더로 점수를 바꿔 봅니다.</p>
+      <p class="guide" data-pages="6">[50회 학습]으로 손실을 줄인 뒤 [이어 쓰기]로 글을 쓰게 해 봅니다.</p>
       <div class="keys">
         <button id="step">[Space] 다음</button>
         <button id="play" aria-pressed="false">[P] 재생</button>
         <button id="reset">[R] 처음</button>
       </div>
-      <div class="keys">
+      <div class="keys" data-pages="6">
         <button id="train">50회 학습</button>
         <label>속도 <select id="speed">
           <option value="1">초당 1회</option><option value="10" selected>초당 10회</option><option value="60">초당 60회</option>
         </select></label>
       </div>
+      <div data-pages="4 6">
       <label class="slide">학습률 <input type="range" id="lr" min="-2" max="2" step="0.05" value="0">
         <output id="lr-value"></output></label>
       <p id="lr-warning" class="warn small" hidden>너무 크면 정답을 지나쳐 손실이 튈 수 있습니다.</p>
+      </div>
       <div class="group" data-pages="5">
         <p>손으로 학습 <span id="hand-cell"></span></p>
         <input type="range" id="weight-slider" min="-5" max="5" step="0.1" aria-label="고른 가중치">
@@ -367,7 +367,7 @@
         <p class="small">평균 손실 <span id="hand-loss"></span></p>
         <p id="hand-note" class="warn small"></p>
       </div>
-      <div class="group">
+      <div class="group" data-pages="6">
         <div class="keys">
           <label>시작 글자 <select id="start"></select></label>
           <button id="generate">이어 쓰기</button>
@@ -378,6 +378,7 @@
     <div class="deck" data-for="1" id="n-controls" hidden></div>
     <div class="deck" data-for="2" id="a-controls" hidden></div>
     <div class="deck" data-for="3" hidden>
+      <p class="guide">[다음]을 눌러 계산을 한 칸씩 따라갑니다. 예제와 입력값을 바꿔 볼 수도 있습니다.</p>
       <div class="keys">
         <button id="d-step">[Space] 다음</button>
         <button id="d-play" aria-pressed="false">[P] 재생</button>
@@ -400,14 +401,21 @@
       <div class="group"><button id="d-verify">검산하기</button></div>
     </div>
     <div class="deck" data-for="4" hidden>
-      <p class="muted small" id="w-side"></p>
+      <p class="guide" data-pages="0">가운데에서 샘플을 고르거나 글을 직접 쓰고 [다음]을 누릅니다.</p>
+      <p class="guide" data-pages="1">내 글이 어떤 번호로 바뀌었는지 확인하고 [다음]을 누릅니다.</p>
+      <p class="guide" data-pages="2">가운데에서 앞 글자 수, 어텐션, 글자마다 쓸 숫자 개수를 고릅니다.</p>
+      <p class="guide" data-pages="3">가운데 슬라이더를 움직여 손실을 낮춰 봅니다.</p>
+      <p class="guide" data-pages="4">[200회 학습]을 눌러 손실이 얼마나 내려가는지 봅니다.</p>
+      <p class="guide" data-pages="5">가운데에서 단서가 될 글자를 고르고, 모델이 고른 글자와 비교합니다.</p>
+      <p class="guide" data-pages="6">가운데에서 첫 글자를 골라 글을 쓰게 하고 이름을 지어 저장합니다.</p>
+      <div class="keys">
+        <button id="w-next">[Space] 다음</button>
+        <button id="w-play" data-pages="4" aria-pressed="false">[P] 재생</button>
+        <button id="w-reset" data-pages="4">[R] 처음</button>
+      </div>
       <div class="keys" data-pages="3"><button id="w-zero">점수 모두 0으로</button></div>
       <div data-pages="4">
-        <div class="keys">
-          <button id="w-train">200회 학습</button>
-          <button id="w-play" aria-pressed="false">[P] 재생</button>
-          <button id="w-reset">[R] 처음</button>
-        </div>
+        <div class="keys"><button id="w-train">200회 학습</button></div>
         <label class="slide">학습률 <input type="range" id="w-lr" min="-1" max="0.477" step="0.01" value="0">
           <output id="w-lr-value"></output></label>
         <p class="muted small">크게 하면 빨리 배우지만 손실이 튈 수 있습니다.</p>
@@ -422,8 +430,23 @@
         </div>
         <input type="file" id="w-file" accept=".json,application/json" aria-label="모델 파일" hidden>
       </div>
+      <div class="group">
+        <p>내 모델</p>
+        <p class="muted small" id="w-side"></p>
+      </div>
+    </div>
+    <!-- 1~4단계가 함께 쓰는 글. 1단계에서는 1-1에만 보이고, 5단계는 5-1에서 따로 넣는다. -->
+    <div id="text-box" class="group">
+      <p>학습할 글</p>
+      <form class="keys" id="feed">
+        <input id="text-input" aria-label="학습할 글" value="나는 나비 나무" autocomplete="off" spellcheck="false">
+        <button id="load">불러오기</button>
+      </form>
+      <p id="text-error" role="alert"></p>
+      <p class="muted small" id="summary"></p>
     </div>
   </div>
+  <h2>기록</h2>
   <div class="log" id="log" role="log" aria-label="기록" tabindex="0"></div>
   <label class="command"><span aria-hidden="true">$</span>
     <input id="cmd" aria-label="명령 입력" placeholder="명령 입력 (help: 목록)" autocomplete="off" autocapitalize="off" spellcheck="false"></label>

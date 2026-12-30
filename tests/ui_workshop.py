@@ -62,6 +62,7 @@ def check_menu(page):
         assert f"5-{n}" in current(page)
         assert page.locator("#ch5 .question:visible").count() == 1
         assert page.locator(f"{MENU}.done").count() == n - 1
+    assert page.is_disabled("#w-next")
     page.keyboard.press("Space")
     assert "5-7" in current(page) and "마지막" in told(page)
     page.click("#ch5 .turn:visible")

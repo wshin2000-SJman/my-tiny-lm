@@ -39,6 +39,7 @@ def check_tabs(page):
     page.keyboard.press("1")
     assert page.get_attribute("#play", "aria-pressed") == "false"  # 탭을 바꾸면 재생이 멈춘다
     assert page.locator("#ch1 .stage.now").count() == 0  # 단축키는 보이는 탭에만 듣는다
+    open_page(page, 1)
     page.focus("#text-input")
     page.keyboard.press("3")
     assert page.is_visible("#ch1")
@@ -80,7 +81,6 @@ def check_stories(page):
     load(page, EASY)
     for key, p, guess in (("2", "n", 2), ("3", "a", 3)):
         page.keyboard.press(key)
-        assert "[Space]" in told(page)
         lines = []
         for _ in range(6):
             page.keyboard.press("Space")
@@ -138,6 +138,8 @@ def check_guides(page):
         if chapter == 1:
             open_page(page, 2)
         assert page.locator(f"#ch{chapter} .legend:visible").count() == (1 if chapter == 1 else 2)
+        if chapter == 1:
+            open_page(page, 7)
         assert page.is_visible(f"#{prefix}write-note")
         page.keyboard.press("p")
         page.wait_for_timeout(400)

@@ -41,8 +41,8 @@ function createBigram(lm, app) {
     }
     showPage(next);
     render();
-    if (!isStep(next)) app.print(`[1-${next + 1}] ${PAGES[next]}`);
-    else if (next === FIX && state.stage < 3) app.print(`[1-5] 수정. [Space]를 누르면 점수를 실제로 고쳐요.`);
+    if (!isStep(next)) return;
+    if (next === FIX && state.stage < 3) app.print(`[Space]를 누르면 점수를 실제로 고쳐요.`);
     else app.print(tell(cardData(), next - PREDICT));
   }
 
@@ -401,5 +401,5 @@ function createBigram(lm, app) {
   });
 
   showPage(TOKENS);
-  return { openPage, pageCount: PAGES.length, onText, render, step, togglePlay, reset, train, write, setRate: rate.set, playing: () => player.playing, pause: player.pause, status };
+  return { openPage, pages: PAGES, hidesText: () => page !== TOKENS, onText, render, step, togglePlay, reset, train, write, setRate: rate.set, playing: () => player.playing, pause: player.pause, status };
 }

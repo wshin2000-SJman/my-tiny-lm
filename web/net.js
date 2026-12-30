@@ -5,6 +5,7 @@ const LAST = 5; // 여섯 번째 카드에서 파라미터를 고친다
 
 // 우측 패널에 놓는 조작
 const netControls = p => `
+  <p class="guide">[다음]을 눌러 카드를 한 장씩 따라가거나, [50회 학습]을 눌러 한꺼번에 학습시킵니다.</p>
   <div class="keys">
     <button id="${p}-step">[Space] 다음</button>
     <button id="${p}-play" aria-pressed="false">[P] 재생</button>
