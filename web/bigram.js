@@ -266,7 +266,7 @@ function createBigram(lm, app) {
     $('mean-rose').hidden = !(fixed && state.after.mean > d.mean);
   }
 
-  // 화면마다 "지금 글로 보면"의 설명을 카드와 같은 숫자로 풀어 쓴다.
+  // 화면마다 "예시 문구를 보면"의 설명을 카드와 같은 숫자로 풀어 쓴다.
   function explain(d) {
     const v = lm.vocab.length;
     const [a, b] = [show(lm.vocab[d.row]), show(lm.vocab[d.col])];
