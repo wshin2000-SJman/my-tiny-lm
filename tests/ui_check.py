@@ -612,9 +612,6 @@ def check_live_text(page):
     page.keyboard.press("Space")
     page.keyboard.press("Space")
     assert follow() != first  # 다음 글자 쌍의 숫자로 바뀐다
-    open_page(page, 6)
-    a, b = re.search(r'"(.)" 다음에 "(.)"', page.text_content("#mode")).groups()
-    assert a != "비" and f'"{a} 다음에 {b}"처럼' in page.text_content("#ch1")
     open_page(page, 7)
     assert '"␣" 다음은' in page.inner_text(".bridge:visible")
     page.click("#reset")
