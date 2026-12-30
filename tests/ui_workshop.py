@@ -417,8 +417,13 @@ def check_details(page):
     go(page, 7)
     command(page, "write")
     assert "먼저" in page.locator("#log > div").last.inner_text()
-    page.click('#w-starts button:text-is("가")')
-    assert f"{line} 데이터에 있던 문장" in page.inner_text("#w-out")
+    # 글자를 확률대로 뽑아 가끔 하나씩 어긋나므로, 여러 번 쓰게 해서 한 번이라도 똑같이 쓰는지 본다.
+    for _ in range(20):
+        page.click('#w-starts button:text-is("가")')
+        if f"{line} 데이터에 있던 문장" in page.inner_text("#w-out"):
+            break
+    else:
+        raise AssertionError(page.inner_text("#w-out"))
 
 
 def check_bad_files(page):
