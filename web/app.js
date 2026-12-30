@@ -185,7 +185,7 @@
   });
 
   loadText($('text-input').value);
-  terminal.print(`단추를 누르면 그 일을 하는 명령이 여기에 적혀요. 아래 줄에 직접 쳐도 돼요.${story.start}`, 'muted');
+  terminal.print(`버튼을 누르면 그 일을 하는 명령이 여기에 적혀요. 아래 줄에 직접 쳐도 돼요.${story.start}`, 'muted');
   $('viewer').focus({ preventScroll: true }); // 방향키와 PageDown이 중앙 칸에 듣는다
   document.fonts.ready.then(() => chapters[current].render()); // 글꼴을 읽은 뒤 어텐션 표의 글자를 다시 그린다
 })();
