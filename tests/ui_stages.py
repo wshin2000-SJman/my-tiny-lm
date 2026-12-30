@@ -251,6 +251,44 @@ def check_attention_learns(page):
     assert page.get_attribute("#a-table", "data-pos") == "0"
 
 
+def check_attention_example(page):
+    """"무엇이 보이나요"의 예는 지금 글에서 고르고, 숫자는 표와 카드에 나온 값과 같다."""
+    def follow(word, clue):
+        """word번째 글자를 맞히는 예가 그 행을 골랐을 때의 표와 같은지 본다."""
+        page.click(f"#a-tokens button >> nth={word - 1}")  # 맞힐 글자를 누르면 그 앞 행이 골라진다
+        text = page.inner_text("#a-example")
+        row = [float(v) for v in page.get_attribute("#a-table", "data-row").split(",")]
+        top = row.index(max(row))
+        assert f"({word}번째)를 맞힐 때" in text and f'"{clue[0]}"({clue[1]}번째)' in text
+        assert f"({top + 1}번째)를 {max(row) * 100:.1f}%로 가장 많이 봅니다" in text
+        chance = re.search(r"정답에 준 확률은 ([\d.]+%)", text)[1]
+        assert page.inner_text("#a-probs .ok").split()[-1] == chance
+        return text
+
+    page.keyboard.press("3")
+    load(page, HARD)
+    text = follow(6, ("비", 1))
+    assert '"우"(6번째)와 "장"(14번째)는 바로 앞 4글자가 똑같습니다' in text and '"눈"(9번째)' in text
+    assert "아직 덜 배웠습니다" in text
+    for _ in range(3):  # 드물게 막히는 시작값이 있다
+        play(page, "a", 7000)
+        if number(page, "#a-mean-loss") < 0.09:
+            break
+        page.keyboard.press("r")
+    text = follow(6, ("비", 1))
+    assert "아직 덜 배웠습니다" not in text and "몇 번째 자리인지만 알아도" in text
+    load(page, EASY)
+    text = follow(5, ("는", 2))
+    assert "우산" not in page.inner_text("#ch3 .half") and '"무"(8번째)' in text
+    load(page, "가나가다")  # 한쪽은 글의 맨 앞이라 단서가 하나뿐이다
+    follow(4, ("나", 2))
+    load(page, "가가나")  # 글자가 두 종류면 찍어도 절반은 맞는다
+    assert "아직 덜 배웠습니다" in follow(3, ("가", 1))
+    load(page, "가나다")
+    assert "지금 글자만 알아도" in page.inner_text("#a-example")
+    load(page, EASY)
+
+
 def check_layout(page):
     for text in (EASY, HARD, LONGEST):
         load(page, text)
@@ -433,7 +471,7 @@ def check_terms(page):
 
 CHECKS = (check_tabs, check_stories, check_loss_goes_down, check_formula_order, check_guides, check_mlp_steps,
           check_mlp_learns, check_mlp_drag, check_token_pick, check_attention_steps,
-          check_attention_learns, check_layout, check_step_and_card_together, check_longest_stays_smooth, check_lr_blowup, check_blowup_is_undone,
+          check_attention_learns, check_attention_example, check_layout, check_step_and_card_together, check_longest_stays_smooth, check_lr_blowup, check_blowup_is_undone,
           check_table_matches_sentence, check_log_keeps_even_spacing, check_drag_survives_tab_change, check_playground,
           check_verify, check_terms)
 

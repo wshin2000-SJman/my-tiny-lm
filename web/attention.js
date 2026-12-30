@@ -6,8 +6,46 @@ function createAttention(lm, app) {
   const letter = i => show([...app.text()][i]);
   let grid = { left: 0, cell: 1 };
   let ratios = []; // 지금 표에 그려진 비율
+  let twins = null; // 설명에 쓸 예. 글이 바뀔 때 다시 찾는다
+
+  // 바로 앞이 가장 길게 똑같은데 서로 다른 두 글자를 찾는다. 둘을 구분하는 단서는 똑같은 부분의 바로 앞 글자다.
+  function findTwins() {
+    const text = [...app.text()];
+    let best = null;
+    for (let b = 2; b < text.length; b++) {
+      for (let a = 1; a < b; a++) {
+        if (text[a] === text[b]) continue;
+        let same = 0;
+        while (same < a && text[a - 1 - same] === text[b - 1 - same]) same++;
+        if (same > (best?.same ?? 0)) best = { a, b, same };
+      }
+    }
+    if (!best) return null;
+    const clues = [best.a, best.b].map(i => i - 1 - best.same).filter(i => i >= 0);
+    // 앞 글자가 글의 맨 앞까지 똑같으면 단서는 뒤 글자에만 있다.
+    return { ...best, clues, word: clues.length === 2 ? best.a : best.b };
+  }
+
+  // 지금 글에서 찾은 예를 표와 같은 숫자로 풀어 쓴다.
+  function example(d) {
+    if (!twins) return '이 글은 지금 글자만 알아도 다음 글자가 정해집니다. 그래서 앞의 어느 글자를 많이 보든 맞힐 수 있습니다.';
+    const at = i => `"${letter(i)}"(${i + 1}번째)`;
+    const { a, b, same, clues, word } = twins;
+    const pos = word - 1;
+    const row = ratios.slice(pos * net().positions, pos * net().positions + word);
+    const top = row.indexOf(Math.max(...row));
+    const p = (pos === d.pos ? d.probs : net().inspect(pos).probs)[lm.pairs[pos][1]];
+    const enough = '글이 하나뿐이라 몇 번째 자리인지만 알아도 답을 구분할 수 있';
+    const lesson = ' 글이 많아야 자리가 아니라 내용을 보고 맞히게 됩니다.';
+    return `${at(a)}와 ${at(b)}는 바로 앞 ${same}글자가 똑같습니다. 둘을 구분하는 단서는 더 앞에 있는 ${clues.map(at).join('와 ')}입니다. ` +
+      `지금 모델은 ${at(word)}를 맞힐 때 ${at(top)}를 ${percent(row[top])}로 가장 많이 봅니다. 정답에 준 확률은 ${percent(p)}입니다. ` +
+      (p < 0.8 ? '아직 덜 배웠습니다. 학습을 시키면서 비율이 어느 글자로 쏠리는지 지켜보세요.'
+        : letter(top) !== letter(clues[0]) ? `가장 많이 보는 글자가 단서가 아닌데도 맞힙니다. ${enough}기 때문입니다.${lesson}`
+          : `이번에는 단서를 가장 많이 보고 맞힙니다. 하지만 ${enough}어서, 시작값에 따라 다른 글자를 보고 맞히기도 합니다.${lesson}`);
+  }
 
   const view = {
+    onReset() { twins = findTwins(); },
     seen: (d, i) => d.ratios[i],
     describe: d => `앞의 ${d.pos + 1}글자를 봅니다. 정답은 "${show(lm.vocab[d.target])}"입니다.`,
     tell(d, stage, after) {
@@ -58,6 +96,7 @@ function createAttention(lm, app) {
         mn(plain(fixed ? after.params[at] : w - Number(lr) * g)) + mo('←') + mn(plain(w)) + mo('−') + mn(lr) + mo('×') + mo('(') + mn(plain(g)) + mo(')'));
 
       drawTable(d.pos, d.ratios);
+      $('a-example').textContent = example(d);
       $('a-top').textContent = `"${letter(d.pos)}"(${d.pos + 1}번째) 다음을 맞힐 때 가장 많이 보는 글자는 "${letter(top)}"(${top + 1}번째)입니다. 비율은 ${percent(d.ratios[top])}입니다.`;
       const [mean, without] = [net().meanLoss(), net().lossWithoutMixing()];
       $('a-loss-extra').innerHTML = `<p class="muted">앞 글자를 못 보게 하면</p><p id="a-without">${without.toFixed(3)}</p>`;
