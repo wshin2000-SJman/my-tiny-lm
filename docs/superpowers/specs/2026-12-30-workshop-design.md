@@ -1,6 +1,6 @@
 # My Tiny LM [5] 직접 만들어보기 설계
 
-작성일: 2026-12-30 · 상태: 검토 중 · 시안: `docs/mockups/workshop-v1.html`
+작성일: 2026-12-30 · 상태: 구현함 · 시안: `docs/mockups/workshop-v1.html`
 
 ## 왜 만드나
 

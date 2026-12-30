@@ -170,7 +170,7 @@
     const tab = /^Digit([1-5])$/.exec(event.code);
     const command = tab ? ['go', Number(tab[1])]
       : { Space: ['step'], KeyP: [chapters[current].playing() ? 'stop' : 'play'], KeyR: ['reset'] }[event.code];
-    if (!command) return;
+    if (!command || (event.code === 'KeyR' && chapters[current].resetKey?.() === false)) return;
     event.preventDefault();
     if (!event.repeat) act(...command);
   });

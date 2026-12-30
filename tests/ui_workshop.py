@@ -356,6 +356,58 @@ def check_guard(page):
     assert steps(page) == 0 and "19종" not in side(page)
 
 
+def check_unapplied(page):
+    """적용하지 않은 글이나 설계가 남아 있으면, 학습 전으로 돌아가도 계속 알려준다."""
+    fresh(page)
+    train(page, 20)
+    go(page, 3)
+    page.click('#w-size [data-value="32"]')
+    go(page, 4)
+    page.click("#w-untrain")
+    go(page, 3)
+    assert page.inner_text("#w-params") == "4,563" and "1,523" in side(page)
+    assert page.locator(".guard:visible").count() == 1 and "지워" not in page.inner_text(".guard:visible")
+    page.click('.guard:visible [data-do="apply"]')
+    assert "4,563" in side(page) and page.locator(".guard:visible").count() == 0
+    train(page, 20)
+    go(page, 1)
+    page.click('#w-samples [data-sample="날씨"]')  # 글을 보류한 채 설계를 새로 만든다
+    go(page, 3)
+    page.click('#w-size [data-value="8"]')
+    page.click('.guard:visible [data-do="apply"]')
+    go(page, 1)
+    assert "19종" in side(page) and page.locator(".guard:visible").count() == 1
+    page.click('.guard:visible [data-do="cancel"]')
+    assert page.input_value("#w-text") == ANIMALS and page.locator(".guard:visible").count() == 0
+
+
+def check_details(page):
+    fresh(page, "가나다라")
+    train(page, 5)  # 몇 번만 학습해도 지금 쓴 글이 보인다
+    go(page, 5)
+    assert page.inner_text("#w-now") != ""
+    train(page, 200)
+    go(page, 7)
+    page.keyboard.press("r")  # 학습 화면 밖에서는 R로 지워지지 않는다
+    assert steps(page) == 205
+    page.click("#w-write")
+    assert page.locator("#w-out > div").count() == 3
+    train(page, 10)  # 더 학습하면 예전 모델이 쓴 글은 치운다
+    go(page, 7)
+    assert page.locator("#w-out > div").count() == 0
+    go(page, 5)
+    page.click("#w-train")
+    page.wait_for_timeout(300)
+    page.keyboard.press("Space")
+    assert "멈췄어요" in page.locator("#log > div").nth(-2).inner_text()
+    line = "가나다라마바사아자차카타파하거너더러머버서어저처커터퍼허고노"  # 30글자
+    fresh(page, line)
+    train(page, 300)
+    go(page, 7)
+    page.click("#w-write")
+    assert f"{line} 데이터에 있던 문장" in page.inner_text("#w-out")
+
+
 def check_bad_files(page):
     fresh(page)
     train(page, 20)
@@ -448,7 +500,7 @@ def check_big_model_stops(page):
 
 
 CHECKS = (check_menu, check_data, check_tokens, check_design, check_hand, check_train, check_blowup,
-          check_attention, check_finish, check_guard, check_bad_files, check_shortcuts, check_layout, check_big_model_stops)
+          check_attention, check_finish, check_guard, check_unapplied, check_details, check_bad_files, check_shortcuts, check_layout, check_big_model_stops)
 
 
 def take_shots(page, folder):

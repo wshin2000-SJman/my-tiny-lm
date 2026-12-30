@@ -12,6 +12,8 @@ function createWorkshop(lm, app) {
   const MAX_FILE = 2e6;
   const NO_NAME = '이름 없는 모델';
   const FORGET = '적용하면 지금까지 학습한 내용이 지워집니다.';
+  const NO_LETTERS = '한 글자도 쓰지 않고 문장을 끝냈습니다';
+  const NOT_YET = '지금 화면에 보이는 내용은 아직 모델에 적용하지 않았습니다.';
 
   // draftText, draftDesign: 화면에서 고르는 중인 값. 학습한 모델이 있으면 [새로 만들기]를 눌러야 모델에 적용된다.
   const state = {
@@ -76,9 +78,11 @@ function createWorkshop(lm, app) {
     render();
   }
 
+  // 학습 전에는 바꾸는 대로 적용되지만, 보류한 채 학습 전으로 돌아오면 화면과 모델이 다를 수 있다.
+  // 그래서 학습했는지가 아니라 화면과 모델이 다른지를 본다.
   const guards = {
     text: {
-      needed: () => state.count > 0 && normalizeLines(state.draftText) !== w.text && !inspectText(normalizeLines(state.draftText)).reason,
+      needed: () => normalizeLines(state.draftText) !== w.text && !inspectText(normalizeLines(state.draftText)).reason,
       apply() { build(state.draftText, w.design); },
       cancel() {
         state.draftText = w.text;
@@ -86,7 +90,7 @@ function createWorkshop(lm, app) {
       }
     },
     design: {
-      needed: () => state.count > 0 && !sameDesign(state.draftDesign, w.design),
+      needed: () => !sameDesign(state.draftDesign, w.design),
       apply() { build(w.text, state.draftDesign); },
       cancel() { state.draftDesign = { ...w.design }; }
     },
@@ -103,14 +107,17 @@ function createWorkshop(lm, app) {
       box.hidden = !needed;
       if (!needed) return;
       const word = box.dataset.guard === 'file' ? '파일 열기' : '새로 만들기';
-      box.innerHTML = `<p>${FORGET}</p><div class="keys"><button data-do="apply">${word}</button><button data-do="cancel">그대로 두기</button>` +
+      box.innerHTML = `<p>${state.count > 0 ? FORGET : NOT_YET}</p><div class="keys"><button data-do="apply">${word}</button><button data-do="cancel">그대로 두기</button>` +
         `${state.saved ? '' : '<button data-do="save">지금 모델 저장</button>'}</div>`;
     });
   }
 
   // ---------- 화면 옮기기 ----------
   function showPage(page) {
-    if (page !== TRAIN) player.pause();
+    if (page !== TRAIN && player.playing) {
+      player.pause();
+      app.print(`화면을 옮겨서 학습을 멈췄어요. 지금까지 ${total(state.count)}번 고쳤어요.`);
+    }
     state.page = page;
     seen.add(page);
     showPages(STAGE, page);
@@ -144,8 +151,9 @@ function createWorkshop(lm, app) {
     state.count += 1;
     state.saved = false;
     state.quizzes = null;
+    state.out = [];
     history.push({ count: state.count, loss });
-    if (state.count % 10 === 0) state.now = w.write(WRITE_LEN);
+    if (state.now === '' || state.count % 10 === 0) state.now = w.write(WRITE_LEN);
   }
 
   function startTraining() {
@@ -179,9 +187,9 @@ function createWorkshop(lm, app) {
 
   // ---------- 글쓰기 ----------
   function judge(line) {
-    if (line === '') return '첫 글자부터 문장을 끝냈습니다';
-    if ([...line].length === WRITE_LEN) return `${WRITE_LEN}글자에서 멈췄습니다`;
-    return w.text.split('\n').includes(line) ? '데이터에 있던 문장' : '새로 지은 문장';
+    if (line === '') return NO_LETTERS;
+    if (w.text.split('\n').includes(line)) return '데이터에 있던 문장';
+    return [...line].length === WRITE_LEN ? `${WRITE_LEN}글자에서 멈췄습니다` : '새로 지은 문장';
   }
 
   function write(letter) {
@@ -232,7 +240,7 @@ function createWorkshop(lm, app) {
     curve.slice(1).forEach(history.push);
     $('w-text').value = text;
     $('w-name').value = name;
-    app.print(`"${name}"을 열었어요. ${total(count)}번 고친 모델이에요.`);
+    app.print(`모델을 열었어요: ${name} (${total(count)}번 고침)`);
   }
 
   // ---------- 그리기 ----------
@@ -256,7 +264,7 @@ function createWorkshop(lm, app) {
       few: '서로 다른 글자가 두 종류 이상 있어야 합니다.',
       long: `글이 깁니다. ${letters - WORK_LIMITS.letters}글자를 줄여 주세요.`,
       many: `글자 종류가 많습니다. ${kinds - WORK_LIMITS.kinds}종을 줄여 주세요.`
-    }[reason] + ' 고칠 때까지는 바로 전의 글을 씁니다.';
+    }[reason] + ' 고칠 때까지 모델은 바로 전에 넣은 글로 배웁니다.';
   }
 
   // 정답으로 나온 횟수가 많은 글자부터 [번호, 횟수]
@@ -280,10 +288,10 @@ function createWorkshop(lm, app) {
   function renderDesign() {
     const { context, size, attention } = state.draftDesign;
     $('w-context').innerHTML = CONTEXTS.map(n => choice(n, `${n}개`, n === context)).join('');
-    $('w-attention').innerHTML = choice(1, '넣기: 중요한 글자를 골라 봄', attention, context === 1) + choice(0, '빼기: 자리대로 모두 봄', !attention);
+    $('w-attention').innerHTML = choice(1, '넣기: 중요한 글자를 골라 봄', attention, context === 1) + choice(0, '빼기: 고르지 않고 모두 봄', !attention);
     $('w-attention-note').hidden = context !== 1;
     $('w-size').innerHTML = SIZES.map(n => choice(n, `${n}개`, n === size)).join('');
-    $('w-flow').innerHTML = [`앞 글자 ${context}개`, `글자마다 숫자 ${size}개`, attention ? '어텐션' : '자리대로 섞기', `글자 ${w.vocab.length}종의 점수`, '확률']
+    $('w-flow').innerHTML = [`앞 글자 ${context}개`, `글자마다 숫자 ${size}개`, attention ? '어텐션' : '모두 섞기', `글자 ${w.vocab.length}종의 점수`, '확률']
       .map((text, i) => `<span${i === 2 && attention ? ' class="on"' : ''}>${text}</span>`).join('→');
     $('w-params').textContent = total(w.size(state.draftDesign, w.vocab.length));
   }
@@ -315,7 +323,7 @@ function createWorkshop(lm, app) {
     $('w-loss').textContent = w.loss().toFixed(3);
     $('w-steps').textContent = total(state.count);
     $('w-first').textContent = state.first;
-    $('w-now').textContent = state.count === 0 ? '아직 학습 전입니다' : state.now;
+    $('w-now').textContent = state.count === 0 ? '아직 학습 전입니다' : state.now || `(${NO_LETTERS})`;
     drawCurve(history.list, state.count, [{ value: handLoss(), label: tuned() ? '손으로 맞춘 손실' : '학습 전 손실' }]);
   }
 
@@ -326,9 +334,9 @@ function createWorkshop(lm, app) {
       state.quizzes = pickQuizzes(w);
       choose(0);
     }
-    const why = !attention ? ['어텐션을 뺀 모델이라 볼 글자를 고르지 않습니다. 앞 글자를 자리대로 모두 봅니다. 어텐션을 넣은 모델을 만들면 이 화면을 쓸 수 있습니다.', DESIGN]
+    const why = !attention ? ['어텐션을 뺀 모델은 앞 글자를 고르지 않고 모두 봅니다. 어텐션을 넣은 모델을 만들면 이 화면을 쓸 수 있습니다.', DESIGN]
       : state.count === 0 ? ['아직 학습 전이라 모델이 어디를 봐야 할지 모릅니다. 먼저 자동 학습을 해 주세요.', TRAIN]
-        : state.quizzes.length === 0 ? ['지금 모델에는 낼 문제가 없습니다. 바로 앞 글자만 봐도 풀리는 글이거나 학습이 모자란 경우입니다. 200번쯤 더 학습시켜도 그대로라면 동물 샘플로 바꿔 보세요.', state.count < 200 ? TRAIN : DATA]
+        : state.quizzes.length === 0 ? ['지금 모델에는 낼 문제가 없습니다. 바로 앞 글자만 봐도 풀리는 글이거나 학습이 모자란 경우입니다. 200번쯤 더 학습시켜 보세요. 그래도 달라지지 않으면 5-5에서 [R] 처음을 눌러 새 시작값으로 다시 학습시키거나, 5-1에서 동물 샘플을 넣어 보세요.', state.count < 200 ? TRAIN : DATA]
           : null;
     $('w-no-quiz').hidden = !why;
     $('w-quiz').hidden = $('w-clear').hidden = Boolean(why);
@@ -422,7 +430,7 @@ function createWorkshop(lm, app) {
     renderPick();
     const { ratios } = w.look(quizNow());
     const best = ratios.indexOf(Math.max(...ratios));
-    app.print(`모델은 "${mark(w.vocab[w.clues(quizNow())[best]])}"를 가장 많이 봤어요(${percent(ratios[best])}).`);
+    app.print(`모델이 가장 많이 본 글자예요: "${mark(w.vocab[w.clues(quizNow())[best]])}" (${percent(ratios[best])})`);
   }
 
   // ---------- 완성 ----------
@@ -523,6 +531,7 @@ function createWorkshop(lm, app) {
   return {
     ownText: true, intro: '데이터부터 넣어 볼까요? [Space]를 누르면 다음 화면으로 넘어가요.',
     openPage, pageCount: PAGES.length, onText() {}, render, step, togglePlay, reset, train, write, setRate: rate.set,
-    save, open: () => $('w-file').click(), playing: () => player.playing, pause: player.pause, status
+    resetKey: () => state.page === TRAIN, // 다른 화면에서 R(ㄱ)을 잘못 눌러 학습한 모델을 잃지 않게 한다
+    save, open:() => $('w-file').click(), playing: () => player.playing, pause: player.pause, status
   };
 }
