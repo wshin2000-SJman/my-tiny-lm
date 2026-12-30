@@ -263,12 +263,13 @@ pub extern "C" fn mlp_inspect(pos: usize) -> usize {
     }))
 }
 
-/// 한 위치의 계산 과정: 점수 pos+1 · 비율 pos+1 · 섞은 결과 8 · h 8 · 확률 V
+/// 한 위치의 계산 과정: 점수 pos+1 · 비율 pos+1 · 섞은 결과 8 · h 8 · 확률 V · 질문 8 · 이름표 (pos+1)×8 · 내용 (pos+1)×8
 #[unsafe(no_mangle)]
 pub extern "C" fn attention_inspect(pos: usize) -> usize {
     write_len(with_models(|m| {
         let f = m.attention.forward(pos);
-        [f.match_scores, f.ratios, f.mixed, f.h, softmax(&f.scores)].concat()
+        let probs = softmax(&f.scores);
+        [f.match_scores, f.ratios, f.mixed, f.h, probs, f.query, f.keys.concat(), f.values.concat()].concat()
     }))
 }
 

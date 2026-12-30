@@ -291,11 +291,11 @@ function createBigram(lm, app) {
         ? `점수를 고치고 다시 예측하니, 정답에 준 확률이 ${percent(p)}에서 ${percent(state.after.probs[d.col])}로 바뀌었습니다.`
         : '아직 고치지 않았습니다. [Space]를 누르면 고칩니다.');
     $('fix-now').textContent = fixed ? '[Space] 다음 글자 쌍으로 다시' : '[Space] 점수 고치기';
-    fillLive(d, a, b, other);
+    fillExamples(d, a, b, other);
   }
 
   // 상자 밖 설명의 예시도 같은 숫자로 채운다. 채울 자리는 index.html의 data-live에 이름으로 적어 둔다.
-  function fillLive(d, a, b, other) {
+  function fillExamples(d, a, b, other) {
     const v = lm.vocab.length;
     const p = d.probs[d.col];
     const loss = -Math.log(p);
@@ -312,7 +312,7 @@ function createBigram(lm, app) {
       other: show(lm.vocab[other]), otherChance: percent(d.probs[other]), otherP: d.probs[other].toFixed(3),
       drop: `${loss.toFixed(digits)} → ${raised.toFixed(digits)}`, dropSize: String(Number((0.1 * (1 - p)).toPrecision(1)))
     };
-    document.querySelectorAll('#ch1 [data-live]').forEach(el => { el.textContent = live[el.dataset.live]; });
+    fillLive($('ch1'), live);
     $('softmax-example').innerHTML = '<tr><th>글자</th><th>점수</th><th>① 양수로 바꾼 값</th><th>② 합으로 나눈 확률</th></tr>' +
       [...weights].map((w, i) => `<tr><th>${name(i)}</th><td>${signed(w)}</td><td>${power(w)}</td><td>${percent(d.probs[i])}</td></tr>`).join('') +
       `<tr><th>합</th><td></td><td>${total}</td><td>100%</td></tr>`;
@@ -395,18 +395,17 @@ function createBigram(lm, app) {
     drawCurve(history.list, state.count, [{ value: floor, label: '최저' }]);
 
     // 다음 글자가 여러 개인 글자가 있으면 손실이 0이 될 수 없다.
-    const nexts = lm.vocab.map((_, r) => [...new Set(lm.pairs.filter(([a]) => a === r).map(([, b]) => b))]);
-    const unsure = nexts.findIndex(list => list.length > 1);
-    $('floor-why').textContent = unsure === -1
+    const unsure = findUnsure(lm);
+    $('floor-why').textContent = !unsure
       ? '이 글은 앞 글자만 알면 다음 글자가 하나로 정해집니다. 그래서 손실이 0에 가까워집니다.'
-      : `"${show(lm.vocab[unsure])}" 다음에 오는 글자가 여러 개입니다(${nexts[unsure].map(i => show(lm.vocab[i])).join(', ')}). ` +
+      : `"${show(lm.vocab[unsure.id])}" 다음에 오는 글자가 여러 개입니다(${unsure.nexts.map(i => show(lm.vocab[i])).join(', ')}). ` +
         '앞 글자 하나만 봐서는 다음에 무슨 글자가 올지 완전히 예측할 순 없습니다. ' +
         `그래서 아무리 오래 학습해도 손실은 특정 값 (예시의 경우 ${floor.toFixed(3)}) 아래로 내려가지 않습니다. ` +
         '손실을 더 낮추려면 (정확도를 더 높이려면) 앞 글자를 더 많이 봐야 합니다. 이 문제는 다음 단계인 신경망에서 다루겠습니다.';
-    $('bridge-why').textContent = unsure === -1
+    $('bridge-why').textContent = !unsure
       ? '지금 글은 앞 글자 하나만 봐도 다음 글자를 맞힐 수 있어요. 하지만 "나는 나비 나무"라면 "나" 다음은 "는", "비", "무" 중 무엇일까요?'
       : '앞 글자 하나만 봐서는 구분할 수 없는 글이 있어요. ' +
-        `지금 글에서 "${show(lm.vocab[unsure])}" 다음은 ${nexts[unsure].map(i => `"${show(lm.vocab[i])}"`).join(', ')} 중 무엇일까요?`;
+        `지금 글에서 "${show(lm.vocab[unsure.id])}" 다음은 ${unsure.nexts.map(i => `"${show(lm.vocab[i])}"`).join(', ')} 중 무엇일까요?`;
   }
 
   // ---------- 단추 ----------

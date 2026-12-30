@@ -116,8 +116,8 @@
       case 'go': {
         const [stage, page] = String(arg).split('-').map(Number);
         const target = chapters[stage - 1];
-        if (page && page > (target.pages?.length ?? 0)) {
-          warn(target.pages ? `${stage}단계의 작은 메뉴는 ${stage}-1부터 ${stage}-${target.pages.length}까지예요.` : `${stage}단계에는 작은 메뉴가 없어요. go ${stage}로 옮겨 주세요.`);
+        if (page && page > target.pages.length) {
+          warn(`${stage}단계의 작은 메뉴는 ${stage}-1부터 ${stage}-${target.pages.length}까지예요.`);
           break;
         }
         // 같은 단계 안에서는 재생을 멈추지 않는다. 학습하며 표가 바뀌는 모습을 볼 수 있다.

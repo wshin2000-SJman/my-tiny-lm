@@ -48,13 +48,13 @@ pub struct Forward {
     ids: Vec<usize>,
     /// 글자 임베딩 + 위치 임베딩. 어디를 볼지 정하는 q와 k에만 쓴다.
     placed: Vec<Vec<f64>>,
-    query: Vec<f64>,
-    keys: Vec<Vec<f64>>,
+    pub query: Vec<f64>,
+    pub keys: Vec<Vec<f64>>,
     /// 점수 q·k / √d
     pub match_scores: Vec<f64>,
     /// 점수를 소프트맥스로 바꾼 비율. 합이 1이다.
     pub ratios: Vec<f64>,
-    values: Vec<Vec<f64>>,
+    pub values: Vec<Vec<f64>>,
     /// 비율대로 섞은 v
     pub mixed: Vec<f64>,
     /// 지금 글자의 임베딩 + mixed

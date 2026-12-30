@@ -102,6 +102,15 @@ test('어텐션은 어려운 예문도 배운다', () => {
   assert.equal(f.ratios.length, 5);
   assert.ok(Math.abs(sum(f.ratios) - 1) < 1e-12);
   assert.deepEqual([...lm.attention.ratios().slice(4 * t, 4 * t + 5)], [...f.ratios]);
+  // 질문과 이름표를 곱해 더하고 √8로 나누면 점수가, 내용을 비율대로 섞으면 섞은 결과가 된다.
+  const row = (all, j) => [...all.slice(j * 8, j * 8 + 8)];
+  for (let j = 0; j < 5; j++) {
+    const match = sum(row(f.keys, j).map((k, i) => k * f.query[i])) / Math.sqrt(8);
+    assert.ok(Math.abs(match - f.scores[j]) < 1e-9);
+  }
+  f.mixed.forEach((m, i) => {
+    assert.ok(Math.abs(sum([...f.ratios].map((r, j) => r * row(f.values, j)[i])) - m) < 1e-9);
+  });
 });
 
 test('한 위치만 고치거나 한 단계만 되돌려도 다른 단계는 그대로다', () => {

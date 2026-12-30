@@ -53,8 +53,10 @@ def show_tool(page, selector):
 
 
 def load(page, text):
-    if page.is_visible("#ch1"):
-        show_tool(page, "#text-input")
+    """지금 단계에서 글 칸이 있는 화면을 열고 글을 불러온다."""
+    if not page.is_visible("#text-input"):
+        stage = next((n for n in range(1, 5) if page.is_visible(f"#ch{n}")), 1)  # 5단계는 글을 따로 받는다
+        open_page(page, 5 if stage == 4 else 1, stage)
     page.fill("#text-input", text)
     page.click("#load")
 
@@ -74,9 +76,12 @@ def command(page, line):
     page.press("#cmd", "Enter")
 
 
-def open_page(page, number):
-    """1단계의 작은 메뉴 1-number를 연다."""
-    page.click(f".pages button >> nth={number - 1}")
+def open_page(page, number, stage=1):
+    """작은 메뉴 stage-number를 연다."""
+    button = f'.pages[data-for="{stage - 1}"] button >> nth={number - 1}'
+    if not page.is_visible(button):
+        page.click(f'#tabs [data-chapter="{stage - 1}"]')
+    page.click(button)
 
 
 def pages_text(page, read):
@@ -421,6 +426,7 @@ def check_one_view(page):
     for key in "1234":
         page.keyboard.press(key)
         if key != "1":
+            open_page(page, 2, int(key))
             assert page.locator("math.formula:visible").count() > 0, key
         for width in (1280, 900):
             page.set_viewport_size({"width": width, "height": 900})
@@ -604,7 +610,8 @@ def check_course_menu(page):
     page.click(".course > summary")
     assert page.locator(".course button:visible").count() == 0 and page.is_visible("#ch2")
     page.click(".course > summary")
-    assert page.locator(".course button:visible").count() == 5
+    assert page.locator(".course [data-chapter]:visible").count() == 5
+    assert page.locator(".course .pages:visible").count() == 1  # 지금 단계의 작은 메뉴만 펼쳐진다
     assert page.get_attribute("#tabs [data-chapter] >> nth=1", "aria-pressed") == "true"
     page.keyboard.press("1")
 
@@ -661,7 +668,7 @@ def check_glossary(page):
     page.click(button)
     assert page.locator(".chapter:visible").count() == 1 and page.is_visible("table.glossary")
     assert page.locator("#tabs button[aria-pressed='true']:visible").all_inner_texts() == ["99_용어 사전"]
-    assert page.locator(".glossary tbody tr:visible").count() == 9
+    assert page.locator(".glossary tbody tr:visible").count() == 17
     assert all(text.strip() for text in page.locator(".glossary tbody th, .glossary tbody td").all_inner_texts())
     assert log_lines(page)[-1] == "$ go 99  # 용어 사전"
     assert page.locator(".guide:visible").count() == 1 and not page.is_visible("#text-input")
@@ -746,8 +753,8 @@ def check_pages(page):
     assert "1-3" in page.locator(OPEN_PAGE).inner_text()
     command(page, "go 1-9")
     assert "1-7까지" in told(page)
-    command(page, "go 2-1")
-    assert page.is_visible("#ch1") and "작은 메뉴가 없어요" in told(page)
+    command(page, "go 4-6")
+    assert page.is_visible("#ch1") and "4-5까지" in told(page)
     leave_command(page)
     page.click("#reset")
     open_page(page, 1)
@@ -788,11 +795,26 @@ def check_side_panel(page):
         assert page.locator(".guide:visible").count() == 1 and page.is_visible("#w-side")
         seen.add(page.inner_text(".guide:visible"))
         places.add((page.eval_on_selector("#w-next", top), page.eval_on_selector("#log", top)))
-    assert len(seen) == 14 and len(places) == 1, places
     assert log_lines(page)[-2:] == ["$ go 5-6  # 어텐션", "$ go 5-7  # 완성"]  # 화면 이동은 한 줄로 남는다
-    for stage in (2, 3, 4):
-        command(page, f"go {stage}")
-        assert page.locator(".guide:visible").count() == 1 and page.is_visible("#text-input")
+    for stage, p in ((2, "n"), (3, "a")):
+        tools = ["#text-input", f"#{p}-lr", f"#{p}-train", f"#{p}-speed", f"#{p}-generate"]
+        where = {1: tools[:1], 6: tools[1:2], 7: tools[1:4], 8: tools[1:]}
+        for number in range(1, 9):
+            command(page, f"go {stage}-{number}")
+            assert [t for t in tools if page.is_visible(t)] == where.get(number, []), (stage, number)
+            assert page.locator(".guide:visible").count() == 1
+            seen.add(page.inner_text(".guide:visible"))
+            places.add((page.eval_on_selector(f"#{p}-step", top), page.eval_on_selector("#log", top)))
+    tools = ["#text-input", "#d-examples", "#d-inputs", "#d-descend", "#d-verify"]
+    where = {2: tools[1:3], 3: tools[1:3], 4: tools[1:4], 5: ["#text-input", "#d-verify"]}
+    for number in range(1, 6):
+        command(page, f"go 4-{number}")
+        assert [t for t in tools if page.is_visible(t)] == where.get(number, []), number
+        assert page.locator(".guide:visible").count() == 1
+        seen.add(page.inner_text(".guide:visible"))
+        # 예제마다 슬라이더 수가 달라 기록 칸은 밀릴 수 있다. 버튼 자리만 확인한다.
+        places.add((page.eval_on_selector("#d-step", top), max(log for _, log in places)))
+    assert len(seen) >= 33 and len(places) == 1, (len(seen), places)
     command(page, "go 1-1")
     leave_command(page)
     page.click("#reset")

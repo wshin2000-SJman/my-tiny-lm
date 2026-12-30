@@ -10,7 +10,10 @@ const show = ch => (ch === ' ' ? '␣' : ch);
 const mark = ch => (ch === '\n' ? '↵' : show(ch)); // 줄바꿈은 5단계에만 나온다
 const cell = ch => (ch === ' ' ? '␣ ' : ch); // 한글은 두 칸 폭이라 띄어쓰기 기호 뒤를 채운다
 const signed = (v, digits = 2) => (v < 0 ? '−' : '+') + Math.abs(v).toFixed(digits);
-const plain = (v, digits = 3) => (v < 0 ? '−' : '') + Math.abs(v).toFixed(digits);
+const plain = (v, digits = 3) => {
+  const text = Math.abs(v).toFixed(digits);
+  return (v < 0 && Number(text) !== 0 ? '−' : '') + text; // −0.000으로 적지 않는다
+};
 const percent = v => (v * 100).toFixed(1) + '%';
 const bar = v => '█'.repeat(Math.round(v * 12)).padEnd(12, '░');
 const escape = ch => ch.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
@@ -51,6 +54,18 @@ const story = {
     ? `아직 공부를 시작하지 않았어요. 지금 평균 벌점(손실)은 ${now.toFixed(3)}점이에요.`
     : `${count}번 고치는 동안 평균 벌점(손실)이 ${first.toFixed(3)}점에서 ${now.toFixed(3)}점이 됐어요.`)
 };
+
+// 설명 속 예시를 지금 글과 계산에 맞춘다. 채울 자리는 HTML의 data-live에 이름으로 적어 둔다.
+function fillLive(root, values) {
+  root.querySelectorAll('[data-live]').forEach(el => { el.textContent = values[el.dataset.live]; });
+}
+
+// 글에서 다음 글자가 여러 가지인 첫 글자를 찾는다. 앞 글자 하나로는 맞힐 수 없는 자리다.
+function findUnsure(lm) {
+  const nexts = lm.vocab.map((_, r) => [...new Set(lm.pairs.filter(([a]) => a === r).map(([, b]) => b))]);
+  const id = nexts.findIndex(list => list.length > 1);
+  return id === -1 ? null : { id, nexts: nexts[id] };
+}
 
 // 지금 계산한 카드가 가려져 있으면 중앙 칸을 스크롤해 보여준다.
 const revealStage = root => root.querySelector('.stage.now')?.scrollIntoView({ block: 'nearest' });

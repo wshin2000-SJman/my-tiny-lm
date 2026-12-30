@@ -116,10 +116,12 @@
     limit() { return this.lm.wasm.mlp_limit(); }
 
     // 파라미터를 묶음별로 나눈다. 임베딩의 마지막 줄은 빈자리(∅)다.
-    parts() {
+    split(flat) {
       const v = this.lm.vocab.length;
-      return split(this.params(), { embed: (v + 1) * 2, hidden: 48, hiddenBias: 8, out: v * 8, outBias: v });
+      return split(flat, { embed: (v + 1) * 2, hidden: 48, hiddenBias: 8, out: v * 8, outBias: v });
     }
+
+    parts() { return this.split(this.params()); }
 
     inspect(pos) {
       const v = this.lm.vocab.length;
@@ -141,7 +143,8 @@
 
     inspect(pos) {
       return split(this.lm.output(this.lm.wasm.attention_inspect(pos)),
-        { scores: pos + 1, ratios: pos + 1, mixed: 8, h: 8, probs: this.lm.vocab.length });
+        { scores: pos + 1, ratios: pos + 1, mixed: 8, h: 8, probs: this.lm.vocab.length,
+          query: 8, keys: (pos + 1) * 8, values: (pos + 1) * 8 });
     }
   }
 
