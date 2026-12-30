@@ -55,7 +55,7 @@ function createAttention(lm, app) {
       const at = parts.embed.length + parts.place.length + parts.query.length + parts.key.length + index;
       const [w, g] = [d.params[at], d.grad[at]];
       $('a-fix-numbers').innerHTML = '<div class="muted">예: V에서 기울기가 가장 큰 값</div>' + formula(
-        mn(plain(w)) + mo('−') + mn(lr) + mo('×') + mo('(') + mn(plain(g)) + mo(')') + mo('≈') + mn(plain(fixed ? after.params[at] : w - Number(lr) * g)));
+        mn(plain(fixed ? after.params[at] : w - Number(lr) * g)) + mo('←') + mn(plain(w)) + mo('−') + mn(lr) + mo('×') + mo('(') + mn(plain(g)) + mo(')'));
 
       drawTable(d.pos, d.ratios);
       $('a-top').textContent = `"${letter(d.pos)}"(${d.pos + 1}번째) 다음을 맞힐 때 가장 많이 보는 글자는 "${letter(top)}"(${top + 1}번째)입니다. 비율은 ${percent(d.ratios[top])}입니다.`;

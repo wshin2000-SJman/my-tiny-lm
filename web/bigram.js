@@ -261,8 +261,8 @@ function createBigram(lm, app) {
         ? `<div class="muted">이 글자 쌍의 손실</div><div>${d.loss.toFixed(3)} → <span class="ok">${state.after.loss.toFixed(3)}</span></div>` +
           `<div class="muted">평균 손실</div><div>${d.mean.toFixed(3)} → ${state.after.mean.toFixed(3)}</div>`
         : `<div class="muted">다음에 고칠 값입니다</div>`);
-    $('fix-numbers').innerHTML = formula(
-      mn(plain(w)) + mo('−') + mn(fixed ? state.after.lr : lrText()) + mo('×') + mo('(') + mn(plain(g, learningRate() < 10 ? 3 : 5)) + mo(')') + mo('≈') + mn(plain(newWeight)));
+    $('fix-numbers').innerHTML = formula(mn(plain(newWeight)) + mo('←') +
+      mn(plain(w)) + mo('−') + mn(fixed ? state.after.lr : lrText()) + mo('×') + mo('(') + mn(plain(g, learningRate() < 10 ? 3 : 5)) + mo(')'));
     $('mean-rose').hidden = !(fixed && state.after.mean > d.mean);
   }
 

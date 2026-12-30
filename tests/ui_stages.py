@@ -118,6 +118,24 @@ def check_loss_goes_down(page):
     page.keyboard.press("r")
 
 
+def check_formula_order(page):
+    """수식 아래의 숫자는 수식과 같은 순서로 놓인다. 1-4는 확률 − 목표 = 기울기, 수정은 새 값 ← 지금 값 − 학습률 × 기울기다."""
+    load(page, EASY)
+    num = r"(−?[\d.]+)"
+    value = lambda s: float(s.replace("−", "-"))
+    page.keyboard.press("1")
+    open_page(page, 4)
+    assert page.text_content("#ch1 .stage:visible math.formula").startswith("pc−yc=")
+    p, y, g = map(value, re.fullmatch(rf"{num}−{num}={num}", page.text_content("#grad-numbers math")).groups())
+    assert abs(p - y - g) < 0.002
+    for key, box in (("1", "#fix-numbers"), ("2", "#n-fix-numbers"), ("3", "#a-fix-numbers")):
+        page.keyboard.press(key)
+        text = page.text_content(f"{box} math")
+        new, old, lr, g = map(value, re.fullmatch(rf"{num}←{num}−{num}×\({num}\)", text).groups())
+        assert abs(new - (old - lr * g)) < 0.005, (key, text)
+    page.keyboard.press("r")
+
+
 def check_guides(page):
     """핵심 질문, 다음 단계 단추, 글쓰기 안내, 범례."""
     load(page, EASY)
@@ -413,7 +431,7 @@ def check_terms(page):
         assert "벌점" not in expert_text(page)
 
 
-CHECKS = (check_tabs, check_stories, check_loss_goes_down, check_guides, check_mlp_steps,
+CHECKS = (check_tabs, check_stories, check_loss_goes_down, check_formula_order, check_guides, check_mlp_steps,
           check_mlp_learns, check_mlp_drag, check_token_pick, check_attention_steps,
           check_attention_learns, check_layout, check_step_and_card_together, check_longest_stays_smooth, check_lr_blowup, check_blowup_is_undone,
           check_table_matches_sentence, check_log_keeps_even_spacing, check_drag_survives_tab_change, check_playground,

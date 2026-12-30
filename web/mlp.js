@@ -47,7 +47,7 @@ function createMlp(lm, app) {
       const [w, g] = [d.params[index], d.grad[index]];
       const next = fixed ? after.params[index] : w - Number(lr) * g;
       $('n-fix-numbers').innerHTML = `<div class="muted">예: "${names[2]}"의 첫 번째 임베딩 값</div>` + formula(
-        mn(plain(w)) + mo('−') + mn(lr) + mo('×') + mo('(') + mn(plain(g)) + mo(')') + mo('≈') + mn(plain(next)));
+        mn(plain(next)) + mo('←') + mn(plain(w)) + mo('−') + mn(lr) + mo('×') + mo('(') + mn(plain(g)) + mo(')'));
 
       drawPlane();
       const unused = lm.vocab.filter((_, i) => !lm.hasData(i)).map(ch => `"${show(ch)}"`);
