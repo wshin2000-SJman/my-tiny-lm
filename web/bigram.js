@@ -2,13 +2,14 @@
 function createBigram(lm, app) {
   const LR_WARNING = 7; // 글에 따라 이쯤부터 손실이 튀기 시작한다
   const SLIDER_LIMIT = 5;
+  const MAX_WRITTEN = 5; // 1-7 창에 남겨 둘 글의 수
 
   // view: 네 카드에 무엇을 보여줄지.
   //   'step' 글자 쌍 하나를 단계별로, 'all' 고른 행을 모든 글자 쌍의 평균 기준으로
   const state = {
     view: 'step', pair: 0, stage: -1, before: null, after: null,
     row: 0, col: 0, handLoss: null,
-    count: 0, firstLoss: 0, firstSamples: [], problem: ''
+    count: 0, firstLoss: 0, firstSamples: [], written: [], problem: ''
   };
   const history = createLog(MAX_POINTS);
 
@@ -60,6 +61,8 @@ function createBigram(lm, app) {
     state.firstLoss = lm.meanLoss();
     history.reset({ count: 0, loss: state.firstLoss, single: false });
     state.firstSamples = lm.vocab.map((_, i) => lm.generate(i, SAMPLE_LEN));
+    state.written = [];
+    renderWritten();
   }
 
   function onText() {
@@ -148,7 +151,20 @@ function createBigram(lm, app) {
   function write(ch) {
     if (ch !== null) $('start').value = lm.vocab.indexOf(ch);
     const start = Number($('start').value);
-    printSample(app, lm, state.firstSamples[start], lm.generate(start, SAMPLE_LEN));
+    const text = lm.generate(start, SAMPLE_LEN);
+    printSample(app, lm, state.firstSamples[start], text);
+    state.written = [{ text, count: state.count, note: stopReason(lm, text) }, ...state.written].slice(0, MAX_WRITTEN);
+    renderWritten();
+    $('written').parentElement.scrollIntoView({ block: 'nearest' });
+  }
+
+  // 최근에 쓴 글을 위에 둔다. 멈춘 까닭은 방금 쓴 글에만 적는다.
+  function renderWritten() {
+    $('written').innerHTML = state.written.length === 0
+      ? '<p class="muted">아직 쓴 글이 없습니다. 오른쪽 [이어 쓰기]를 누르면 여기에 나옵니다. 학습하기 전과 후에 한 번씩 눌러 비교해 보세요.</p>'
+      : state.written.map(({ text, count, note }, i) =>
+        `<div class="line${i === 0 ? ' ok' : ''}"><span class="muted">수정 ${count}회</span><span>${escape(text)}</span></div>` +
+        (i === 0 ? `<p class="muted small">${escape(note)}</p>` : '')).join('');
   }
 
   function tick() {

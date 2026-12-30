@@ -367,6 +367,32 @@ def check_write(page):
     assert log_lines(page)[-2].split(maxsplit=1)[1].startswith("나")
 
 
+def check_written(page):
+    """[이어 쓰기]로 쓴 글이 1-7의 창에 최근 것부터 쌓인다. 기록에 적힌 글과 같다."""
+    page.click("#reset")
+    open_page(page, 7)
+    rows = page.locator("#written .line")
+    assert rows.count() == 0 and "[이어 쓰기]" in page.inner_text("#written")
+    page.select_option("#start", "0")
+    page.click("#generate")
+    first = rows.first.inner_text()
+    assert first.startswith("수정 0회") and first.endswith(log_lines(page)[-2].split(maxsplit=1)[1])
+    command(page, "train 50")
+    page.wait_for_function("document.getElementById('count').textContent === '50'")
+    leave_command(page)
+    page.click("#generate")
+    assert rows.count() == 2 and rows.first.inner_text().startswith("수정 50회") and rows.last.inner_text() == first
+    assert page.locator("#written").evaluate("""e => {
+        const [a, b] = [e.getBoundingClientRect(), document.getElementById('viewer').getBoundingClientRect()];
+        return a.top >= b.top && a.bottom <= b.bottom + 1;
+    }""")  # 누르면 창이 화면 안에 보인다
+    for _ in range(6):
+        page.click("#generate")
+    assert rows.count() == 5  # 최근 다섯 개만 남긴다
+    page.click("#reset")
+    assert rows.count() == 0
+
+
 def check_explanations(page):
     assert page.locator("#ch1 details.real-llm").count() == 9
     assert page.locator("details.real-llm:not([open])").count() == 0
@@ -411,7 +437,8 @@ def check_one_view(page):
     assert shown == 5
     assert page.locator("details.real-llm[open]").count() == 0
     page.click("#ch1 .real-llm:visible summary")
-    assert page.locator("details.real-llm[open] p:visible").count() == 1
+    assert page.locator("details.real-llm[open]").count() == 1
+    assert page.locator("details.real-llm[open] p").first.is_visible()
     open_full(page)  # 다음 시험은 다시 모두 펼친 상태에서 돈다
 
 
@@ -773,7 +800,7 @@ def check_side_panel(page):
 
 CHECKS = (check_side_panel, check_pages, check_about, check_train, check_commands, check_log, check_course_menu, check_glossary, check_live_text, check_one_view, check_story, check_page, check_text, check_hand, check_loss_beside_table, check_steps, check_play, check_bad_text_while_playing,
           check_hand_drag, check_large_weight_arrow, check_lr_warning, check_focus,
-          check_single_loop, check_write, check_explanations)
+          check_single_loop, check_write, check_written, check_explanations)
 
 
 def take_shots(page, folder):
