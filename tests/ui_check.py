@@ -550,6 +550,54 @@ def check_course_menu(page):
     page.keyboard.press("1")
 
 
+def check_live_text(page):
+    """글을 바꾸거나, 다음 글자 쌍으로 넘기거나, 학습하면 설명 속 예시도 상자와 같은 글자와 숫자로 바뀐다."""
+    def follow():
+        open_page(page, 2)
+        cards = [line.split() for line in page.locator("#card-probs > div").all_inner_texts()]
+        rows = [[cell.inner_text() for cell in row.locator("th, td").all()] for row in page.locator("#softmax-example tr").all()]
+        assert [[r[0], r[1], r[3]] for r in rows[1:-1]] == [[c[0], c[1], c[-1]] for c in cards]
+        total = float(rows[-1][2])
+        assert abs(sum(float(r[2]) for r in rows[1:-1]) - total) < 0.1 and f"({rows[-1][2]})" in page.inner_text("#ch1")
+        letter, *_, chance = page.inner_text("#card-probs .ok").split()
+        open_page(page, 3)
+        text, loss = page.inner_text("#ch1"), page.inner_text("#pair-loss")
+        assert f'정답 "{letter}"에 {chance}' in text
+        before, after = re.search(r"\(([\d.]+) → ([\d.]+)\)", text).groups()
+        assert float(after) < float(before) and abs(float(before) - float(loss)) < 0.001
+        assert page.locator("#loss-table .ok").all_inner_texts() == [f"지금 {chance}", loss]
+        open_page(page, 4)
+        text = page.inner_text("#ch1")
+        left, right = page.text_content("#grad-numbers math").split("=")
+        assert f"{left.replace('−', ' − ')} = {right}입니다" in text and f"({right})" in text
+        assert f'정답 토큰 "{letter}"' in text and f"({before} → {after})" in text
+        other = re.search(r'오답 토큰 "(.)": .*? ([\d.]+) − 0 = ([\d.]+)입니다', text)
+        assert other[2] == other[3] and f'정답이 아닌 "{other[1]}": {other[2]} − 0' in text
+        return letter, chance
+
+    load(page, "비 오면 우산 눈 오면 장갑")
+    first = follow()
+    page.keyboard.press("Space")
+    page.keyboard.press("Space")
+    assert follow() != first  # 다음 글자 쌍의 숫자로 바뀐다
+    open_page(page, 6)
+    a, b = re.search(r'"(.)" 다음에 "(.)"', page.text_content("#mode")).groups()
+    assert a != "비" and f'"{a} 다음에 {b}"처럼' in page.text_content("#ch1")
+    open_page(page, 7)
+    assert '"␣" 다음은' in page.inner_text(".bridge:visible")
+    page.click("#reset")
+    command(page, "train 50")
+    page.wait_for_function("document.getElementById('count').textContent === '50'")
+    leave_command(page)
+    follow()
+    show_tool(page, "#text-input")
+    load(page, "가나다")  # 앞 글자만 알면 답이 정해지는 글
+    follow()
+    open_page(page, 7)
+    assert "지금 글은 앞 글자 하나만 봐도" in page.inner_text(".bridge:visible")
+    load(page, "나는 나비 나무")
+
+
 def check_glossary(page):
     """99_용어 사전은 메뉴나 go 99로 열리는 표다. 계산이 없으므로 단축키와 학습 명령은 아무것도 바꾸지 않는다."""
     assert page.locator(".side details:not(.course)").count() == 0  # 메뉴 아래의 접는 목록은 없앴다
@@ -694,7 +742,7 @@ def check_side_panel(page):
     page.click("#reset")
 
 
-CHECKS = (check_side_panel, check_pages, check_about, check_train, check_commands, check_log, check_course_menu, check_glossary, check_one_view, check_story, check_page, check_text, check_hand, check_steps, check_play, check_bad_text_while_playing,
+CHECKS = (check_side_panel, check_pages, check_about, check_train, check_commands, check_log, check_course_menu, check_glossary, check_live_text, check_one_view, check_story, check_page, check_text, check_hand, check_steps, check_play, check_bad_text_while_playing,
           check_hand_drag, check_large_weight_arrow, check_lr_warning, check_focus,
           check_single_loop, check_write, check_explanations)
 

@@ -287,6 +287,31 @@ function createBigram(lm, app) {
         ? `점수를 고치고 다시 예측하니, 정답에 준 확률이 ${percent(p)}에서 ${percent(state.after.probs[d.col])}로 바뀌었습니다.`
         : '아직 고치지 않았습니다. [Space]를 누르면 고칩니다.');
     $('fix-now').textContent = fixed ? '[Space] 다음 글자 쌍으로 다시' : '[Space] 점수 고치기';
+    fillLive(d, a, b, other);
+  }
+
+  // 상자 밖 설명의 예시도 같은 숫자로 채운다. 채울 자리는 index.html의 data-live에 이름으로 적어 둔다.
+  function fillLive(d, a, b, other) {
+    const v = lm.vocab.length;
+    const p = d.probs[d.col];
+    const loss = -Math.log(p);
+    const raised = loss - 0.1 + Math.log(1 - p + p * Math.exp(0.1)); // 정답의 점수만 0.1 올렸을 때의 손실
+    const digits = [3, 5, 7].find(n => loss.toFixed(n) !== raised.toFixed(n)) ?? 3; // 거의 다 배우면 셋째 자리까지는 같아 보인다
+    const weights = d.weights.slice(d.row * v, d.row * v + v);
+    // 가중치가 아주 크면 e의 거듭제곱을 숫자로 적을 수 없어 지수로 적는다.
+    const power = w => (Math.abs(w) < 10 ? Math.exp(w).toFixed(2) : `e^${plain(w, 2)}`);
+    const top = Math.max(...weights);
+    const total = power(top + Math.log(weights.reduce((sum, w) => sum + Math.exp(w - top), 0)));
+    const live = {
+      from: a, answer: b, chance: percent(p), p: p.toFixed(3), loss: loss.toFixed(3), total,
+      grad: plain(Number(p.toFixed(3)) - 1), short: (1 - Number(p.toFixed(3))).toFixed(3),
+      other: show(lm.vocab[other]), otherChance: percent(d.probs[other]), otherP: d.probs[other].toFixed(3),
+      drop: `${loss.toFixed(digits)} → ${raised.toFixed(digits)}`, dropSize: String(Number((0.1 * (1 - p)).toPrecision(1)))
+    };
+    document.querySelectorAll('#ch1 [data-live]').forEach(el => { el.textContent = live[el.dataset.live]; });
+    $('softmax-example').innerHTML = '<tr><th>글자</th><th>점수</th><th>① 양수로 바꾼 값</th><th>② 합으로 나눈 확률</th></tr>' +
+      [...weights].map((w, i) => `<tr><th>${name(i)}</th><td>${signed(w)}</td><td>${power(w)}</td><td>${percent(d.probs[i])}</td></tr>`).join('') +
+      `<tr><th>합</th><td></td><td>${total}</td><td>100%</td></tr>`;
   }
 
   // stage: 풀어 쓸 계산(0 예측 ~ 3 수정)
@@ -368,6 +393,10 @@ function createBigram(lm, app) {
       : `"${show(lm.vocab[unsure])}" 다음에 오는 글자가 여러 개입니다(${nexts[unsure].map(i => show(lm.vocab[i])).join(', ')}). ` +
         `앞 글자 하나만 봐서는 무엇이 올지 구분할 수 없어, 아무리 오래 학습해도 손실이 ${floor.toFixed(3)} 아래로 내려가지 않습니다. ` +
         '더 낮추려면 앞 글자를 더 많이 봐야 합니다. 다음 단계인 신경망에서 할 일입니다.';
+    $('bridge-why').textContent = unsure === -1
+      ? '지금 글은 앞 글자 하나만 봐도 다음 글자를 맞힐 수 있어요. 하지만 "나는 나비 나무"라면 "나" 다음은 "는", "비", "무" 중 무엇일까요?'
+      : '앞 글자 하나만 봐서는 구분할 수 없는 글이 있어요. ' +
+        `지금 글에서 "${show(lm.vocab[unsure])}" 다음은 ${nexts[unsure].map(i => `"${show(lm.vocab[i])}"`).join(', ')} 중 무엇일까요?`;
   }
 
   // ---------- 단추 ----------
