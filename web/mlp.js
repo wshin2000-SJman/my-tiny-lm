@@ -21,7 +21,7 @@ function createMlp(lm, app) {
     $('n-contexts').innerHTML = '<tr><th>앞 3글자</th><th>다음 글자</th></tr>' + rows.map(({ context, target }) =>
       `<tr><td>${context.map((i, at) => `<span class="token${at === 2 ? ' from' : ''}">${chapter.name(i)}</span>`).join('')}</td>` +
       `<td><span class="token to">${chapter.name(target)}</span></td></tr>`).join('') +
-      (all.length > rows.length && unsure ? `<tr><th colspan="2">나머지 ${all.length - rows.length}곳은 줄였습니다</th></tr>` : '');
+      (all.length > rows.length && unsure ? `<tr><th colspan="2">나머지 ${all.length - rows.length}곳은 생략했습니다</th></tr>` : '');
     const same = all.find((a, i) => all.slice(0, i).some(b => b.target !== a.target && String(b.context) === String(a.context)));
     $('n-contexts-why').textContent = !unsure
       ? '이 글은 바로 앞 글자 하나만 봐도 다음 글자가 정해집니다. 앞 3글자를 봐도 마찬가지입니다.'
@@ -41,16 +41,16 @@ function createMlp(lm, app) {
     ends.map(([label, value, kind]) => `<tr><th colspan="3">${label}</th><td class="${kind === 'result' ? 'ok' : ''}" data-${kind}="${value}">${plain(value)}</td></tr>`).join('');
 
   const view = {
-    pages: ['앞 3글자', '임베딩', '은닉층', '예측과 손실', '역전파', '수정', '글자의 자리', '평균 손실'],
+    pages: ['앞 3글자', '임베딩', '은닉층', '예측과 손실', '역전파', '수정', '임베딩 지도', '평균 손실'],
     pageOf: [1, 2, 3, 3, 4, 5],
     guides: [
       '앞 3글자가 어떻게 다른지 살펴봅니다. 학습할 글을 바꿔 봐도 됩니다.',
       '글자가 어떤 숫자로 바뀌었는지 확인하고 [다음]을 누릅니다.',
-      '첫 번째 뉴런의 계산을 따라가 보고 [다음]을 누릅니다.',
+      '첫 번째 뉴런의 계산 과정을 확인하고 [다음]을 누릅니다.',
       '[다음]을 한 번 누르면 예측을, 한 번 더 누르면 손실을 계산합니다.',
-      '책임이 어떻게 넘어가는지 확인하고 [다음]을 누릅니다.',
+      '기울기가 어떻게 전달되는지 확인하고 [다음]을 누릅니다.',
       '학습률로 고치는 폭을 정하고 [다음]을 눌러 숫자를 고칩니다.',
-      '글자를 끌어 옮겨 보고, [P] 재생으로 학습하면 어디로 가는지 지켜봅니다.',
+      '글자를 끌어서 옮겨 보고, [P] 재생으로 학습하면 어디로 움직이는지 봅니다.',
       '[50회 학습]으로 손실을 줄인 뒤 [이어 쓰기]로 글을 쓰게 해 봅니다.'
     ],
     groups: v => [['글자 임베딩(∅ 포함)', v + 1, 2], ['은닉층 가중치 W', 8, 6], ['은닉층 편향 b', 8, 1], ['출력층 가중치 U', v, 8], ['출력층 편향 c', v, 1]],
@@ -66,10 +66,10 @@ function createMlp(lm, app) {
       const [answer, p] = [show(lm.vocab[d.target]), d.probs[d.target]];
       return [
         () => `앞 3글자 "${contextText(d.context)}"를 숫자로 바꿨어요. 글자마다 2개씩, 모두 6개예요.`,
-        () => '뉴런 8개가 그 숫자 6개를 저마다 다르게 섞어서 새 숫자 8개를 만들었어요.',
-        () => `섞은 결과로 다음 글자를 찍어 봤어요. 정답 "${answer}"에 준 확률은 ${percent(p)}예요.`,
+        () => '뉴런 8개가 그 숫자 6개로 각자 계산해서 새 숫자 8개를 만들었어요.',
+        () => `뉴런의 결과로 다음 글자를 예측해 봤어요. 정답 "${answer}"에 준 확률은 ${percent(p)}예요.`,
         () => story.loss(p, d.loss),
-        () => '벌점에서 출발해 거꾸로 따라가며, 어느 숫자가 벌점에 얼마나 영향을 줬는지 따져 책임을 나눴어요. 이것이 역전파예요.',
+        () => '벌점에서 출발해 거꾸로 따라가며, 어느 숫자가 벌점에 얼마나 영향을 줬는지 계산했어요. 이것이 역전파예요.',
         () => `숫자 ${d.params.length}개를 조금씩 고쳤어요! ${story.fixed(p, after.probs[d.target])}`
       ][stage]();
     },
@@ -88,7 +88,7 @@ function createMlp(lm, app) {
       const v = lm.vocab.length;
       const parts = net().split(d.params);
       const [bias, h] = [parts.hiddenBias[0], d.h[0]];
-      $('n-neuron').innerHTML = products(['들어온 숫자', '값', '가중치', '① 곱한 값'],
+      $('n-neuron').innerHTML = products(['입력', '값', '가중치', '① 곱한 값'],
         [...d.x].map((x, i) => [`"${names[i >> 1]}"의 ${i % 2 === 0 ? '첫' : '두'} 번째 값`, x, parts.hidden[i]]),
         [['편향', bias, 'value'], ['② 모두 더한 값', d.sums[0], 'sum'], ['③ tanh에 넣은 결과', h, 'result']]);
       $('n-blame').innerHTML = products(['글자', '점수의 기울기', '가중치', '곱한 값'],
@@ -116,7 +116,7 @@ function createMlp(lm, app) {
       drawPlane();
       const unused = lm.vocab.filter((_, i) => !lm.hasData(i)).map(ch => `"${show(ch)}"`);
       $('n-plane-note').textContent = unused.length === 0 ? ''
-        : `글의 맨 끝에만 있는 글자(${unused.join(', ')})는 앞 글자로 쓰인 적이 없어 학습해도 움직이지 않습니다. 손으로 옮겨도 손실이 그대로입니다.`;
+        : `글의 맨 끝에만 있는 글자(${unused.join(', ')})는 뒤에 이어지는 글자가 없어서 학습해도 움직이지 않습니다. 직접 옮겨도 손실이 바뀌지 않습니다.`;
       const limit = net().limit();
       const bigram = lm.lossFloor();
       $('n-loss-why').textContent = limit > 0.0005

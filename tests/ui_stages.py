@@ -405,21 +405,21 @@ def check_attention_example(page):
     load(page, HARD)
     text = follow(6, ("비", 1))
     assert '"우"(6번째)와 "장"(14번째)는 바로 앞 4글자가 똑같습니다' in text and '"눈"(9번째)' in text
-    assert "아직 덜 배웠습니다" in text
+    assert "아직 학습이 부족합니다" in text
     for _ in range(3):  # 드물게 막히는 시작값이 있다
         play(page, "a", 7000)
         if number(page, "#a-mean-loss") < 0.09:
             break
         page.keyboard.press("r")
     text = follow(6, ("비", 1))
-    assert "아직 덜 배웠습니다" not in text and "몇 번째 자리인지만 알아도" in text
+    assert "아직 학습이 부족합니다" not in text and "몇 번째 글자인지만 알아도" in text
     load(page, EASY)
     text = follow(5, ("는", 2))
     assert "우산" not in page.inner_text("#ch3") and '"무"(8번째)' in text
     load(page, "가나가다")  # 한쪽은 글의 맨 앞이라 단서가 하나뿐이다
     follow(4, ("나", 2))
     load(page, "가가나")  # 글자가 두 종류면 찍어도 절반은 맞는다
-    assert "아직 덜 배웠습니다" in follow(3, ("가", 1))
+    assert "아직 학습이 부족합니다" in follow(3, ("가", 1))
     load(page, "가나다")
     assert "지금 글자만 알아도" in page.inner_text("#a-example")
     load(page, EASY)
@@ -567,7 +567,7 @@ def check_playground(page):
         open_page(page, 2, 4)
         page.click(f"#d-examples button >> nth={kind}")
         page.keyboard.press("r")
-        assert "앞으로 0/" in status() and "아직 계산한 칸이 없습니다" in page.inner_text("#d-forward")
+        assert "순전파 0/" in status() and "아직 계산한 노드가 없습니다" in page.inner_text("#d-forward")
         for _ in range(ops):
             page.keyboard.press("Space")
         assert opened(page).startswith("4-2 ") and page.locator("#d-forward [data-value]").count() == ops
@@ -598,22 +598,22 @@ def check_playground(page):
         assert float(after) < float(before)
         moved = page.eval_on_selector_all("#d-inputs output", "els => els.map(e => Number(e.textContent.replace('−', '-')))")
         assert all(any(abs(p - m) < 0.006 for m in moved) for p in planned), (planned, moved)
-        assert "뒤로 " + f"{ops}/{ops}" in status()  # 옮긴 뒤에도 새 기울기까지 채워 보여준다
+        assert "역전파 " + f"{ops}/{ops}" in status()  # 옮긴 뒤에도 새 기울기까지 채워 보여준다
     set_range(page, "#d-inputs input", 3)
     assert "+3.00" in page.inner_text("#d-inputs")
     page.keyboard.press("r")
-    assert opened(page).startswith("4-2 ") and "앞으로 0/8" in status()
+    assert opened(page).startswith("4-2 ") and "순전파 0/8" in status()
     page.keyboard.press("p")
     page.wait_for_timeout(2100)
-    assert "앞으로 2/8" in status()
+    assert "순전파 2/8" in status()
     open_page(page, 3, 4)  # 메뉴로 옮기면 재생을 멈추고 그 화면에 맞게 채운다
-    assert page.get_attribute("#d-play", "aria-pressed") == "false" and "앞으로 8/8 · 뒤로 0/8" in status()
+    assert page.get_attribute("#d-play", "aria-pressed") == "false" and "순전파 8/8 · 역전파 0/8" in status()
     page.click("#d-examples button >> nth=1")
-    assert "앞으로 7/7 · 뒤로 0/7" in status()
+    assert "순전파 7/7 · 역전파 0/7" in status()
     open_page(page, 4, 4)
-    assert "뒤로 7/7" in status() and "데이터이므로" in page.inner_text("#d-plan-note")
+    assert "역전파 7/7" in status() and "데이터이므로" in page.inner_text("#d-plan-note")
     open_page(page, 2, 4)
-    assert "앞으로 7/7 · 뒤로 0/7" in status()
+    assert "순전파 7/7 · 역전파 0/7" in status()
     open_page(page, 5, 4)
     page.keyboard.press("p")
     assert opened(page).startswith("4-2 ")

@@ -668,7 +668,7 @@ def check_glossary(page):
     page.click(button)
     assert page.locator(".chapter:visible").count() == 1 and page.is_visible("table.glossary")
     assert page.locator("#tabs button[aria-pressed='true']:visible").all_inner_texts() == ["99_용어 사전"]
-    assert page.locator(".glossary tbody tr:visible").count() == 17
+    assert page.locator(".glossary tbody tr:visible").count() == 19
     assert all(text.strip() for text in page.locator(".glossary tbody th, .glossary tbody td").all_inner_texts())
     assert log_lines(page)[-1] == "$ go 99  # 용어 사전"
     assert page.locator(".guide:visible").count() == 1 and not page.is_visible("#text-input")

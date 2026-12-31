@@ -77,21 +77,21 @@
       return { error: '모델 파일이 아니거나 내용이 잘렸어요.' };
     }
     if (f?.format !== FORMAT) return { error: 'My Tiny LM에서 저장한 모델 파일이 아니에요.' };
-    if (f.version !== 1) return { error: '이 프로그램이 모르는 버전의 파일이에요.' };
+    if (f.version !== 1) return { error: '이 프로그램에서 열 수 없는 버전의 파일이에요.' };
     const numbers = (list, length) => Array.isArray(list) && list.length === length && list.every(v => Number.isFinite(v) && Math.abs(v) <= TOO_LARGE);
     const { name, text, design, first, count } = f;
-    if (typeof name !== 'string' || name.trim() === '' || [...name].length > MAX_NAME || typeof first !== 'string') return { error: '파일에 적힌 이름이나 글이 올바르지 않아요.' };
-    if (typeof text !== 'string' || normalizeLines(text) !== text) return { error: '파일에 적힌 학습 글이 올바르지 않아요.' };
+    if (typeof name !== 'string' || name.trim() === '' || [...name].length > MAX_NAME || typeof first !== 'string') return { error: '파일에 저장된 이름이나 글이 올바르지 않아요.' };
+    if (typeof text !== 'string' || normalizeLines(text) !== text) return { error: '파일에 저장된 학습 글이 올바르지 않아요.' };
     const vocab = [...new Set(`\n${text}\n`)];
-    if (inspectText(text).reason || JSON.stringify(vocab) !== JSON.stringify(f.vocab)) return { error: '파일에 적힌 학습 글이 올바르지 않아요.' };
+    if (inspectText(text).reason || JSON.stringify(vocab) !== JSON.stringify(f.vocab)) return { error: '파일에 저장된 학습 글이 올바르지 않아요.' };
     if (!CONTEXTS.includes(design?.context) || !SIZES.includes(design.size) || typeof design.attention !== 'boolean' ||
-      (design.context === 1 && design.attention)) return { error: '파일에 적힌 모델 설계가 올바르지 않아요.' };
+      (design.context === 1 && design.attention)) return { error: '파일에 저장된 모델 설계가 올바르지 않아요.' };
     const shape = { context: design.context, size: design.size, attention: design.attention };
     if (!numbers(f.params, w.size(shape, vocab.length)) || !numbers(f.hand, vocab.length)) return { error: '파일에 가중치가 모자라거나 잘못된 숫자가 있어요.' };
     const curve = Array.isArray(f.curve) ? f.curve : [];
     const rising = curve.every((p, i) => Array.isArray(p) && Number.isSafeInteger(p[0]) && Number.isFinite(p[1]) && p[1] >= 0 &&
       (i === 0 ? p[0] === 0 : p[0] > curve[i - 1][0]));
-    if (!Number.isSafeInteger(count) || curve.length === 0 || !rising || curve.at(-1)[0] !== count) return { error: '파일에 적힌 학습 기록이 올바르지 않아요.' };
+    if (!Number.isSafeInteger(count) || curve.length === 0 || !rising || curve.at(-1)[0] !== count) return { error: '파일에 저장된 학습 기록이 올바르지 않아요.' };
     return {
       name, text, design: shape, vocab, params: Float64Array.from(f.params), hand: f.hand, first, count,
       curve: curve.map(([at, loss]) => ({ count: at, loss }))
