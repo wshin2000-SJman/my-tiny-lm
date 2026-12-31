@@ -134,7 +134,7 @@ function createWorkshop(lm, app) {
     if (state.page < DONE) {
       openPage(state.page + 1);
       app.print(`[5-${state.page + 1}] ${PAGES[state.page]}`);
-    } else app.print('마지막 화면이에요. 이름을 짓고 [모델 저장]을 눌러 간직해 보세요.');
+    } else app.print('마지막 화면이에요. 모델에 이름을 붙이고 [모델 저장]을 눌러 보세요.');
   }
 
   // ---------- 학습 ----------
@@ -204,7 +204,7 @@ function createWorkshop(lm, app) {
       return;
     }
     if (!starts().includes(start)) {
-      app.print(`${start === ' ' ? '띄어쓰기로는 문장을 시작하지 않아요' : `내 데이터에 없는 글자예요: ${start}`}. 쓸 수 있는 글자: ${starts().join(' ')}`, 'warn');
+      app.print(`${start === ' ' ? '띄어쓰기로는 문장을 시작할 수 없어요' : `내 데이터에 없는 글자예요: ${start}`}. 쓸 수 있는 글자: ${starts().join(' ')}`, 'warn');
       return;
     }
     state.start = start;
@@ -230,7 +230,7 @@ function createWorkshop(lm, app) {
   }
 
   async function read(file) {
-    const model = file.size > MAX_FILE ? { error: '모델 파일이라기에는 너무 커요.' } : fromFile(await file.text(), w);
+    const model = file.size > MAX_FILE ? { error: '파일이 너무 커요. 모델 파일이 맞는지 확인해 주세요.' } : fromFile(await file.text(), w);
     state.fileError = '';
     state.incoming = null;
     showPage(DONE);
@@ -278,7 +278,7 @@ function createWorkshop(lm, app) {
       few: '서로 다른 글자가 두 종류 이상 있어야 합니다.',
       long: `글이 깁니다. ${letters - WORK_LIMITS.letters}글자를 줄여 주세요.`,
       many: `글자 종류가 많습니다. ${kinds - WORK_LIMITS.kinds}종을 줄여 주세요.`
-    }[reason] + ' 고칠 때까지 모델은 바로 전에 넣은 글로 배웁니다.';
+    }[reason] + ' 글을 고치기 전까지는 바로 전에 넣은 글로 학습합니다.';
   }
 
   // 정답으로 나온 횟수가 많은 글자부터 [번호, 횟수]
@@ -302,10 +302,10 @@ function createWorkshop(lm, app) {
   function renderDesign() {
     const { context, size, attention } = state.draftDesign;
     $('w-context').innerHTML = CONTEXTS.map(n => choice(n, `${n}개`, n === context)).join('');
-    $('w-attention').innerHTML = choice(1, '넣기: 중요한 글자를 골라 봄', attention, context === 1) + choice(0, '빼기: 고르지 않고 모두 봄', !attention);
+    $('w-attention').innerHTML = choice(1, '넣기: 중요한 글자를 더 많이 봄', attention, context === 1) + choice(0, '빼기: 글자를 비교하지 않고 모두 봄', !attention);
     $('w-attention-note').hidden = context !== 1;
     $('w-size').innerHTML = SIZES.map(n => choice(n, `${n}개`, n === size)).join('');
-    $('w-flow').innerHTML = [`앞 글자 ${context}개`, `글자마다 숫자 ${size}개`, attention ? '어텐션' : '모두 섞기', `글자 ${w.vocab.length}종의 점수`, '확률']
+    $('w-flow').innerHTML = [`앞 글자 ${context}개`, `글자마다 숫자 ${size}개`, attention ? '어텐션' : '이어 붙이기', `글자 ${w.vocab.length}종의 점수`, '확률']
       .map((text, i) => `<span${i === 2 && attention ? ' class="on"' : ''}>${text}</span>`).join('→');
     $('w-params').textContent = total(w.size(state.draftDesign, w.vocab.length));
   }
@@ -348,9 +348,9 @@ function createWorkshop(lm, app) {
       state.quizzes = pickQuizzes(w);
       choose(0);
     }
-    const why = !attention ? ['어텐션을 뺀 모델은 앞 글자를 고르지 않고 모두 봅니다. 어텐션을 넣은 모델을 만들면 이 화면을 쓸 수 있습니다.', DESIGN]
+    const why = !attention ? ['어텐션을 뺀 모델은 어느 글자를 더 볼지 정하지 않습니다. 어텐션을 넣은 모델을 만들면 이 화면을 쓸 수 있습니다.', DESIGN]
       : state.count === 0 ? ['아직 학습 전이라 모델이 어디를 봐야 할지 모릅니다. 먼저 자동 학습을 해 주세요.', TRAIN]
-        : state.quizzes.length === 0 ? ['지금 모델에는 낼 문제가 없습니다. 바로 앞 글자만 봐도 풀리는 글이거나 학습이 모자란 경우입니다. 200번쯤 더 학습시켜 보세요. 그래도 달라지지 않으면 5-5에서 [R] 처음을 눌러 새 시작값으로 다시 학습시키거나, 5-1에서 동물 샘플을 넣어 보세요.', state.count < 200 ? TRAIN : DATA]
+        : state.quizzes.length === 0 ? ['지금 모델로는 만들 수 있는 문제가 없습니다. 바로 앞 글자만 봐도 맞힐 수 있는 글이거나 학습이 부족한 경우입니다. 200번쯤 더 학습시켜 보세요. 그래도 달라지지 않으면 5-5에서 [R] 처음을 눌러 새 시작값으로 다시 학습시키거나, 5-1에서 동물 샘플을 넣어 보세요.', state.count < 200 ? TRAIN : DATA]
           : null;
     $('w-no-quiz').hidden = !why;
     $('w-quiz').hidden = $('w-clear').hidden = Boolean(why);
@@ -428,12 +428,12 @@ function createWorkshop(lm, app) {
         `<input type="range" min="1" max="${chosen > 1 ? 99 : 100}" value="${shown[i]}" data-i="${i}"${chosen > 1 ? '' : ' disabled'}>` +
         `<output>${shown[i]}%</output></label>`)).join('');
     }
-    $('w-share-note').textContent = chosen > 1 ? '한 글자를 더 보면 다른 글자는 덜 보게 됩니다. 합은 늘 100%입니다.'
-      : chosen === 1 ? '한 글자만 켜면 그 글자를 100% 봅니다. 다른 글자도 켜 보세요.' : '';
+    $('w-share-note').textContent = chosen > 1 ? '한 글자의 비율을 높이면 다른 글자의 비율은 낮아집니다. 합은 항상 100%입니다.'
+      : chosen === 1 ? '한 글자만 선택하면 그 글자를 100% 봅니다. 다른 글자도 선택해 보세요.' : '';
 
     $('w-mine').innerHTML = mine ? prediction(mine.probs, target) : '<p class="muted">글자를 하나 눌러 보세요.</p>';
     $('w-off-clue').hidden = !(mine && Math.log(model.probs[target] / Math.max(mine.probs[target], 1e-300)) >= 1);
-    $('w-model').innerHTML = revealed ? prediction(model.probs, target) : '<p class="muted">먼저 골라 본 뒤에 비교하세요.</p>';
+    $('w-model').innerHTML = revealed ? prediction(model.probs, target) : '<p class="muted">먼저 글자를 고른 뒤에 비교해 보세요.</p>';
     $('w-reveal-box').hidden = revealed;
     $('w-reveal').disabled = !chosen;
     $('w-look-done').hidden = !revealed;
@@ -453,10 +453,10 @@ function createWorkshop(lm, app) {
     $('w-card-name').textContent = modelName();
     $('w-card').innerHTML = [
       ['배운 글', `${w.vocab.length}종 ${w.problems.length + 1}개 토큰`],
-      ['보는 앞 글자', `${w.design.context}개`],
+      ['한 번에 보는 앞 글자', `${w.design.context}개`],
       ['어텐션', w.design.attention ? '있음' : '없음'],
       ['가중치', `${total(w.params().length)}개`],
-      ['손으로 맞춘 손실', tuned() ? `${state.startLoss.toFixed(3)} → ${handLoss().toFixed(3)}` : '손대지 않음'],
+      ['손으로 맞춘 손실', tuned() ? `${state.startLoss.toFixed(3)} → ${handLoss().toFixed(3)}` : '튜닝하지 않음'],
       ['학습한 손실', state.count > 0 ? `${w.loss().toFixed(3)} (${total(state.count)}번 고침)` : '아직 없음']
     ].map(([key, value]) => `<dt>${key}</dt><dd>${value}</dd>`).join('');
     const heads = new Set(w.text.split('\n').map(line => [...line][0]));

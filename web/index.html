@@ -38,7 +38,7 @@
         <button data-page="3">2-4 예측과 손실</button>
         <button data-page="4">2-5 역전파</button>
         <button data-page="5">2-6 수정</button>
-        <button data-page="6">2-7 글자의 자리</button>
+        <button data-page="6">2-7 임베딩 지도</button>
         <button data-page="7">2-8 평균 손실</button>
       </div>
       <button data-chapter="2" aria-pressed="false">[3] 어텐션</button>
@@ -55,8 +55,8 @@
       <button data-chapter="3" aria-pressed="false">[4] 자동 미분기</button>
       <div class="pages" data-for="3" hidden>
         <button data-page="0">4-1 왜 필요할까요</button>
-        <button data-page="1">4-2 앞으로 계산</button>
-        <button data-page="2">4-3 거꾸로 계산</button>
+        <button data-page="1">4-2 순전파</button>
+        <button data-page="2">4-3 역전파</button>
         <button data-page="3">4-4 기울기로 고치기</button>
         <button data-page="4">4-5 검산</button>
       </div>
@@ -335,16 +335,18 @@
       <tr><th scope="row">손실</th><td>틀린 정도를 매긴 벌점. 0에 가까울수록 정답을 잘 맞힌 것</td></tr>
       <tr><th scope="row">기울기</th><td>벌점을 줄이려면 숫자를 올려야 할지 내려야 할지, 얼마나 고쳐야 할지 알려주는 값</td></tr>
       <tr><th scope="row">학습률</th><td>한 번에 숫자를 고치는 보폭</td></tr>
-      <tr><th scope="row">문맥</th><td>다음 글자를 맞히려고 보는 앞부분</td></tr>
-      <tr><th scope="row">임베딩</th><td>글자 하나를 나타내는 숫자 좌표</td></tr>
-      <tr><th scope="row">뉴런</th><td>받은 숫자를 섞어 숫자 하나를 내놓는 작은 계산기</td></tr>
-      <tr><th scope="row">은닉층</th><td>입력과 출력 사이에 있는 뉴런의 묶음</td></tr>
-      <tr><th scope="row">편향</th><td>어떤 글자가 들어와도 똑같이 더하는 숫자. 기준점을 옮기는 역할</td></tr>
-      <tr><th scope="row">파라미터</th><td>학습하며 고쳐 가는 모든 숫자. 가중치, 편향, 임베딩을 함께 부르는 말</td></tr>
-      <tr><th scope="row">역전파</th><td>벌점에서 거꾸로 따라가며 각 숫자의 책임을 나누는 과정</td></tr>
-      <tr><th scope="row">어텐션</th><td>앞의 글자 중 어디를 얼마나 볼지 비율로 정하는 방법</td></tr>
+      <tr><th scope="row">문맥</th><td>다음 글자를 맞히기 위해 참고하는 앞부분</td></tr>
+      <tr><th scope="row">임베딩</th><td>글자 하나를 나타내는 숫자 묶음</td></tr>
+      <tr><th scope="row">뉴런</th><td>숫자 여러 개를 받아 숫자 하나를 내놓는 작은 계산기</td></tr>
+      <tr><th scope="row">은닉층</th><td>입력과 출력 사이에 있는 뉴런들의 층</td></tr>
+      <tr><th scope="row">활성화 함수</th><td>뉴런이 더한 값을 마지막에 넣는 함수. 이 함수가 있어야 층을 쌓는 효과가 생긴다</td></tr>
+      <tr><th scope="row">편향</th><td>어떤 글자가 들어오든 똑같이 더하는 숫자. 뉴런이 반응하는 기준을 조절한다</td></tr>
+      <tr><th scope="row">파라미터</th><td>학습하면서 수정하는 모든 숫자. 가중치, 편향, 임베딩을 통틀어 부르는 말</td></tr>
+      <tr><th scope="row">순전파</th><td>입력에서 결과까지 앞에서 뒤로 계산하는 과정</td></tr>
+      <tr><th scope="row">역전파</th><td>손실에서 출발해 계산한 순서를 거꾸로 따라가며 모든 숫자의 기울기를 구하는 과정</td></tr>
+      <tr><th scope="row">어텐션</th><td>앞에 나온 글자 중 어느 글자를 얼마나 볼지 비율로 정하는 방법</td></tr>
       <tr><th scope="row">질문, 이름표, 내용</th><td>어텐션이 글자마다 만드는 세 가지 숫자 묶음. 지금 글자의 질문과 이름표가 잘 맞는 글자를 찾고, 그 글자의 내용을 많이 가져온다</td></tr>
-      <tr><th scope="row">계산 그래프</th><td>무엇으로 무엇을 계산했는지 순서대로 나타낸 그림</td></tr>
+      <tr><th scope="row">계산 그래프</th><td>어떤 숫자로 어떤 결과를 계산했는지 순서대로 나타낸 그림</td></tr>
       <tr><th scope="row">연쇄법칙</th><td>이어진 계산의 기울기는 각 계산의 기울기를 곱해서 구한다는 규칙</td></tr>
     </tbody>
   </table>
@@ -403,8 +405,8 @@
     <div class="deck" data-for="2" id="a-controls" hidden></div>
     <div class="deck" data-for="3" hidden>
       <p class="guide" data-pages="0">가운데 설명을 읽고 [다음]을 누르면 계산 그래프가 시작됩니다.</p>
-      <p class="guide" data-pages="1">[다음]을 눌러 값을 한 칸씩 계산합니다. 예제와 입력값도 바꿔 봅니다.</p>
-      <p class="guide" data-pages="2">[다음]을 눌러 기울기가 거꾸로 전해지는 과정을 한 칸씩 따라갑니다.</p>
+      <p class="guide" data-pages="1">[다음]을 눌러 연산을 하나씩 계산합니다. 예제와 입력값도 바꿔 봅니다.</p>
+      <p class="guide" data-pages="2">[다음]을 눌러 기울기가 거꾸로 전달되는 과정을 하나씩 따라갑니다.</p>
       <p class="guide" data-pages="3">[기울기 반대쪽으로 한 번 옮기기]를 여러 번 눌러 L을 줄여 봅니다.</p>
       <p class="guide" data-pages="4">[검산하기]를 눌러 두 방법으로 구한 기울기가 같은지 확인합니다.</p>
       <div class="keys">
@@ -433,11 +435,11 @@
     <div class="deck" data-for="4" hidden>
       <p class="guide" data-pages="0">가운데에서 샘플을 고르거나 글을 직접 쓰고 [다음]을 누릅니다.</p>
       <p class="guide" data-pages="1">내 글이 어떤 번호로 바뀌었는지 확인하고 [다음]을 누릅니다.</p>
-      <p class="guide" data-pages="2">가운데에서 앞 글자 수, 어텐션, 글자마다 쓸 숫자 개수를 고릅니다.</p>
+      <p class="guide" data-pages="2">가운데에서 볼 글자 수, 어텐션, 글자마다 쓸 숫자의 개수를 정합니다.</p>
       <p class="guide" data-pages="3">가운데 슬라이더를 움직여 손실을 낮춰 봅니다.</p>
       <p class="guide" data-pages="4">[200회 학습]을 눌러 손실이 얼마나 내려가는지 봅니다.</p>
       <p class="guide" data-pages="5">가운데에서 단서가 될 글자를 고르고, 모델이 고른 글자와 비교합니다.</p>
-      <p class="guide" data-pages="6">가운데에서 첫 글자를 골라 글을 쓰게 하고 이름을 지어 저장합니다.</p>
+      <p class="guide" data-pages="6">가운데에서 첫 글자를 골라 글을 쓰게 하고, 모델에 이름을 붙여 저장합니다.</p>
       <div class="keys">
         <button id="w-next">[Space] 다음</button>
         <button id="w-play" data-pages="4" aria-pressed="false">[P] 재생</button>
@@ -448,9 +450,9 @@
         <div class="keys"><button id="w-train">200회 학습</button></div>
         <label class="slide">학습률 <input type="range" id="w-lr" min="-1" max="0.477" step="0.01" value="0">
           <output id="w-lr-value"></output></label>
-        <p class="muted small">크게 하면 빨리 배우지만 손실이 튈 수 있습니다.</p>
+        <p class="muted small">높이면 빨리 배우지만 손실이 갑자기 커질 수 있습니다.</p>
       </div>
-      <div class="keys" data-pages="5"><button id="w-clear">고른 글자 비우기</button></div>
+      <div class="keys" data-pages="5"><button id="w-clear">선택 모두 취소</button></div>
       <div data-pages="6">
         <label class="keys">이름 <input id="w-name" autocomplete="off" spellcheck="false"></label>
         <div class="keys">

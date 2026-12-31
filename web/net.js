@@ -23,7 +23,7 @@ const netControls = (p, guides) => `
   <div data-pages="5 6 7">
     <label class="slide">학습률 <input type="range" id="${p}-lr" min="-2" max="1" step="0.05" value="-0.3">
       <output id="${p}-lr-value"></output></label>
-    <p id="${p}-lr-warning" class="warn small" hidden>학습률이 큽니다. 손실이 튀거나 덜 배운 채로 멈출 수 있습니다.</p>
+    <p id="${p}-lr-warning" class="warn small" hidden>학습률이 높습니다. 손실이 갑자기 커지거나 충분히 내려가지 않을 수 있습니다.</p>
     <p id="${p}-problem" class="warn small"></p>
   </div>
   <div class="group" data-pages="7">
@@ -39,7 +39,7 @@ const netNow = p => `
   <p id="${p}-tokens" class="tokens" aria-label="학습하는 글"></p>
   <p class="legend"><span class="token from">보라 테두리</span> 지금 보는 글자 <span class="token to">초록 테두리</span> 맞혀야 할 정답 글자 <span>· 글자를 누르면 위치가 바뀝니다</span></p>
   <p id="${p}-mode"></p>
-  <p class="legend">카드 속 숫자 칸 <span class="swatch pos">파랑</span> 양수(+) <span class="swatch neg">빨강</span> 음수(−)</p>`;
+  <p class="legend">숫자의 배경색 <span class="swatch pos">파랑</span> 양수(+) <span class="swatch neg">빨강</span> 음수(−)</p>`;
 
 const netResult = p => `
   <section class="box"><h3>예시 문구를 보면</h3>
@@ -289,7 +289,7 @@ function createNetChapter({ p, root, lm, app, net, view, lrWarning }) {
         `<div>평균 손실 ${d.mean.toFixed(3)} → ${state.after.mean.toFixed(3)}</div>`
       : '<div class="muted">아직 고치지 않았습니다. [Space]를 누르면 고칩니다.</div>');
     const groups = view.groups(lm.vocab.length);
-    el('sizes').innerHTML = '<tr><th>묶음</th><th>계산</th><th>개수</th></tr>' +
+    el('sizes').innerHTML = '<tr><th>종류</th><th>계산</th><th>개수</th></tr>' +
       groups.map(([label, rows, columns]) => `<tr><th>${label}</th><td>${columns === 1 ? '' : `${rows} × ${columns}`}</td><td data-value="${rows * columns}">${rows * columns}</td></tr>`).join('') +
       `<tr><th>합</th><td></td><td class="ok">${d.params.length}</td></tr>`;
   }

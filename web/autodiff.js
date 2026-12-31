@@ -10,14 +10,14 @@ function createAutodiff(lm, app) {
       note: '가장 단순한 예입니다. 곱하고, 더하고, 제곱합니다.' },
     { inputs: [['w₁', 0.5], ['x₁', 1], ['w₂', -1], ['x₂', 0.5], ['b', 0.2], ['정답', 1]], learn: [0, 2, 4],
       formula: mi('L') + mo('=') + '<msup><mrow>' + mo('(') + mi('tanh') + mo('(') + mi('w₁') + mi('x₁') + mo('+') + mi('w₂') + mi('x₂') + mo('+') + mi('b') + mo(')') + mo('−') + '<mtext>정답</mtext>' + mo(')') + '</mrow><mn>2</mn></msup>',
-      note: 'tanh까지는 2단계의 뉴런과 같은 모양이고 그 뒤에 정답과의 차이를 제곱해 손실로 삼습니다. 여기서는 x를 고정된 데이터로 둡니다. 2단계에서는 x(임베딩)도 학습합니다.' },
+      note: 'tanh까지는 2단계의 뉴런과 같은 식이고, 그 결과와 정답의 차이를 제곱한 값을 손실로 씁니다. 2단계에서는 x(임베딩)도 학습했지만, 여기서는 x를 고정된 데이터로 봅니다.' },
     { inputs: [['w₁', 0.5], ['w₂', 1], ['w₃', -0.5]], learn: [0, 1, 2],
       formula: mi('L') + mo('=') + mo('−') + mi('ln') + '<mfrac><msup><mi>e</mi><mi>w₁</mi></msup><mrow><msup><mi>e</mi><mi>w₁</mi></msup>' + mo('+') + '<msup><mi>e</mi><mi>w₂</mi></msup>' + mo('+') + '<msup><mi>e</mi><mi>w₃</mi></msup></mrow></mfrac>',
-      note: '1단계의 소프트맥스와 손실입니다. 정답은 첫 번째 글자입니다. 다 채우고 나면 기울기가 p − y와 같은지 확인해 보세요.' }
+      note: '1단계의 소프트맥스와 손실입니다. 정답은 첫 번째 글자입니다. 역전파까지 마치면 기울기가 p − y와 같은지 확인해 보세요.' }
   ];
   const OPS = {
-    add: ['+', '덧셈', '두 입력 모두 1'], sub: ['−', '뺄셈', '앞은 1, 뒤는 −1'], mul: ['×', '곱셈', '서로 상대의 값'],
-    div: ['÷', '나눗셈', '위는 1/b, 아래는 −a/b²'], square: ['( )²', '제곱', '2 × 입력'], exp: ['exp', '지수', '결과값 그대로'],
+    add: ['+', '덧셈', '두 입력 모두 1'], sub: ['−', '뺄셈', '앞의 수는 1, 뒤의 수는 −1'], mul: ['×', '곱셈', '함께 곱한 다른 수'],
+    div: ['÷', '나눗셈', '분자 a는 1/b, 분모 b는 −a/b²'], square: ['( )²', '제곱', '2 × 입력'], exp: ['exp', '지수', '계산 결과와 같은 값'],
     ln: ['ln', '로그', '1 ÷ 입력'], tanh: ['tanh', 'tanh', '1 − 결과²'], neg: ['× (−1)', '부호 바꾸기', '−1']
   };
   const clamp = v => Math.min(Math.max(v, -LIMIT), LIMIT);
@@ -32,7 +32,7 @@ function createAutodiff(lm, app) {
 
   // ---------- 화면(작은 메뉴) ----------
   const [WHY, FORWARD, BACKWARD, DESCEND, CHECK] = [0, 1, 2, 3, 4];
-  const PAGES = ['왜 필요할까요', '앞으로 계산', '거꾸로 계산', '기울기로 고치기', '검산'];
+  const PAGES = ['왜 필요할까요', '순전파', '역전파', '기울기로 고치기', '검산'];
   let page = WHY;
 
   function showPage(next) {
@@ -122,7 +122,7 @@ function createAutodiff(lm, app) {
         if (!advance()) {
           pause();
           render();
-          app.print('끝까지 갔어요. 모든 입력의 기울기가 나왔어요.');
+          app.print('역전파를 마쳤어요. 모든 입력의 기울기를 구했어요.');
         }
       }, STEP_MS);
     }
@@ -196,18 +196,18 @@ function createAutodiff(lm, app) {
 
   // 지금 채운 칸을 말로 풀어 쓴다.
   function explain({ ops, grads, now, backward, finished }) {
-    if (!now) return '앞으로 갈 때는 결과를 계산하고, 뒤로 갈 때는 어느 숫자가 그 결과에 얼마나 영향을 줬는지 찾습니다. [Space]를 누르면 왼쪽부터 한 칸씩 계산합니다.';
+    if (!now) return '순전파에서는 결과를 계산하고, 역전파에서는 어느 숫자가 그 결과에 얼마나 영향을 줬는지 구합니다. [Space]를 누르면 왼쪽부터 하나씩 계산합니다.';
     const [, name, rule] = OPS[now.op];
     if (backward === 0) {
       const inputs = unary(now.op) ? num(nodes[now.a].value) : `${num(nodes[now.a].value)}, ${num(nodes[now.b].value)}`;
-      return `앞으로 ${state.done}/${ops.length}, 결과를 계산하는 중: ${name}. ${inputs} → ${num(now.value)}` +
-        (state.done === ops.length ? '. 끝까지 왔습니다. L을 L로 미분하면 1이므로 여기서 1을 들고 뒤로 돌아갑니다.' : '');
+      return `순전파 ${state.done}/${ops.length}, 결과를 계산하는 중: ${name}. ${inputs} → ${num(now.value)}` +
+        (state.done === ops.length ? '. 순전파가 끝났습니다. L을 L로 미분하면 1이므로, 역전파는 기울기 1에서 시작합니다.' : '');
     }
     const back = grads.get(now.i);
     const send = (d) => `${num(back)} × ${num(d)} = ${num(back * d)}`;
-    return `뒤로 ${backward}/${ops.length}, 원인을 거슬러 찾는 중: ${name}의 미분은 "${rule}"입니다. 뒤에서 온 기울기에 곱해 앞으로 넘깁니다: ` +
+    return `역전파 ${backward}/${ops.length}, 기울기를 구하는 중: ${name}의 미분은 "${rule}"입니다. 뒤에서 전달받은 기울기에 곱해 앞으로 전달합니다: ` +
       (unary(now.op) ? send(now.da) : `${send(now.da)}, ${send(now.db)}`) +
-      (finished ? '. 모든 입력의 기울기가 나왔습니다.' : '');
+      (finished ? '. 모든 입력의 기울기를 구했습니다.' : '');
   }
 
   // ---------- 설명 속 표 ----------
@@ -219,15 +219,15 @@ function createAutodiff(lm, app) {
     const place = new Map(ops.map((n, i) => [n.i, i + 1]));
     const called = i => (place.has(i) ? `${place.get(i)}번 결과` : labels()[i]);
     const from = n => (unary(n.op) ? [n.a] : [n.a, n.b]);
-    $('d-forward').innerHTML = table(['순서', '연산', '재료', '결과'], ops.slice(0, state.done).map((n, i) =>
+    $('d-forward').innerHTML = table(['순서', '연산', '계산에 쓴 값', '결과'], ops.slice(0, state.done).map((n, i) =>
       `<tr><td>${i + 1}</td><td>${OPS[n.op][1]}</td><td>${from(n).map(a => `${called(a)} ${num(nodes[a].value)}`).join(', ')}</td>` +
-      `<td class="ok" data-value="${n.value}">${num(n.value)}</td></tr>`), '아직 계산한 칸이 없습니다');
-    $('d-backward').innerHTML = table(['연산', '받는 칸', '뒤에서 온 기울기', '연산의 미분', '넘긴 기울기'],
+      `<td class="ok" data-value="${n.value}">${num(n.value)}</td></tr>`), '아직 계산한 노드가 없습니다');
+    $('d-backward').innerHTML = table(['연산', '전달받는 노드', '뒤에서 온 기울기', '연산의 미분', '전달한 기울기'],
       ops.slice(ops.length - backward).reverse().flatMap(n => from(n).map((a, k) => {
         const [back, slope] = [grads.get(n.i), k === 0 ? n.da : n.db];
         return `<tr data-to="${a}" data-back="${back}" data-slope="${slope}"><td>${place.get(n.i)}번 ${OPS[n.op][1]}</td><td>${called(a)}</td>` +
           `<td>${num(back)}</td><td>${num(slope)}</td><td class="warn" data-value="${back * slope}">${num(back * slope)}</td></tr>`;
-      })), '아직 넘긴 기울기가 없습니다');
+      })), '아직 전달한 기울기가 없습니다');
     const moved = i => state.inputs[i] - LR * nodes[i].grad;
     $('d-plan').innerHTML = table(['이름', '지금 값', '기울기', '새 값 = 지금 값 − 0.1 × 기울기'], example().learn.map(i =>
       `<tr><td>${labels()[i]}</td><td>${num(state.inputs[i])}</td><td>${num(nodes[i].grad)}</td><td class="ok" data-value="${clamp(moved(i))}">${num(clamp(moved(i)))}</td></tr>`));
@@ -236,7 +236,7 @@ function createAutodiff(lm, app) {
       example().learn.some(i => Math.abs(moved(i)) > LIMIT) ? `슬라이더 범위를 넘는 값은 −${LIMIT} 또는 ${LIMIT}에서 멈춥니다.` : ''
     ].join(' ');
   }
-  $('d-rules').innerHTML = table(['연산', '앞으로 계산', '연산의 미분'], Object.values(OPS).map(([sign, name, rule]) =>
+  $('d-rules').innerHTML = table(['연산', '기호', '연산의 미분'], Object.values(OPS).map(([sign, name, rule]) =>
     `<tr><td>${name}</td><td>${sign}</td><td>${rule}</td></tr>`));
 
   function render() {
@@ -253,7 +253,7 @@ function createAutodiff(lm, app) {
       input.nextElementSibling.textContent = signed(state.inputs[i]);
     });
     $('d-descend').disabled = !p.finished;
-    $('d-descend-note').textContent = p.finished ? '' : '기울기를 끝까지 채우면 누를 수 있습니다.';
+    $('d-descend-note').textContent = p.finished ? '' : '역전파를 끝까지 마치면 누를 수 있습니다.';
     showPlaying($('d-play'), state.timer !== 0);
     $('d-explain').textContent = explain(p);
     drawGraph(p);
@@ -262,7 +262,7 @@ function createAutodiff(lm, app) {
 
   const status = () => {
     const ops = opNodes().length;
-    return `${state.timer ? '재생 중' : '멈춤'} · 앞으로 ${Math.min(state.done, ops)}/${ops} · 뒤로 ${Math.max(state.done - ops, 0)}/${ops}`;
+    return `${state.timer ? '재생 중' : '멈춤'} · 순전파 ${Math.min(state.done, ops)}/${ops} · 역전파 ${Math.max(state.done - ops, 0)}/${ops}`;
   };
 
   // ---------- 검산 ----------
@@ -275,10 +275,10 @@ function createAutodiff(lm, app) {
   $('d-verify').addEventListener('click', () => {
     const rows = ['1 글자 하나', '2 신경망', '3 어텐션'].map((title, i) => ({ title, ...lm.verify(i + 1) }));
     const same = rows.every(r => r.gap < 1e-9);
-    $('d-report').innerHTML = `<table class="plain"><tr><th>모델</th><th>파라미터</th><th>적어 둔 값</th><th>가장 큰 차이</th></tr>${rows.map(r =>
+    $('d-report').innerHTML = `<table class="plain"><tr><th>모델</th><th>파라미터</th><th>기록한 값</th><th>가장 큰 차이</th></tr>${rows.map(r =>
       `<tr data-gap="${r.gap}"><td>${r.title}</td><td>${r.params.toLocaleString()}개</td><td>${r.nodes.toLocaleString()}개</td><td>${tiny(r.gap)}</td></tr>`).join('')}</table>
       <p class="${same ? 'ok' : 'warn'}">${same
-        ? '두 방법으로 구한 기울기가 같습니다. 남은 차이는 컴퓨터가 소수를 반올림하며 생긴 것입니다.'
+        ? '두 방법으로 구한 기울기가 같습니다. 아주 작은 차이는 컴퓨터가 소수를 반올림하면서 생긴 것입니다.'
         : '차이가 큽니다. 파라미터가 너무 커져 계산이 정확하지 않을 수 있습니다. 1~3단계에서 [R]을 누른 뒤 다시 해보세요.'}</p>`;
     app.print(same ? '검산했어요. 두 방법으로 구한 기울기가 같아요.' : '검산했어요. 두 방법의 차이가 커요. 가운데 표를 확인해 주세요.', same ? 'ok' : 'warn');
     $('d-check').scrollIntoView({ block: 'nearest' });

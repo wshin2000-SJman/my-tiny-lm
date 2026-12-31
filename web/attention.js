@@ -32,7 +32,7 @@ function createAttention(lm, app) {
 
   // 3-1: 앞 3글자로 막히는 자리가 있는지 지금 글에서 찾아 적는다.
   const farText = () => (!twins
-    ? '이 글은 지금 글자만 알아도 다음 글자가 정해집니다. 멀리 볼 필요가 없는 글입니다. 아래 버튼을 눌러 신경망이 막힌 글로 바꿔 보세요.'
+    ? '이 글은 지금 글자만 알아도 다음 글자가 정해집니다. 멀리 볼 필요가 없는 글입니다. 아래 버튼을 눌러 신경망이 맞히지 못한 글로 바꿔 보세요.'
     : twinsText(twins) + (twins.same >= 3
       ? '신경망이 보는 앞 3글자 안에는 이 단서가 없습니다. 그래서 신경망은 둘을 구분하지 못합니다.'
       : '이 단서는 앞 3글자 안에 있어 신경망으로도 맞힐 수 있습니다. 아래 버튼을 눌러 단서가 더 멀리 있는 글로 바꿔 보세요.'));
@@ -45,26 +45,26 @@ function createAttention(lm, app) {
     const row = ratios.slice(pos * net().positions, pos * net().positions + word);
     const top = row.indexOf(Math.max(...row));
     const p = (pos === d.pos ? d.probs : net().inspect(pos).probs)[lm.pairs[pos][1]];
-    const enough = '글이 하나뿐이라 몇 번째 자리인지만 알아도 답을 구분할 수 있';
-    const lesson = ' 글이 많아야 자리가 아니라 내용을 보고 맞히게 됩니다.';
+    const enough = '학습한 글이 하나뿐이라 몇 번째 글자인지만 알아도 답을 구분할 수 있';
+    const lesson = ' 많은 글을 학습해야 위치가 아니라 내용을 보고 맞히게 됩니다.';
     return twinsText(twins) +
       `지금 모델은 ${at(word)}를 맞힐 때 ${at(top)}를 ${percent(row[top])}로 가장 많이 봅니다. 정답에 준 확률은 ${percent(p)}입니다. ` +
-      (p < 0.8 ? '아직 덜 배웠습니다. 학습을 시키면서 비율이 어느 글자로 쏠리는지 지켜보세요.'
-        : letter(top) !== letter(clues[0]) ? `가장 많이 보는 글자가 단서가 아닌데도 맞힙니다. ${enough}기 때문입니다.${lesson}`
-          : `이번에는 단서를 가장 많이 보고 맞힙니다. 하지만 ${enough}어서, 시작값에 따라 다른 글자를 보고 맞히기도 합니다.${lesson}`);
+      (p < 0.8 ? '아직 학습이 부족합니다. 학습시키면서 어느 글자의 비율이 높아지는지 살펴보세요.'
+        : letter(top) !== letter(clues[0]) ? `가장 많이 보는 글자가 단서가 아닌데도 정답을 맞힙니다. ${enough}기 때문입니다.${lesson}`
+          : `이번에는 단서를 가장 많이 보고 정답을 맞힙니다. 하지만 ${enough}어서, 시작값에 따라서는 다른 글자를 보고 맞히기도 합니다.${lesson}`);
   }
 
   const view = {
     pages: ['멀리 보기', '위치', '질문과 이름표', '비율', '섞어서 예측', '손실과 수정', '어텐션 표', '평균 손실'],
     pageOf: [1, 2, 3, 4, 5, 5],
     guides: [
-      '가운데 버튼을 눌러 신경망이 막힌 글을 불러와 보세요.',
+      '가운데 버튼을 눌러 신경망이 맞히지 못한 글을 불러와 보세요.',
       '글자와 위치가 더해진 숫자를 확인하고 [다음]을 누릅니다.',
       '어느 글자의 관련도 점수가 가장 높은지 확인하고 [다음]을 누릅니다.',
       '점수가 비율로 바뀐 것을 확인하고 [다음]을 누릅니다.',
       '비율대로 섞은 결과와 정답의 확률을 확인하고 [다음]을 누릅니다.',
       '[다음]을 한 번 누르면 손실을 구하고, 한 번 더 누르면 숫자를 모두 고칩니다.',
-      '가운데 표에서 행을 눌러 보고, [P] 재생으로 비율이 쏠리는 모습을 지켜봅니다.',
+      '가운데 표에서 행을 눌러 보고, [P] 재생으로 비율이 바뀌는 모습을 살펴봅니다.',
       '[50회 학습]을 여러 번 눌러 손실을 줄인 뒤 [이어 쓰기]로 글을 쓰게 해 봅니다.'
     ],
     groups: v => [['글자 임베딩', v, 8], ['위치 임베딩', net().positions, 8], ['Q (질문)', 8, 8], ['K (이름표)', 8, 8],
@@ -80,12 +80,12 @@ function createAttention(lm, app) {
       const top = [...d.ratios.keys()].reduce((a, b) => (d.ratios[b] > d.ratios[a] ? b : a));
       const most = `"${letter(top)}"(${top + 1}번째)`;
       return [
-        () => `지금 글자 "${letter(d.pos)}"와 그 글자가 ${d.pos + 1}번째라는 위치를 각각 숫자로 바꿔 합쳤어요.`,
+        () => `지금 글자 "${letter(d.pos)}"와 그 글자가 ${d.pos + 1}번째라는 위치를 각각 숫자로 바꿔서 더했어요.`,
         () => `지금까지 나온 글자마다 관련도 점수를 매겼어요. ${most}의 점수가 ${signed(d.scores[top], 3)}로 가장 높아요.`,
-        () => `점수를 합이 100%인 비율로 바꿔 어디에 집중할지 정했어요. ${most}를 ${percent(d.ratios[top])}로 가장 많이 봐요.`,
-        () => `그 비율대로 앞 글자의 정보를 섞어 다음 글자를 찍어 봤어요. 정답 "${answer}"에 준 확률은 ${percent(p)}예요.`,
+        () => `점수를 합이 100%인 비율로 바꿔 어느 글자에 집중할지 정했어요. ${most}를 ${percent(d.ratios[top])}로 가장 많이 봐요.`,
+        () => `그 비율대로 앞 글자의 정보를 섞어 다음 글자를 예측해 봤어요. 정답 "${answer}"에 준 확률은 ${percent(p)}예요.`,
         () => story.loss(p, d.loss),
-        () => `벌점의 책임을 거꾸로 나눠 숫자 ${d.params.length}개를 고쳤어요! ${story.fixed(p, after.probs[d.target])}`
+        () => `역전파로 기울기를 구해 숫자 ${d.params.length}개를 고쳤어요! ${story.fixed(p, after.probs[d.target])}`
       ][stage]();
     },
     lines: () => [],
@@ -105,7 +105,7 @@ function createAttention(lm, app) {
       const rows = (line, note) => shown.map(i =>
         `<div class="${i === top ? 'ok' : ''}">${escape(cell([...app.text()][i]))} ${String(i + 1).padStart(2)}번째 ${line(i)}</div>`).join('') +
         (rest > 0 ? `<div class="muted">${note}</div>` : '');
-      $('a-scores').innerHTML = rows(i => signed(d.scores[i], 3).padStart(7), `나머지 ${rest}글자는 줄였습니다`);
+      $('a-scores').innerHTML = rows(i => signed(d.scores[i], 3).padStart(7), `나머지 ${rest}글자는 생략했습니다`);
       $('a-ratios').innerHTML = rows(i => `${bar(d.ratios[i])} ${percent(d.ratios[i]).padStart(6)}`,
         `나머지 ${rest}글자의 합 ${percent(1 - shown.reduce((s, i) => s + d.ratios[i], 0))}`);
       $('a-mixed').innerHTML = `<div class="muted">섞은 결과</div>${strip(d.mixed)}`;
@@ -139,7 +139,7 @@ function createAttention(lm, app) {
         ['K (이름표)', grads.key], ['V (내용)', grads.value], ['출력층', [...grads.out, ...grads.outBias]]];
       $('a-back').innerHTML = groups.map(([label, values]) =>
         `<div class="pair"><span>${label}</span><span>${size(values).toFixed(4)}</span></div>`).join('') +
-        (d.pos === 0 ? '<div class="muted">볼 글자가 하나뿐이라 비율이 늘 100%입니다. 그래서 위치, Q, K의 기울기는 0입니다.</div>' : '');
+        (d.pos === 0 ? '<div class="muted">볼 수 있는 글자가 하나뿐이라 비율이 항상 100%입니다. 그래서 위치, Q, K의 기울기는 0입니다.</div>' : '');
       const index = [...grads.value.keys()].reduce((a, b) => (Math.abs(grads.value[b]) > Math.abs(grads.value[a]) ? b : a), 0);
       const at = parts.embed.length + parts.place.length + parts.query.length + parts.key.length + index;
       const [w, g] = [d.params[at], d.grad[at]];
@@ -155,7 +155,7 @@ function createAttention(lm, app) {
       $('a-loss-why').textContent = (limit > 0.0005
         ? `신경망은 이 글에서 ${limit.toFixed(3)} 아래로 내려가지 못합니다. 어텐션은 앞의 모든 글자와 그 위치를 볼 수 있어 그 아래로도 내려갑니다. `
         : '') + (mean < without / 2
-        ? '앞 글자를 못 보게 하면 손실이 크게 오릅니다. 맞히는 데 어텐션을 실제로 쓰고 있다는 뜻입니다.'
+        ? '앞 글자를 못 보게 하면 손실이 크게 오릅니다. 다음 글자를 맞힐 때 어텐션을 실제로 쓰고 있다는 뜻입니다.'
         : '학습이 진행되면 "앞 글자를 못 보게 하면"의 손실과 차이가 벌어집니다.');
     }
   };
