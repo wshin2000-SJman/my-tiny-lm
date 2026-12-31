@@ -1,0 +1,486 @@
+<div class="app">
+  <aside class="side" aria-label="Lessons">
+  <header>
+    <button id="about-open" title="About My Tiny LM" aria-haspopup="dialog">
+      <img src="{{LOGO_192}}" alt="">
+      <span>My Tiny LM<span class="muted">A tiny language model</span></span>
+    </button>
+  </header>
+
+  <nav id="tabs" aria-label="Stages">
+    <details class="course" open><summary>01_Language model</summary>
+      <button data-chapter="0" aria-pressed="true">[1] One letter</button>
+      <div class="pages" data-for="0">
+        <button data-page="0">1-1 Tokens</button>
+        <button data-page="1">1-2 Prediction</button>
+        <button data-page="2">1-3 Loss</button>
+        <button data-page="3">1-4 Gradient</button>
+        <button data-page="4">1-5 Update</button>
+        <button data-page="5">1-6 Weights</button>
+        <button data-page="6">1-7 Average loss</button>
+      </div>
+      <button data-chapter="1" aria-pressed="false">[2] Neural network</button>
+      <div class="pages" data-for="1" hidden>
+        <button data-page="0">2-1 Last 3 letters</button>
+        <button data-page="1">2-2 Embedding</button>
+        <button data-page="2">2-3 Hidden layer</button>
+        <button data-page="3">2-4 Predict and score</button>
+        <button data-page="4">2-5 Backpropagation</button>
+        <button data-page="5">2-6 Update</button>
+        <button data-page="6">2-7 Embedding map</button>
+        <button data-page="7">2-8 Average loss</button>
+      </div>
+      <button data-chapter="2" aria-pressed="false">[3] Attention</button>
+      <div class="pages" data-for="2" hidden>
+        <button data-page="0">3-1 Looking back</button>
+        <button data-page="1">3-2 Position</button>
+        <button data-page="2">3-3 Query and key</button>
+        <button data-page="3">3-4 Percentages</button>
+        <button data-page="4">3-5 Mix and predict</button>
+        <button data-page="5">3-6 Loss and update</button>
+        <button data-page="6">3-7 Attention table</button>
+        <button data-page="7">3-8 Average loss</button>
+      </div>
+      <button data-chapter="3" aria-pressed="false">[4] Autodiff</button>
+      <div class="pages" data-for="3" hidden>
+        <button data-page="0">4-1 Why we need it</button>
+        <button data-page="1">4-2 Forward pass</button>
+        <button data-page="2">4-3 Backward pass</button>
+        <button data-page="3">4-4 Using gradients</button>
+        <button data-page="4">4-5 Checking</button>
+      </div>
+      <button data-chapter="4" aria-pressed="false">[5] Build your own</button>
+      <div class="pages" data-for="4" hidden>
+        <button data-page="0">5-1 Add data</button>
+        <button data-page="1">5-2 Check tokens</button>
+        <button data-page="2">5-3 Design</button>
+        <button data-page="3">5-4 Tune by hand</button>
+        <button data-page="4">5-5 Train</button>
+        <button data-page="5">5-6 Attention</button>
+        <button data-page="6">5-7 Finish</button>
+      </div>
+    </details>
+    <button class="top" data-chapter="98" aria-pressed="false">99_Glossary</button>
+  </nav>
+
+  </aside>
+
+  <div class="viewer" id="viewer" tabindex="-1">
+  <main class="chapter" id="ch1" data-for="0">
+  <h2 class="prompt">One letter</h2>
+  <section class="intro" aria-label="The big picture" data-pages="0">
+    <p>Even an AI like ChatGPT learns language by practicing one thing over and over: <strong>look at the text so far and guess what comes next</strong>.</p>
+    <p>The AI here starts out guessing at random. Each time it is wrong, it adjusts its scores a little, and its guesses get better.</p>
+    <p>Click through the process and watch it happen. You don't need to know the math.</p>
+  </section>
+
+  <section class="page" data-pages="0">
+    <p class="question">Tokens: how does an AI read text?</p>
+    <h4>What is it?</h4>
+    <p>A token is the smallest piece of text an AI works with. An AI can't read a text as a whole. It cuts the text into pieces, gives each piece a number, and calculates with those numbers. In this program, <strong>one letter is one token</strong>.</p>
+    <section class="box"><h3>In our example</h3>
+      <p>The number under each letter is its token ID. Computers start counting at 0.</p>
+      <p id="token-ids" class="ids"></p>
+      <p id="token-count"></p>
+      <p class="muted">The same letter always gets the same ID, wherever it appears. A space (␣) is a token too. Without spaces, the AI could not learn where words end.</p>
+    </section>
+    <h4>What are tokens used for?</h4>
+    <p>Each pair of neighboring tokens becomes a question. The first letter is the question, and the letter right after it is the answer. Nobody has to write the answers by hand. Any text already contains both the questions and the answers.</p>
+    <p id="token-pairs" class="pairs"></p>
+    <h4>Why letters?</h4>
+    <p>Splitting by letter is the simplest rule. The downside is that the text becomes long, and the AI has to discover for itself that "c", "a" and "t" make "cat". Splitting by word keeps more meaning in each token, but there are so many words in the world that the list of IDs would never end.</p>
+    <details class="real-llm"><summary>In real LLMs</summary>
+      <p>They use pieces of words, something between letters and words. For example, "walking" may be split into "walk" and "ing". The exact split depends on the model. A model usually knows tens of thousands to hundreds of thousands of different tokens. Paid AI services also charge for their APIs by the token.</p></details>
+    <p class="next"><button class="turn" data-page="1">Next: 1-2 Prediction</button></p>
+  </section>
+
+  <p id="tokens" aria-label="Training text" data-pages="1 2 3 4"></p>
+  <p class="legend" data-pages="1 2 3 4"><span class="token from">Purple border</span> current letter <span class="token to">Green border</span> correct answer</p>
+  <p id="mode" data-pages="1 2 3 4"></p>
+
+  <section class="page" data-pages="1">
+    <p class="question">Prediction: which letter comes next?</p>
+    <h4>What happens here?</h4>
+    <p>The AI looks at the current letter and <strong>gives a probability to every letter</strong> that could come next. It doesn't pick just one. It answers like this: "20% for this letter, 30% for that one." All the probabilities add up to 100%.</p>
+    <section class="box stage"><h3>In our example</h3>
+      <p id="probs-example"></p>
+      <p class="muted small">Letter · score (weight) · probability</p>
+      <div id="card-probs" class="rows"></div>
+      <math class="formula" display="block"><msub><mi>p</mi><mi>c</mi></msub><mo>=</mo><mfrac><msup><mi>e</mi><msub><mi>w</mi><mrow><mi>a</mi><mo>,</mo><mi>c</mi></mrow></msub></msup><mrow><munder><mo>∑</mo><mi>k</mi></munder><msup><mi>e</mi><msub><mi>w</mi><mrow><mi>a</mi><mo>,</mo><mi>k</mi></mrow></msub></msup></mrow></mfrac></math>
+      <div id="probs-numbers" class="numbers"></div>
+    </section>
+    <h4>Where do the probabilities come from?</h4>
+    <p>The AI keeps one score for every pair of "this letter, then that letter". These scores are its <strong>weights</strong>. A letter with a higher score gets a higher probability. The calculation that turns scores into probabilities adding up to 100% is called softmax.</p>
+    <h4>How does softmax make the total 100%?</h4>
+    <p>Scores can be negative, and they don't add up to 100%. So they are turned into probabilities in two steps. Let's do it with the scores for the current letter, "<span data-live="from"></span>".</p>
+    <table class="plain" id="softmax-example"></table>
+    <ul>
+      <li><strong>① Make them positive</strong>: put each score into the exponential function (a power of e). Even negative scores become positive, and higher scores become much larger.</li>
+      <li><strong>② Divide by the total</strong>: divide each value by the sum of all the values (<span data-live="total"></span>). Each result is a share of the whole, so together they make 100%.</li>
+    </ul>
+    <p>If you raise one score, that letter becomes more likely. The total is always 100%, so the other letters become less likely. You can try this yourself on the 1-6 Weights page.</p>
+    <h4>Why are the probabilities almost equal at first?</h4>
+    <p>The AI hasn't learned anything yet, so every score is close to 0. It knows nothing, so it gives every letter about the same chance. Training slowly raises the probability of the correct answer.</p>
+    <details class="real-llm"><summary>In real LLMs</summary>
+      <p>Prediction: the job is the same. Softmax gives a probability to every one of tens or hundreds of thousands of tokens. The difference is that a real LLM looks at all the text so far, not just the last token.</p></details>
+    <p class="next"><button class="turn" data-page="2">Next: 1-3 Loss</button></p>
+  </section>
+
+  <section class="page" data-pages="2">
+    <p class="question">Loss: how wrong was the prediction?</p>
+    <h4>What happens here?</h4>
+    <p>Now we reveal the answer and <strong>grade the prediction with a single number</strong>. This number is called the loss. Unlike a test score, lower is better, and a perfect prediction scores 0.</p>
+    <section class="box stage"><h3>In our example</h3>
+      <p id="loss-example"></p>
+      <p class="muted" id="loss-label"></p>
+      <p class="num" id="pair-loss"></p>
+      <math class="formula" display="block"><mi>L</mi><mo>=</mo><mo>−</mo><mi>ln</mi><mo>⁡</mo><msub><mi>p</mi><mi>b</mi></msub></math>
+      <div id="loss-numbers" class="numbers"></div>
+    </section>
+    <h4>How do I read the numbers?</h4>
+    <p>The loss depends only on <strong>the probability given to the correct answer</strong>.</p>
+    <table class="plain" id="loss-table">
+      <tr><th>Probability of the answer</th><td>100%</td><td>50%</td><td>20%</td><td>10%</td><td>1%</td><td class="ok">now <span data-live="chance"></span></td></tr>
+      <tr><th>Loss</th><td>0</td><td>0.693</td><td>1.609</td><td>2.303</td><td>4.605</td><td class="ok" data-live="loss"></td></tr>
+    </table>
+    <p>The lower the probability, the faster the loss grows. This way of grading is very hard on predictions that are far from the answer.</p>
+    <h4>Why this formula?</h4>
+    <p>The loss comes from the probability the AI gave to the correct token: take its logarithm and put a minus sign in front (−ln probability). This is not a law of nature. People chose it because it works well for grading. Let's compare it with a more ordinary way of grading.</p>
+    <table class="plain" id="log-example">
+      <tr><th>Probability of the answer</th><td>100%</td><td>10%</td><td>1%</td><td>0.1%</td></tr>
+      <tr><th>Ordinary grading (1 − probability)</th><td>0</td><td>0.9</td><td>0.99</td><td>0.999</td></tr>
+      <tr><th>Loss (−ln probability)</th><td>0</td><td>2.303</td><td>4.605</td><td>6.908</td></tr>
+    </table>
+    <ul>
+      <li><strong>Bad mistakes stand out</strong>: giving the answer 10% and giving it 0.1% are very different predictions. Ordinary grading hardly shows this, because 0.9 and 0.999 are almost the same. With the loss, they become 2.303 and 6.908, so it is clear which prediction was far worse.</li>
+      <li><strong>Many questions are easy to combine</strong>: suppose the AI gives 50% to the correct answer on two questions. The chance of getting both right is 25%. What if we keep multiplying like this? The more questions there are, the closer the result gets to 0, because getting every single one right becomes less and less likely. With a lot of training data, the number becomes too small to work with. The loss turns this into simple addition: 0.693 + 0.693 = 1.386, which is exactly the loss for 25%. There is another benefit. If you average the loss over all the questions, you get one grade for the whole text, which is easy to compare and study. And since it is only addition, the work can be split across many computers and added up afterwards. Real LLMs do this when they train on huge amounts of data.</li>
+      <li><strong>It is easy to see which way to move a score</strong>: after grading, the AI has to adjust its scores (weights). Should a score go up or down? Raise it a little and see. If the loss falls, raise it. If the loss grows, lower it. For example, the correct answer "<span data-live="answer"></span>" now has <span data-live="chance"></span>. If its score goes up by 0.1, the loss goes down (<span data-live="drop"></span>). So this score should go up. How much the loss changes when a score goes up a little is called the gradient. With this loss function, you don't have to try the scores one by one. A single subtraction gives you the gradient. The next page, 1-4 Gradient, shows how.</li>
+    </ul>
+    <h4>Why do we need a loss at all?</h4>
+    <p>It lets us measure the AI's answers with a number. The goal of training is to make the loss as small as possible. Softmax, the loss function and the gradient are all tools for reaching that goal. Softmax turns scores into probabilities, the loss function grades them, and the gradient tells us which way to move each score.</p>
+    <details class="real-llm"><summary>In real LLMs</summary>
+      <p>Loss: real LLMs are graded in exactly the same way. Take the logarithm of the probability given to the correct token, put a minus sign in front, and average over all the questions. This loss function is called cross-entropy. Real LLMs find their gradients with a method called backpropagation. Adjusting the weights a little at a time by following the gradient is called gradient descent.</p></details>
+    <p class="next"><button class="turn" data-page="3">Next: 1-4 Gradient</button></p>
+  </section>
+
+  <section class="page" data-pages="3">
+    <p class="question">Gradient: which scores should go up, and which should go down?</p>
+    <h4>What happens here?</h4>
+    <p>For each score, we ask: "If this score goes up a little, does the loss go up or down?" The answer is the gradient. Imagine standing on a foggy mountain and feeling the slope under your feet to find <strong>which way is downhill</strong>.</p>
+    <h4>Which way is downhill?</h4>
+    <p>To lower the loss, the probability of the correct answer should move toward 1.0 (100%), and the probabilities of the wrong answers should move toward 0.0 (0%). So the correct answer's weight should go up, and the other weights should go down. But by how much? (Probability here means the value between 0 and 1 that softmax makes from the weights.)</p>
+    <h4>How do we find the gradient?</h4>
+    <p>Look at the gap between the AI's probability and its target. The target is 1.0 (100%) for the correct token and 0.0 (0%) for a wrong one. <strong>The gradient is simply the AI's probability minus this target.</strong> It tells you whether raising a score makes the loss go up or down.</p>
+    <ul>
+      <li><strong>Correct token "<span data-live="answer"></span>"</strong>: the target is 1.0, so subtract 1. The AI gave it <span data-live="chance"></span>, so <span data-live="p"></span> − 1 = <span data-live="grad"></span>. It is <span data-live="short"></span> below the target.</li>
+      <li><strong>Wrong token "<span data-live="other"></span>"</strong>: the target is 0.0, so subtract 0. The AI gave it <span data-live="otherChance"></span>, so <span data-live="otherP"></span> − 0 = <span data-live="otherP"></span>. It is <span data-live="otherP"></span> above the target.</li>
+    </ul>
+    <section class="box stage"><h3>In our example</h3>
+      <p id="grad-example"></p>
+      <p class="muted" id="grad-label"></p>
+      <div id="card-grad" class="rows"></div>
+      <math class="formula" display="block"><msub><mi>p</mi><mi>c</mi></msub><mo>−</mo><msub><mi>y</mi><mi>c</mi></msub><mo>=</mo><mfrac><mrow><mi>∂</mi><mi>L</mi></mrow><mrow><mi>∂</mi><msub><mi>w</mi><mrow><mi>a</mi><mo>,</mo><mi>c</mi></mrow></msub></mrow></mfrac></math>
+      <div id="grad-numbers" class="numbers"></div>
+      <p class="muted">y is 1 for the correct answer and 0 for all the others.</p>
+    </section>
+    <h4>How do I read the numbers?</h4>
+    <ul>
+      <li><strong>Negative (−)</strong>: raising the score lowers the loss, so the score goes up. This is the correct letter.</li>
+      <li><strong>Positive (+)</strong>: raising the score raises the loss, so the score goes down. These are the wrong letters.</li>
+      <li><strong>Size</strong>: the farther from 0, the bigger the change needed. When the AI already predicts well, the gradient is close to 0 and the score barely moves.</li>
+    </ul>
+    <p>The gradient of the correct answer (<span data-live="grad"></span>) means that raising its score by 0.1 lowers the loss by about <span data-live="dropSize"></span>. That is the drop you saw on the loss page (<span data-live="drop"></span>).</p>
+    <h4>Why is one subtraction enough?</h4>
+    <p>A score goes through the exponential function and a division (softmax), and then a logarithm (the loss function). Following all of these steps should make the math complicated. But the logarithm is the exponential function in reverse. If you multiply by 2 and then divide by 2, you are back where you started. In the same way, the logarithm and the exponential cancel each other out, and only a subtraction is left. This is one of the reasons for choosing a loss with a logarithm in 1-3.</p>
+    <details class="real-llm"><summary>In real LLMs</summary>
+      <p>Gradient: there are far more weights, spread over many layers, so one subtraction is not enough. Backpropagation works backward from the end and finds the gradients of all the weights in one pass. You will see it in stage 2.</p></details>
+    <p class="next"><button class="turn" data-page="4">Next: 1-5 Update</button></p>
+  </section>
+
+  <section class="page" data-pages="4">
+    <p class="question">Update: do the predictions improve when we change the scores?</p>
+    <h4>What happens here?</h4>
+    <p>Each score moves a little in the direction given by its gradient. The correct answer's score goes up and the others go down. <strong>This is the moment the AI learns.</strong> The three steps before this were all preparation for it.</p>
+    <h4>How big is the change?</h4>
+    <p>Each score moves by its gradient times the <strong>learning rate</strong>. The learning rate is the size of the step. If it is too small, learning takes a long time. If it is too big, the AI can step past the best point and the loss can even grow. Try changing it with the slider on the right.</p>
+    <section class="box stage"><h3>In our example</h3>
+      <p id="fix-example"></p>
+      <div id="card-fix"></div>
+      <math class="formula" display="block"><msub><mi>w</mi><mrow><mi>a</mi><mo>,</mo><mi>c</mi></mrow></msub><mo>←</mo><msub><mi>w</mi><mrow><mi>a</mi><mo>,</mo><mi>c</mi></mrow></msub><mo>−</mo><mi>η</mi><mfrac><mrow><mi>∂</mi><mi>L</mi></mrow><mrow><mi>∂</mi><msub><mi>w</mi><mrow><mi>a</mi><mo>,</mo><mi>c</mi></mrow></msub></mrow></mfrac></math>
+      <div id="fix-numbers" class="numbers"></div>
+      <p class="muted">η is the learning rate.</p>
+      <p id="mean-rose" class="warn" hidden>The average loss went up. This is not a bug. An update based on one pair of letters can hurt the other pairs. That is why [P] Play and [Train 50] use the average over all the pairs.</p>
+    </section>
+    <h4>Is one update enough?</h4>
+    <p>No. That update looked at only one pair of letters. The AI moves on to the next pair and repeats: predict → loss → gradient → update. Training means repeating these four steps many, many times.</p>
+    <details class="real-llm"><summary>In real LLMs</summary>
+      <p>Update: they don't update after every question. They group many questions into a batch and update once per batch. They usually use a method from the Adam family, which also takes past gradients into account, and they change the learning rate as training goes on.</p></details>
+    <p class="next"><button id="fix-now">[Space] Update the scores</button> <button class="turn" data-page="5">Next: 1-6 Weights</button></p>
+  </section>
+  <p class="muted" data-pages="1 2 3 4">Symbols: a is the current letter, b is the correct letter, c is a candidate for the next letter, and k runs over all the letters. w is a weight.</p>
+
+  <section class="page" data-pages="5">
+    <p class="question">Weights: where is what the AI has learned?</p>
+    <h4>What is it?</h4>
+    <p>This table holds all the scores we have been updating. These scores are called weights. <strong>Everything the AI has learned is in these numbers.</strong> Open-weight models such as Qwen 4 and Gemma 4 are also just big collections of weights like these.</p>
+    <h4>How can a pile of numbers write text?</h4>
+    <p>Weights are only numbers in a file. They can't write anything by themselves. You have to run them in an <strong>inference engine</strong>, a program that loads the numbers and calculates with them. The engine turns your text into token IDs, uses the weights to work out the probability of each possible next token, and picks one. It adds that token to the end of the text and does the same thing again, so the text keeps growing. This process is called inference. Unlike training, inference never changes the weights.</p>
+    <p>"Open-weight" means that anyone can download the weights. But downloaded weights still need an engine such as llama.cpp or vLLM to run. My Tiny LM has a small engine of its own inside, written in Rust.</p>
+    <h4>How do I read the table?</h4>
+    <p>Find the current token on the left side of the table, and the next token along the top. The cell where that row and column meet holds a weight: the score for "this token, then that token". Within one row, a higher weight means that the letter in that column is more likely to be the answer.</p>
+    <section class="box"><h3>In our example</h3>
+      <p class="muted">There are <span id="weight-side"></span> different letters, so the table is <span id="weight-side-2"></span>: <span id="weight-count"></span> weights in total.</p>
+      <p class="legend"><span class="swatch pos">Blue</span> positive (+) <span class="swatch neg">Red</span> negative (−)</p>
+      <div class="weight-area">
+        <div class="scroll-x"><table id="weights"></table></div>
+        <div>
+          <p class="muted">Average loss</p>
+          <p class="num" id="weight-loss"></p>
+          <p class="muted" id="weight-loss-first"></p>
+          <p class="muted">Lowest possible <span id="weight-floor"></span></p>
+        </div>
+      </div>
+    </section>
+    <h4>Change a weight yourself</h4>
+    <p>Click any cell in the table. You can then change that weight with the slider on the right. If you raise the weight of a pair that really appears in the text, the average loss goes down. This is the job the gradient did for you on the earlier pages.</p>
+    <p>Press [P] Play on the right to see how the weights change during training.</p>
+      <details class="real-llm"><summary>In real LLMs</summary>
+        <p>The LLMs we use every day have billions of weights or more, so it is hard to say what any single number means.</p></details>
+      <details class="real-llm"><summary>In real LLMs</summary>
+        <p>Before training, every weight starts as a small random number. If all the weights in a network with several layers were 0, it could not learn, because the gradients would be 0 as well and the weights would never change. Starting every weight at the same value doesn't work either. The neurons in a layer would all get the same updates and could never learn different jobs. (The stage 1 model in My Tiny LM has only one layer, so it can learn even if every weight starts at 0.)</p></details>
+      <details class="real-llm"><summary>In real LLMs</summary>
+        <p>Nobody sets the weights by hand. People choose the data, the structure of the model, the learning rate and so on. The weights are updated automatically, using gradients.</p></details>
+    <p class="next"><button class="turn" data-page="6">Next: 1-7 Average loss</button></p>
+  </section>
+
+  <section class="page" data-pages="6">
+  <p class="question">Average loss: does repeating this really help?</p>
+  <h4>What is it?</h4>
+  <p>The average loss is the average of the loss over every pair of tokens. In other words, it is <strong>the AI's average grade on all the questions</strong>. The AI might get one or two questions right by luck, so we judge its progress by the average.</p>
+  <h4>How do I read the graph?</h4>
+  <p>The x-axis is the number of updates and the y-axis is the average loss. When the line goes down, the model is learning. Try [Train 50]. The loss drops quickly at first and then more and more slowly. As the predictions get better, the gradients get closer to 0 and the updates get smaller.</p>
+  <section class="box"><h3>In our example</h3>
+    <div class="loss-area">
+      <div>
+        <p class="num" id="mean-loss"></p>
+        <p>Updates: <span id="count"></span></p>
+        <p class="muted">Lowest possible <span id="floor"></span></p>
+        <math class="formula" display="block"><mover><mi>L</mi><mo>¯</mo></mover><mo>=</mo><mfrac><mn>1</mn><mi>N</mi></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><msub><mi>L</mi><mi>i</mi></msub></math>
+        <p class="muted">N is the number of token pairs (<span id="pair-count"></span>).</p>
+      </div>
+      <div>
+        <div id="curve" class="curve"></div>
+        <p id="curve-tip" class="muted curve-tip"></p>
+      </div>
+    </div>
+    <p id="floor-why"></p>
+  </section>
+
+  <h4>Let the AI write</h4>
+  <p>Press [Write] on the right and the AI writes using what it has learned so far. It looks at the first letter, works out the probability of each next letter, and picks one according to those probabilities. By repeating this, letters become words, and words become sentences.</p>
+  <section class="box"><h3>What the AI wrote</h3>
+    <div id="written" class="written"></div>
+  </section>
+  <details class="real-llm"><summary>In real LLMs</summary>
+    <p>LLMs write in the same way. At heart, a language model adds one token at a time, chosen by probability. Chat models get extra training after pretraining so that they follow the user's instructions.</p>
+    <p>A model that has only been pretrained just continues a text in a believable way. Ask it "What is the capital of France?" and, instead of answering, it may go on to write more questions like it, because some of the text it learned from was simply lists of questions. So <strong>post-training</strong> teaches it to answer. These methods are usually used together.</p>
+    <ul>
+      <li><strong>Copying good answers (SFT, supervised fine-tuning)</strong>: the model trains on questions paired with good answers. It works the same way as everything you have seen so far: predict the next token, measure the loss, and update the weights with the gradient. The difference is that it doesn't start from random numbers. It continues from the pretrained weights.</li>
+      <li><strong>Choosing the better answer (RLHF and others)</strong>: people or another AI compare several answers the model wrote to the same question. Answers judged better become more likely, and the others become less likely. This helps make the model helpful and safe.</li>
+      <li><strong>Grading by the correct result (reinforcement learning)</strong>: the model works on problems whose answers can be checked, such as math or coding. Solutions that turn out to be right become more likely.</li>
+    </ul>
+    <p>The methods differ, but in the end they all change the weights. Even after post-training, the model still writes one token at a time, chosen by probability.</p></details>
+  <section class="box bridge"><h3>On to the next stage</h3>
+    <p id="bridge-why"></p>
+    <button class="go" data-chapter="1">Go to [2] Neural network</button>
+  </section>
+  </section>
+  </main>
+
+  <main class="chapter" id="ch2" data-for="1" hidden>
+{{MLP}}  </main>
+
+  <main class="chapter" id="ch3" data-for="2" hidden>
+{{ATTENTION}}  </main>
+
+  <main class="chapter" id="ch4" data-for="3" hidden>
+{{AUTODIFF}}  </main>
+
+  <main class="chapter" id="ch5" data-for="4" hidden>
+{{WORKSHOP}}  </main>
+
+  <main class="chapter" id="glossary" data-for="98" hidden>
+  <h2 class="prompt">Glossary</h2>
+  <p>The terms used in this program, in simple words.</p>
+  <table class="plain glossary">
+    <thead><tr><th scope="col">Term</th><th scope="col">In simple words</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Token</th><td>The piece an AI cuts text into. Here, one letter</td></tr>
+      <tr><th scope="row">Weight</th><td>A number that changes during training. In stage 1, the score of a possible next letter</td></tr>
+      <tr><th scope="row">Softmax</th><td>A calculation that turns scores into probabilities that add up to 100%</td></tr>
+      <tr><th scope="row">Loss</th><td>A penalty for being wrong. The closer to 0, the better the prediction</td></tr>
+      <tr><th scope="row">Gradient</th><td>A value that says whether a number should go up or down to lower the loss, and how strongly</td></tr>
+      <tr><th scope="row">Learning rate</th><td>The size of the step taken in each update</td></tr>
+      <tr><th scope="row">Context</th><td>The earlier text a model looks at to predict the next letter</td></tr>
+      <tr><th scope="row">Embedding</th><td>A group of numbers that stands for one letter</td></tr>
+      <tr><th scope="row">Neuron</th><td>A tiny calculator that takes in several numbers and gives back one</td></tr>
+      <tr><th scope="row">Hidden layer</th><td>A layer of neurons between the input and the output</td></tr>
+      <tr><th scope="row">Activation function</th><td>The function a neuron applies to its sum at the end. Without it, stacking layers would have no effect</td></tr>
+      <tr><th scope="row">Bias</th><td>A number that is added no matter which letter comes in. It shifts the point where a neuron reacts</td></tr>
+      <tr><th scope="row">Parameter</th><td>Any number that changes during training: weights, biases and embeddings</td></tr>
+      <tr><th scope="row">Forward pass</th><td>Calculating from the input to the result, front to back</td></tr>
+      <tr><th scope="row">Backpropagation</th><td>Starting from the loss and following the calculation backward to find the gradient of every number</td></tr>
+      <tr><th scope="row">Attention</th><td>A way to decide, in percentages, how much to look at each earlier letter</td></tr>
+      <tr><th scope="row">Query, key, value</th><td>Three groups of numbers that attention makes from the letters. It finds the letters whose keys match the current letter's query, and takes more from their values</td></tr>
+      <tr><th scope="row">Computational graph</th><td>A picture that shows, in order, which numbers produced which results</td></tr>
+      <tr><th scope="row">Chain rule</th><td>The rule that the gradient of connected steps is the product of each step's gradient</td></tr>
+    </tbody>
+  </table>
+  </main>
+
+  <details class="license"><summary>Font license (D2Coding)</summary><pre id="font-license">{{FONT_LICENSE}}</pre></details>
+  </div>
+
+  <aside class="panel" aria-label="Control panel">
+  <div class="controls">
+    <h2>What to do on this page</h2>
+    <div class="deck" data-for="98" hidden>
+      <p class="guide">Look up terms you don't know. Use the menu on the left to go back to a stage.</p>
+    </div>
+    <div class="deck" data-for="0">
+      <p class="guide" data-pages="0">You can change the training text here. Or keep it as it is and press [Next].</p>
+      <p class="guide" data-pages="1">See what percentage the AI gave the correct answer, then press [Next].</p>
+      <p class="guide" data-pages="2">See how big the loss is, then press [Next].</p>
+      <p class="guide" data-pages="3">See which scores go up and which go down, then press [Next].</p>
+      <p class="guide" data-pages="4">Press [Next] and the AI updates its scores. The learning rate sets how far they move.</p>
+      <p class="guide" data-pages="5">Click a cell in the table, then change its score with the slider below.</p>
+      <p class="guide" data-pages="6">Lower the loss with [Train 50], then let the AI write with [Write].</p>
+      <div class="keys">
+        <button id="step">[Space] Next</button>
+        <button id="play" aria-pressed="false">[P] Play</button>
+        <button id="reset">[R] Reset</button>
+      </div>
+      <div class="keys" data-pages="6">
+        <button id="train">Train 50</button>
+        <label>Speed <select id="speed">
+          <option value="1">1 per second</option><option value="10" selected>10 per second</option><option value="60">60 per second</option>
+        </select></label>
+      </div>
+      <div data-pages="4 6">
+      <label class="slide">Learning rate <input type="range" id="lr" min="-2" max="2" step="0.05" value="0">
+        <output id="lr-value"></output></label>
+      <p id="lr-warning" class="warn small" hidden>If it is too high, updates can overshoot and the loss can jump.</p>
+      </div>
+      <div class="group" data-pages="5">
+        <p>Train by hand <span id="hand-cell"></span></p>
+        <input type="range" id="weight-slider" min="-5" max="5" step="0.1" aria-label="Selected weight">
+        <p class="small">Probability <span id="hand-prob"></span></p>
+        <p class="small">Average loss <span id="hand-loss"></span></p>
+        <p id="hand-note" class="warn small"></p>
+      </div>
+      <div class="group" data-pages="6">
+        <div class="keys">
+          <label>First letter <select id="start"></select></label>
+          <button id="generate">Write</button>
+        </div>
+        <p id="write-note" class="muted small">The AI hasn't trained yet. Press [Train 50] first, then let it write.</p>
+      </div>
+    </div>
+    <div class="deck" data-for="1" id="n-controls" hidden></div>
+    <div class="deck" data-for="2" id="a-controls" hidden></div>
+    <div class="deck" data-for="3" hidden>
+      <p class="guide" data-pages="0">Read the explanation, then press [Next] to start the computational graph.</p>
+      <p class="guide" data-pages="1">Press [Next] to run one operation at a time. Try other examples and input values too.</p>
+      <p class="guide" data-pages="2">Press [Next] to follow the gradient backward, one operation at a time.</p>
+      <p class="guide" data-pages="3">Press [Take one step against the gradient] several times to bring L down.</p>
+      <p class="guide" data-pages="4">Press [Check] to see whether the two methods give the same gradients.</p>
+      <div class="keys">
+        <button id="d-step">[Space] Next</button>
+        <button id="d-play" aria-pressed="false">[P] Play</button>
+        <button id="d-reset">[R] Reset</button>
+      </div>
+      <div class="group" data-pages="1 2 3">
+        <p>Example</p>
+        <div class="keys" id="d-examples">
+          <button data-kind="0">Multiply, add, square</button>
+          <button data-kind="1">One neuron</button>
+          <button data-kind="2">Softmax and loss</button>
+        </div>
+      </div>
+      <div class="group" data-pages="3">
+        <div class="keys"><button id="d-descend">Take one step against the gradient</button></div>
+        <p id="d-descend-note" class="muted small"></p>
+      </div>
+      <div class="group" data-pages="1 2 3">
+        <p>Change the inputs</p>
+        <div id="d-inputs"></div>
+      </div>
+      <div class="group" data-pages="4"><button id="d-verify">Check</button></div>
+    </div>
+    <div class="deck" data-for="4" hidden>
+      <p class="guide" data-pages="0">Pick a sample or write your own text, then press [Next].</p>
+      <p class="guide" data-pages="1">See which IDs your text turned into, then press [Next].</p>
+      <p class="guide" data-pages="2">Choose how many letters to look at, whether to use attention, and how many numbers each letter gets.</p>
+      <p class="guide" data-pages="3">Move the sliders in the middle to bring the loss down.</p>
+      <p class="guide" data-pages="4">Press [Train 200] and see how far the loss falls.</p>
+      <p class="guide" data-pages="5">Pick the letters that give a clue, then compare them with the model's choice.</p>
+      <p class="guide" data-pages="6">Pick a first letter to make the model write, then name your model and save it.</p>
+      <div class="keys">
+        <button id="w-next">[Space] Next</button>
+        <button id="w-play" data-pages="4" aria-pressed="false">[P] Play</button>
+        <button id="w-reset" data-pages="4">[R] Reset</button>
+      </div>
+      <div class="keys" data-pages="3"><button id="w-zero">Set all scores to 0</button></div>
+      <div data-pages="4">
+        <div class="keys"><button id="w-train">Train 200</button></div>
+        <label class="slide">Learning rate <input type="range" id="w-lr" min="-1" max="0.477" step="0.01" value="0">
+          <output id="w-lr-value"></output></label>
+        <p class="muted small">A higher rate learns faster, but the loss can suddenly jump.</p>
+      </div>
+      <div class="keys" data-pages="5"><button id="w-clear">Clear all choices</button></div>
+      <div data-pages="6">
+        <label class="keys">Name <input id="w-name" autocomplete="off" spellcheck="false"></label>
+        <div class="keys">
+          <button id="w-write">Write again</button>
+          <button id="w-save">Save model</button>
+          <button id="w-open">Open model</button>
+        </div>
+        <input type="file" id="w-file" accept=".json,application/json" aria-label="Model file" hidden>
+      </div>
+      <div class="group">
+        <p>My model</p>
+        <p class="muted small" id="w-side"></p>
+      </div>
+    </div>
+    <div id="text-box" class="group">
+      <p>Training text</p>
+      <form class="keys" id="feed">
+        <input id="text-input" aria-label="Training text" value="me my mom" autocomplete="off" spellcheck="false">
+        <button id="load">Load</button>
+      </form>
+      <p id="text-error" role="alert"></p>
+      <p class="muted small" id="summary"></p>
+    </div>
+  </div>
+  <h2>Log</h2>
+  <div class="log" id="log" role="log" aria-label="Log" tabindex="0"></div>
+  <label class="command"><span aria-hidden="true">$</span>
+    <input id="cmd" aria-label="Type a command" placeholder="Type a command (help: list)" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+  </aside>
+</div>
+<dialog id="about" aria-labelledby="about-title">
+  <div class="about">
+    <button class="about-close about-x" title="Close" aria-label="Close">✕</button>
+    <img src="{{LOGO_192}}" alt="The My Tiny LM mascot holding a laptop">
+    <h1 id="about-title">My Tiny <span>LM</span></h1>
+    <p class="muted">A tiny language model that lets you watch it learn</p>
+    <dl>
+      <div><dt><svg viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Made by</dt><dd>Wonseup Shin</dd></div>
+      <div><dt><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"/></svg>Homepage</dt>
+        <dd><a href="https://wsshin.vercel.app/" target="_blank" rel="noopener noreferrer">wsshin.vercel.app<svg viewBox="0 0 24 24"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a></dd></div>
+    </dl>
+    <p class="about-lang"><button id="lang" lang="ko">한국어</button> <span class="muted small">Changing the language starts you over. Save your model first.</span></p>
+    <button class="about-close about-ok" autofocus>Close</button>
+  </div>
+</dialog>
+<footer><span id="status"></span><span>Stages 1–5 · Space next · P play · R reset</span></footer>

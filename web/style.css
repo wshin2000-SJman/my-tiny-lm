@@ -54,6 +54,7 @@ button, input, select, output, pre, h1, h2, h3 { font: inherit; }
 .about svg { width: 14px; height: 14px; margin: 0 6px -2px 0; fill: none; stroke: var(--accent); stroke-width: 2; }
 .about a svg { margin: 0 0 -1px 4px; width: 12px; height: 12px; }
 .about-x { position: absolute; top: 12px; right: 12px; border: 0; padding: 2px 8px; background: none; color: var(--muted); }
+.about-lang { display: grid; justify-items: center; gap: 8px; margin: 0 0 20px; }
 .about-ok { width: 100%; padding: 7px; border: 0; border-radius: 8px; background: var(--accent); color: #1b1026; }
 .about-ok:hover { color: #1b1026; filter: brightness(1.1); }
 

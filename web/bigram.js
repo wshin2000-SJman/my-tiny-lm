@@ -16,14 +16,15 @@ function createBigram(lm, app) {
   const learningRate = () => rate.value;
   const lrText = () => rateText(learningRate());
   const name = i => escape(show(lm.vocab[i]));
-  const drawCurve = createCurve($('curve'), $('curve-tip'), '글자 쌍 하나로 수정');
+  const drawCurve = createCurve($('curve'), $('curve-tip'), say('글자 쌍 하나로 수정', 'updated on one pair'));
   const player = createPlayer({ speed: () => Number($('speed').value), tick, render });
   const written = createWritten($('written'));
 
   // ---------- 화면(작은 메뉴) ----------
   // 계산 단계 0~3은 예측~수정 화면(1~4)과 짝이다.
   const [TOKENS, PREDICT, FIX, MEAN] = [0, 1, 4, 6];
-  const PAGES = ['토큰', '예측', '손실', '기울기', '수정', '가중치', '평균 손실'];
+  const PAGES = say(['토큰', '예측', '손실', '기울기', '수정', '가중치', '평균 손실'],
+    ['Tokens', 'Prediction', 'Loss', 'Gradient', 'Update', 'Weights', 'Average loss']);
   const isStep = page => page >= PREDICT && page <= FIX;
   let page = TOKENS;
 
@@ -43,7 +44,8 @@ function createBigram(lm, app) {
     showPage(next);
     render();
     if (!isStep(next)) return;
-    if (next === FIX && state.stage < 3) app.print(`[Space]를 누르면 점수를 실제로 고쳐요.`);
+    if (next === FIX && state.stage < 3) app.print(say(`[Space]를 누르면 점수를 실제로 고쳐요.`,
+      `Press [Space] to update the scores for real.`));
     else app.print(tell(cardData(), next - PREDICT));
   }
 
@@ -168,7 +170,7 @@ function createBigram(lm, app) {
     lm.reset(newSeed());
     resetProgress();
     render();
-    app.print(`처음으로 돌아갔어요. ${story.start}`);
+    app.print(say(`처음으로 돌아갔어요. ${story.start}`, `Back to the beginning. ${story.start}`));
   }
 
   // ---------- 그리기 ----------
@@ -182,7 +184,8 @@ function createBigram(lm, app) {
     app.showStatus();
   }
 
-  const status = () => `${player.playing ? '재생 중' : '멈춤'} · 수정 ${state.count}회 · 평균 손실 ${lm.meanLoss().toFixed(3)}`;
+  const status = () => say(`${player.playing ? '재생 중' : '멈춤'} · 수정 ${state.count}회 · 평균 손실 ${lm.meanLoss().toFixed(3)}`,
+    `${player.playing ? 'Playing' : 'Paused'} · Updates: ${state.count} · Average loss ${lm.meanLoss().toFixed(3)}`);
 
   function renderControls() {
     const [from, to] = [state.pair, state.pair + 1];
@@ -194,8 +197,10 @@ function createBigram(lm, app) {
     }).join('');
     const [a, b] = lm.pairs[state.pair];
     $('mode').textContent = state.problem || (stepping
-      ? `글자 쌍 ${state.pair + 1}/${lm.pairs.length}: "${show(vocab[a])}" 다음에 "${show(vocab[b])}"`
-      : `모든 글자 쌍의 평균으로 봅니다. 카드에는 "${show(vocab[state.row])}" 행이 보입니다.`);
+      ? say(`글자 쌍 ${state.pair + 1}/${lm.pairs.length}: "${show(vocab[a])}" 다음에 "${show(vocab[b])}"`,
+        `Pair ${state.pair + 1}/${lm.pairs.length}: "${show(vocab[b])}" after "${show(vocab[a])}"`)
+      : say(`모든 글자 쌍의 평균으로 봅니다. 카드에는 "${show(vocab[state.row])}" 행이 보입니다.`,
+        `Average over all the pairs. The cards show the row for "${show(vocab[state.row])}".`));
     $('mode').className = state.problem ? 'warn' : '';
     showPlaying($('play'), player.playing);
     $('lr-value').textContent = lrText();
@@ -243,15 +248,20 @@ function createBigram(lm, app) {
         ? `<mfrac><msup><mi>e</mi>${mn(plain(w, 2))}</msup>${mn((Math.exp(w) / p).toFixed(2))}</mfrac>` + mo('≈')
         : '') + mn(p.toFixed(3)));
 
-    $('loss-label').textContent = single ? `정답 "${show(lm.vocab[col])}"에 준 확률로 계산합니다` : '모든 글자 쌍의 평균입니다';
+    $('loss-label').textContent = single ? say(`정답 "${show(lm.vocab[col])}"에 준 확률로 계산합니다`,
+      `Calculated from the probability of the correct answer, "${show(lm.vocab[col])}"`) : say('모든 글자 쌍의 평균입니다',
+      'Average over all the pairs');
     $('pair-loss').textContent = d.loss.toFixed(3);
     $('loss-numbers').innerHTML = !single ? '' : formula('<mi>L</mi>' + mo('=') +
       (p >= 0.001 ? `${mo('−')}<mi>ln</mi>${mo('(')}${mn(p.toFixed(3))}${mo(')')}${mo('≈')}` : '') + mn(d.loss.toFixed(3)));
 
-    $('grad-label').textContent = single ? 'AI가 부여한 확률값에서 목표값(정답 1, 오답 0)을 뺍니다' : '모든 글자 쌍의 기울기를 평균 냅니다';
+    $('grad-label').textContent = single ? say('AI가 부여한 확률값에서 목표값(정답 1, 오답 0)을 뺍니다',
+      "The AI's probability minus the target (1 for the correct answer, 0 for the others)") : say('모든 글자 쌍의 기울기를 평균 냅니다',
+      'The average of the gradients from all the pairs');
     $('card-grad').innerHTML = rows(i => {
       const flat = Math.abs(d.grad[i]) < 0.0005;
-      return `${signed(d.grad[i], 3)}  ${flat ? '· 그대로' : d.grad[i] < 0 ? '↑ 올린다' : '↓ 내린다'}`;
+      return say(`${signed(d.grad[i], 3)}  ${flat ? '· 그대로' : d.grad[i] < 0 ? '↑ 올린다' : '↓ 내린다'}`,
+        `${signed(d.grad[i], 3)}  ${flat ? '· same' : d.grad[i] < 0 ? '↑ up' : '↓ down'}`);
     });
     $('grad-numbers').innerHTML = !single ? '' : formula(
       mn(p.toFixed(3)) + mo('−') + mn(1) + mo('=') + mn(plain(Number(p.toFixed(3)) - 1)));
@@ -260,11 +270,14 @@ function createBigram(lm, app) {
     const fixed = single && d.stage === 3;
     const newWeight = fixed ? state.after.weights[d.row * v + col] : next;
     $('card-fix').innerHTML =
-      `<div class="muted">가중치 "${name(d.row)}→${name(col)}"</div><div>${signed(w, 3)} → <span class="ok">${signed(newWeight, 3)}</span></div>` +
+      say(`<div class="muted">가중치 "${name(d.row)}→${name(col)}"</div><div>${signed(w, 3)} → <span class="ok">${signed(newWeight, 3)}</span></div>`,
+        `<div class="muted">Weight "${name(d.row)}→${name(col)}"</div><div>${signed(w, 3)} → <span class="ok">${signed(newWeight, 3)}</span></div>`) +
       (fixed
-        ? `<div class="muted">이 글자 쌍의 손실</div><div>${d.loss.toFixed(3)} → <span class="ok">${state.after.loss.toFixed(3)}</span></div>` +
-          `<div class="muted">평균 손실</div><div>${d.mean.toFixed(3)} → ${state.after.mean.toFixed(3)}</div>`
-        : `<div class="muted">다음에 고칠 값입니다</div>`);
+        ? say(`<div class="muted">이 글자 쌍의 손실</div><div>${d.loss.toFixed(3)} → <span class="ok">${state.after.loss.toFixed(3)}</span></div>`,
+          `<div class="muted">Loss on this pair</div><div>${d.loss.toFixed(3)} → <span class="ok">${state.after.loss.toFixed(3)}</span></div>`) +
+          say(`<div class="muted">평균 손실</div><div>${d.mean.toFixed(3)} → ${state.after.mean.toFixed(3)}</div>`,
+            `<div class="muted">Average loss</div><div>${d.mean.toFixed(3)} → ${state.after.mean.toFixed(3)}</div>`)
+        : say(`<div class="muted">다음에 고칠 값입니다</div>`, `<div class="muted">The value after the next update</div>`));
     $('fix-numbers').innerHTML = formula(mn(plain(newWeight)) + mo('←') +
       mn(plain(w)) + mo('−') + mn(fixed ? state.after.lr : lrText()) + mo('×') + mo('(') + mn(plain(g, learningRate() < 10 ? 3 : 5)) + mo(')'));
     $('mean-rose').hidden = !(fixed && state.after.mean > d.mean);
@@ -277,20 +290,28 @@ function createBigram(lm, app) {
     const p = d.probs[d.col];
     const other = d.col === 0 ? 1 : 0; // 정답이 아닌 글자 하나를 예로 든다
     const [w, g] = [d.weights[d.row * v + d.col], d.grad[d.col]];
-    $('probs-example').textContent = `지금 글자는 "${a}"이고 후보는 글에 나온 글자 ${v}종입니다. ` +
-      `글에서 이 자리 다음에 실제로 온 글자는 "${b}"이므로 정답은 "${b}"입니다. AI는 정답에 ${percent(p)}를 줬습니다.`;
-    $('loss-example').textContent = `정답 "${b}"에 준 확률은 ${percent(p)}입니다. ` +
-      `100%와 ${p < 0.5 ? '차이가 커서' : '가까워서'} 손실이 ${d.loss.toFixed(3)}${p < 0.5 ? '이나 됩니다.' : '에 그칩니다.'}`;
-    $('grad-example').textContent = `정답 "${b}": ${p.toFixed(3)} − 1 = ${plain(Number(p.toFixed(3)) - 1)}이므로 올립니다. ` +
-      `정답이 아닌 "${show(lm.vocab[other])}": ${d.probs[other].toFixed(3)} − 0 = ${d.probs[other].toFixed(3)}이므로 내립니다.`;
+    $('probs-example').textContent = say(`지금 글자는 "${a}"이고 후보는 글에 나온 글자 ${v}종입니다. `,
+      `The current letter is "${a}", and the candidates are the ${v} different letters in the text. `) +
+      say(`글에서 이 자리 다음에 실제로 온 글자는 "${b}"이므로 정답은 "${b}"입니다. AI는 정답에 ${percent(p)}를 줬습니다.`,
+        `At this point in the text, the next letter really is "${b}", so "${b}" is the correct answer. The AI gave it ${percent(p)}.`);
+    $('loss-example').textContent = say(`정답 "${b}"에 준 확률은 ${percent(p)}입니다. `,
+      `The AI gave the correct answer, "${b}", ${percent(p)}. `) +
+      say(`100%와 ${p < 0.5 ? '차이가 커서' : '가까워서'} 손실이 ${d.loss.toFixed(3)}${p < 0.5 ? '이나 됩니다.' : '에 그칩니다.'}`,
+        `${p < 0.5 ? 'That is far from 100%, so the loss is as high as' : 'That is close to 100%, so the loss is only'} ${d.loss.toFixed(3)}.`);
+    $('grad-example').textContent = say(`정답 "${b}": ${p.toFixed(3)} − 1 = ${plain(Number(p.toFixed(3)) - 1)}이므로 올립니다. `,
+      `Correct answer "${b}": ${p.toFixed(3)} − 1 = ${plain(Number(p.toFixed(3)) - 1)}, so its score goes up. `) +
+      say(`정답이 아닌 "${show(lm.vocab[other])}": ${d.probs[other].toFixed(3)} − 0 = ${d.probs[other].toFixed(3)}이므로 내립니다.`,
+        `Wrong answer "${show(lm.vocab[other])}": ${d.probs[other].toFixed(3)} − 0 = ${d.probs[other].toFixed(3)}, so its score goes down.`);
     const fixed = d.stage === 3;
     const lr = fixed ? state.after.lr : lrText();
     const next = fixed ? state.after.weights[d.row * v + d.col] : w - learningRate() * g;
-    $('fix-example').textContent = `"${a}→${b}"의 새 점수 = 지금 점수 ${plain(w)} − 학습률 ${lr} × 기울기 (${plain(g)}) ≈ ${plain(next)}. ` +
+    $('fix-example').textContent = say(`"${a}→${b}"의 새 점수 = 지금 점수 ${plain(w)} − 학습률 ${lr} × 기울기 (${plain(g)}) ≈ ${plain(next)}. `,
+      `New score of "${a}→${b}" = current score ${plain(w)} − learning rate ${lr} × gradient (${plain(g)}) ≈ ${plain(next)}. `) +
       (fixed
-        ? `점수를 고치고 다시 예측하니, 정답에 준 확률이 ${percent(p)}에서 ${percent(state.after.probs[d.col])}로 바뀌었습니다.`
-        : '아직 고치지 않았습니다. [Space]를 누르면 고칩니다.');
-    $('fix-now').textContent = fixed ? '[Space] 다음 글자 쌍으로 다시' : '[Space] 점수 고치기';
+        ? say(`점수를 고치고 다시 예측하니, 정답에 준 확률이 ${percent(p)}에서 ${percent(state.after.probs[d.col])}로 바뀌었습니다.`,
+          `After the update, the probability of the correct answer changed from ${percent(p)} to ${percent(state.after.probs[d.col])}.`)
+        : say('아직 고치지 않았습니다. [Space]를 누르면 고칩니다.', 'It has not been updated yet. Press [Space] to update it.'));
+    $('fix-now').textContent = fixed ? say('[Space] 다음 글자 쌍으로 다시', '[Space] Go on to the next pair') : say('[Space] 점수 고치기', '[Space] Update the scores');
     fillExamples(d, a, b, other);
   }
 
@@ -313,9 +334,11 @@ function createBigram(lm, app) {
       drop: `${loss.toFixed(digits)} → ${raised.toFixed(digits)}`, dropSize: String(Number((0.1 * (1 - p)).toPrecision(1)))
     };
     fillLive($('ch1'), live);
-    $('softmax-example').innerHTML = '<tr><th>글자</th><th>점수</th><th>① 양수로 바꾼 값</th><th>② 합으로 나눈 확률</th></tr>' +
+    $('softmax-example').innerHTML = say('<tr><th>글자</th><th>점수</th><th>① 양수로 바꾼 값</th><th>② 합으로 나눈 확률</th></tr>',
+      '<tr><th>Letter</th><th>Score</th><th>① Made positive</th><th>② Divided by the total</th></tr>') +
       [...weights].map((w, i) => `<tr><th>${name(i)}</th><td>${signed(w)}</td><td>${power(w)}</td><td>${percent(d.probs[i])}</td></tr>`).join('') +
-      `<tr><th>합</th><td></td><td>${total}</td><td>100%</td></tr>`;
+      say(`<tr><th>합</th><td></td><td>${total}</td><td>100%</td></tr>`,
+        `<tr><th>Total</th><td></td><td>${total}</td><td>100%</td></tr>`);
   }
 
   // stage: 풀어 쓸 계산(0 예측 ~ 3 수정)
@@ -323,10 +346,13 @@ function createBigram(lm, app) {
     const [a, b] = [show(lm.vocab[d.row]), show(lm.vocab[d.target])];
     const p = d.probs[d.target];
     switch (stage) {
-      case 0: return `AI가 "${a}" 다음 글자를 찍어 봤어요. 정답 "${b}"에 준 확률은 ${percent(p)}예요.`;
+      case 0: return say(`AI가 "${a}" 다음 글자를 찍어 봤어요. 정답 "${b}"에 준 확률은 ${percent(p)}예요.`,
+        `The AI guessed the letter after "${a}". It gave the correct answer, "${b}", ${percent(p)}.`);
       case 1: return story.loss(p, d.loss);
-      case 2: return `벌점을 줄이려면 "${a}→${b}" 점수는 올리고, 다른 글자 점수는 조금씩 깎아야 해요. (정답의 기울기 ${signed(d.grad[d.target], 3)})`;
-      case 3: return `"${a}→${b}" 점수를 실제로 고쳤어요! ${story.fixed(p, state.after.probs[d.target])}`;
+      case 2: return say(`벌점을 줄이려면 "${a}→${b}" 점수는 올리고, 다른 글자 점수는 조금씩 깎아야 해요. (정답의 기울기 ${signed(d.grad[d.target], 3)})`,
+        `To lower the loss, the score of "${a}→${b}" should go up and the other scores should go down a little. (Gradient of the correct answer: ${signed(d.grad[d.target], 3)})`);
+      case 3: return say(`"${a}→${b}" 점수를 실제로 고쳤어요! ${story.fixed(p, state.after.probs[d.target])}`,
+        `Updated the score of "${a}→${b}"! ${story.fixed(p, state.after.probs[d.target])}`);
     }
   }
 
@@ -346,11 +372,14 @@ function createBigram(lm, app) {
     const letters = [...app.text()];
     $('token-ids').innerHTML = letters.map(ch =>
       `<span class="token">${escape(show(ch))}<small>${lm.vocab.indexOf(ch)}</small></span>`).join('');
-    $('token-count').innerHTML = `이 글은 <strong>${lm.vocab.length}종 ${letters.length}개</strong> 토큰으로 구성되어 있습니다. ` +
-      `AI가 실제로 받는 것은 <strong>${letters.map(ch => lm.vocab.indexOf(ch)).join(' ')}</strong>이라는 숫자들입니다.`;
+    $('token-count').innerHTML = say(`이 글은 <strong>${lm.vocab.length}종 ${letters.length}개</strong> 토큰으로 구성되어 있습니다. `,
+      `This text is made of <strong>${letters.length} tokens of ${lm.vocab.length} different kinds</strong>. `) +
+      say(`AI가 실제로 받는 것은 <strong>${letters.map(ch => lm.vocab.indexOf(ch)).join(' ')}</strong>이라는 숫자들입니다.`,
+        `What the AI really receives is these numbers: <strong>${letters.map(ch => lm.vocab.indexOf(ch)).join(' ')}</strong>.`);
     $('token-pairs').innerHTML = lm.pairs.map(([a, b]) =>
       `<span><span class="token from">${name(a)}</span>→ <span class="token to">${name(b)}</span></span>`).join('') +
-      `<span class="muted">모두 ${lm.pairs.length}문제</span>`;
+      say(`<span class="muted">모두 ${lm.pairs.length}문제</span>`,
+        `<span class="muted">${many(lm.pairs.length, 'question')} in total</span>`);
   }
 
   function renderTable() {
@@ -360,7 +389,8 @@ function createBigram(lm, app) {
       const [r, c, w] = [Math.floor(i / v), i % v, weights[i]];
       td.dataset.value = w;
       td.textContent = Math.abs(w) < 100 ? signed(w) : signed(w, 0);
-      td.title = `"${show(lm.vocab[r])}" 다음에 "${show(lm.vocab[c])}": ${signed(w, 3)}`;
+      td.title = say(`"${show(lm.vocab[r])}" 다음에 "${show(lm.vocab[c])}": ${signed(w, 3)}`,
+        `"${show(lm.vocab[c])}" after "${show(lm.vocab[r])}": ${signed(w, 3)}`);
       td.style.background = tint(w, 4);
       td.classList.toggle('selected', r === state.row && c === state.col);
       td.parentElement.classList.toggle('active', r === state.row);
@@ -378,7 +408,8 @@ function createBigram(lm, app) {
       ? loss.toFixed(3)
       : `${state.handLoss.toFixed(3)} → ${loss.toFixed(3)} (${signed(loss - state.handLoss, 3)})`;
     $('hand-note').textContent = lm.hasData(row) ? ''
-      : `이 글에는 "${show(lm.vocab[row])}" 다음에 온 글자가 없어 배울 자료가 없습니다. 이 행은 바꿔도 손실이 그대로입니다.`;
+      : say(`이 글에는 "${show(lm.vocab[row])}" 다음에 온 글자가 없어 배울 자료가 없습니다. 이 행은 바꿔도 손실이 그대로입니다.`,
+        `In this text, nothing comes after "${show(lm.vocab[row])}", so there is nothing to learn from. Changing this row does not change the loss.`);
   }
 
   function renderLoss() {
@@ -389,23 +420,31 @@ function createBigram(lm, app) {
     $('floor').textContent = $('weight-floor').textContent = floor.toFixed(3);
     // 가중치 표 옆에는 처음과 얼마나 달라졌는지도 적는다. 줄면 초록, 늘면 경고 색이다.
     const change = Number(loss.toFixed(3)) - Number(state.firstLoss.toFixed(3));
-    $('weight-loss-first').innerHTML = `학습 전 ${state.firstLoss.toFixed(3)}` +
+    $('weight-loss-first').innerHTML = say(`학습 전 ${state.firstLoss.toFixed(3)}`,
+      `before training ${state.firstLoss.toFixed(3)}`) +
       (Math.abs(change) < 0.0005 ? '' : ` <span class="${change < 0 ? 'ok' : 'warn'}">(${signed(change, 3)})</span>`);
     $('pair-count').textContent = lm.pairs.length;
-    drawCurve(history.list, state.count, [{ value: floor, label: '최저' }]);
+    drawCurve(history.list, state.count, [{ value: floor, label: say('최저', 'lowest') }]);
 
     // 다음 글자가 여러 개인 글자가 있으면 손실이 0이 될 수 없다.
     const unsure = findUnsure(lm);
     $('floor-why').textContent = !unsure
-      ? '이 글은 앞 글자만 알면 다음 글자가 하나로 정해집니다. 그래서 손실이 0에 가까워집니다.'
-      : `"${show(lm.vocab[unsure.id])}" 다음에 오는 글자가 여러 개입니다(${unsure.nexts.map(i => show(lm.vocab[i])).join(', ')}). ` +
-        '앞 글자 하나만 봐서는 다음에 무슨 글자가 올지 완전히 예측할 순 없습니다. ' +
-        `그래서 아무리 오래 학습해도 손실은 특정 값 (예시의 경우 ${floor.toFixed(3)}) 아래로 내려가지 않습니다. ` +
-        '손실을 더 낮추려면 (정확도를 더 높이려면) 앞 글자를 더 많이 봐야 합니다. 이 문제는 다음 단계인 신경망에서 다루겠습니다.';
+      ? say('이 글은 앞 글자만 알면 다음 글자가 하나로 정해집니다. 그래서 손실이 0에 가까워집니다.',
+        'In this text, one letter is always enough to know the next letter. That is why the loss gets close to 0.')
+      : say(`"${show(lm.vocab[unsure.id])}" 다음에 오는 글자가 여러 개입니다(${unsure.nexts.map(i => show(lm.vocab[i])).join(', ')}). `,
+        `More than one letter can come after "${show(lm.vocab[unsure.id])}" (${unsure.nexts.map(i => show(lm.vocab[i])).join(', ')}). `) +
+        say('앞 글자 하나만 봐서는 다음에 무슨 글자가 올지 완전히 예측할 순 없습니다. ',
+          'With only one letter to look at, the AI can never be sure which one comes next. ') +
+        say(`그래서 아무리 오래 학습해도 손실은 특정 값 (예시의 경우 ${floor.toFixed(3)}) 아래로 내려가지 않습니다. `,
+          `So however long it trains, the loss cannot go below a certain value (here, ${floor.toFixed(3)}). `) +
+        say('손실을 더 낮추려면 (정확도를 더 높이려면) 앞 글자를 더 많이 봐야 합니다. 이 문제는 다음 단계인 신경망에서 다루겠습니다.',
+          'To get a lower loss and better predictions, it has to look at more letters. The next stage, the neural network, does that.');
     $('bridge-why').textContent = !unsure
-      ? '지금 글은 앞 글자 하나만 봐도 다음 글자를 맞힐 수 있어요. 하지만 "나는 나비 나무"라면 "나" 다음은 "는", "비", "무" 중 무엇일까요?'
-      : '앞 글자 하나만 봐서는 구분할 수 없는 글이 있어요. ' +
-        `지금 글에서 "${show(lm.vocab[unsure.id])}" 다음은 ${unsure.nexts.map(i => `"${show(lm.vocab[i])}"`).join(', ')} 중 무엇일까요?`;
+      ? say('지금 글은 앞 글자 하나만 봐도 다음 글자를 맞힐 수 있어요. 하지만 "나는 나비 나무"라면 "나" 다음은 "는", "비", "무" 중 무엇일까요?',
+        'In this text, one letter is enough to predict the next. But in "me my mom", what comes after "m": "e", "y" or "o"?')
+      : say('앞 글자 하나만 봐서는 구분할 수 없는 글이 있어요. ', 'In some texts, looking at one letter is not enough. ') +
+        say(`지금 글에서 "${show(lm.vocab[unsure.id])}" 다음은 ${unsure.nexts.map(i => `"${show(lm.vocab[i])}"`).join(', ')} 중 무엇일까요?`,
+          `In this text, which letter comes after "${show(lm.vocab[unsure.id])}": ${unsure.nexts.map(i => `"${show(lm.vocab[i])}"`).join(' or ')}?`);
   }
 
   // ---------- 단추 ----------
@@ -418,8 +457,10 @@ function createBigram(lm, app) {
   $('weight-slider').addEventListener('input', event => setWeight(Number(event.target.value)));
   $('weight-slider').addEventListener('change', () => {
     if (state.handLoss === null) return;
-    app.print(`"${show(lm.vocab[state.row])}→${show(lm.vocab[state.col])}" 점수를 손으로 고쳤어요. ` +
-      `평균 벌점(손실) ${state.handLoss.toFixed(3)}점 → ${lm.meanLoss().toFixed(3)}점`);
+    app.print(say(`"${show(lm.vocab[state.row])}→${show(lm.vocab[state.col])}" 점수를 손으로 고쳤어요. `,
+      `You changed the score of "${show(lm.vocab[state.row])}→${show(lm.vocab[state.col])}" by hand. `) +
+      say(`평균 벌점(손실) ${state.handLoss.toFixed(3)}점 → ${lm.meanLoss().toFixed(3)}점`,
+        `Average loss ${state.handLoss.toFixed(3)} → ${lm.meanLoss().toFixed(3)}`));
   });
 
   $('weights').addEventListener('click', event => {

@@ -10,43 +10,43 @@ const [NET_FIX, NET_MEAN] = [5, 7];
 const netControls = (p, guides) => `
   ${guides.map((text, i) => `<p class="guide" data-pages="${i}">${text}</p>`).join('')}
   <div class="keys">
-    <button id="${p}-step">[Space] 다음</button>
-    <button id="${p}-play" aria-pressed="false">[P] 재생</button>
-    <button id="${p}-reset">[R] 처음</button>
+    <button id="${p}-step">${say('[Space] 다음', '[Space] Next')}</button>
+    <button id="${p}-play" aria-pressed="false">${say('[P] 재생', '[P] Play')}</button>
+    <button id="${p}-reset">${say('[R] 처음', '[R] Reset')}</button>
   </div>
   <div class="keys" data-pages="6 7">
-    <button id="${p}-train">50회 학습</button>
-    <label>속도 <select id="${p}-speed">
-      <option value="1">초당 1회</option><option value="10" selected>초당 10회</option><option value="60">초당 60회</option>
+    <button id="${p}-train">${say('50회 학습', 'Train 50')}</button>
+    <label>${say('속도', 'Speed')} <select id="${p}-speed">
+      <option value="1">${say('초당 1회', '1 per second')}</option><option value="10" selected>${say('초당 10회', '10 per second')}</option><option value="60">${say('초당 60회', '60 per second')}</option>
     </select></label>
   </div>
   <div data-pages="5 6 7">
-    <label class="slide">학습률 <input type="range" id="${p}-lr" min="-2" max="1" step="0.05" value="-0.3">
+    <label class="slide">${say('학습률', 'Learning rate')} <input type="range" id="${p}-lr" min="-2" max="1" step="0.05" value="-0.3">
       <output id="${p}-lr-value"></output></label>
-    <p id="${p}-lr-warning" class="warn small" hidden>학습률이 높습니다. 손실이 갑자기 커지거나 충분히 내려가지 않을 수 있습니다.</p>
+    <p id="${p}-lr-warning" class="warn small" hidden>${say('학습률이 높습니다. 손실이 갑자기 커지거나 충분히 내려가지 않을 수 있습니다.', 'The learning rate is high. The loss may jump, or stop before it gets low enough.')}</p>
     <p id="${p}-problem" class="warn small"></p>
   </div>
   <div class="group" data-pages="7">
     <div class="keys">
-      <label>시작 글자 <select id="${p}-start"></select></label>
-      <button id="${p}-generate">이어 쓰기</button>
+      <label>${say('시작 글자', 'First letter')} <select id="${p}-start"></select></label>
+      <button id="${p}-generate">${say('이어 쓰기', 'Write')}</button>
     </div>
-    <p id="${p}-write-note" class="muted small">아직 공부 전이에요. 먼저 [50회 학습]을 누른 뒤 써 보세요.</p>
+    <p id="${p}-write-note" class="muted small">${say('아직 공부 전이에요. 먼저 [50회 학습]을 누른 뒤 써 보세요.', 'The AI hasn\'t trained yet. Press [Train 50] first, then let it write.')}</p>
   </div>`;
 
 // 중앙에 놓는 지금 위치
 const netNow = p => `
-  <p id="${p}-tokens" class="tokens" aria-label="학습하는 글"></p>
-  <p class="legend"><span class="token from">보라 테두리</span> 지금 보는 글자 <span class="token to">초록 테두리</span> 맞혀야 할 정답 글자 <span>· 글자를 누르면 위치가 바뀝니다</span></p>
+  <p id="${p}-tokens" class="tokens" aria-label="${say('학습하는 글', 'Training text')}"></p>
+  <p class="legend"><span class="token from">${say('보라 테두리', 'Purple border')}</span> ${say('지금 보는 글자', 'current letter')} <span class="token to">${say('초록 테두리', 'Green border')}</span> ${say('맞혀야 할 정답 글자', 'correct answer')} <span>${say('· 글자를 누르면 위치가 바뀝니다', '· Click a letter to move there')}</span></p>
   <p id="${p}-mode"></p>
-  <p class="legend">숫자의 배경색 <span class="swatch pos">파랑</span> 양수(+) <span class="swatch neg">빨강</span> 음수(−)</p>`;
+  <p class="legend">${say('숫자의 배경색', 'Background colors:')} <span class="swatch pos">${say('파랑', 'Blue')}</span> ${say('양수', 'positive ')}(+) <span class="swatch neg">${say('빨강', 'Red')}</span> ${say('음수', 'negative ')}(−)</p>`;
 
 const netResult = p => `
-  <section class="box"><h3>예시 문구를 보면</h3>
+  <section class="box"><h3>${say('예시 문구를 보면', 'In our example')}</h3>
     <div class="loss-area">
       <div>
         <p class="num" id="${p}-mean-loss"></p>
-        <p>수정 <span id="${p}-count"></span>회</p>
+        <p>${say('수정', 'Updates:')} <span id="${p}-count"></span>${say('회', '')}</p>
         <div id="${p}-loss-extra"></div>
       </div>
       <div><div class="curve" id="${p}-curve"></div><p id="${p}-curve-tip" class="muted curve-tip"></p></div>
@@ -74,7 +74,7 @@ function createNetChapter({ p, root, lm, app, net, view, lrWarning }) {
   const learningRate = () => rate.value;
   const lrText = () => rateText(learningRate());
   const name = i => (i === lm.vocab.length ? '∅' : escape(show(lm.vocab[i])));
-  const drawCurve = createCurve(el('curve'), el('curve-tip'), '한 위치로 수정');
+  const drawCurve = createCurve(el('curve'), el('curve-tip'), say('한 위치로 수정', 'updated on one position'));
   const player = createPlayer({ speed: () => Number(el('speed').value), tick, render });
   const written = createWritten(el('written'));
 
@@ -101,7 +101,8 @@ function createNetChapter({ p, root, lm, app, net, view, lrWarning }) {
     showPage(next);
     render();
     if (!isStep(next)) return;
-    if (next === NET_FIX && state.stage < LAST) app.print('[Space]를 누르면 숫자를 실제로 고쳐요.');
+    if (next === NET_FIX && state.stage < LAST) app.print(say('[Space]를 누르면 숫자를 실제로 고쳐요.',
+      'Press [Space] to update the numbers for real.'));
     else app.print(view.tell(state.before, lastCard(next), state.after));
   }
 
@@ -234,11 +235,12 @@ function createNetChapter({ p, root, lm, app, net, view, lrWarning }) {
     net().reset(newSeed());
     resetProgress();
     render();
-    app.print(`처음으로 돌아갔어요. ${story.start}`);
+    app.print(say(`처음으로 돌아갔어요. ${story.start}`, `Back to the beginning. ${story.start}`));
   }
 
   // ---------- 그리기 ----------
-  const status = () => `${player.playing ? '재생 중' : '멈춤'} · 수정 ${state.count}회 · 평균 손실 ${net().meanLoss().toFixed(3)}`;
+  const status = () => say(`${player.playing ? '재생 중' : '멈춤'} · 수정 ${state.count}회 · 평균 손실 ${net().meanLoss().toFixed(3)}`,
+    `${player.playing ? 'Playing' : 'Paused'} · Updates: ${state.count} · Average loss ${net().meanLoss().toFixed(3)}`);
 
   function render() {
     const stepping = state.view === 'step';
@@ -257,9 +259,10 @@ function createNetChapter({ p, root, lm, app, net, view, lrWarning }) {
       button.toggleAttribute('data-seen', ratio !== null);
       button.style.background = ratio === null ? '' : `color-mix(in srgb, var(--accent) ${(ratio * 75).toFixed(1)}%, var(--bg))`;
     });
-    el('mode').textContent = `위치 ${d.pos + 1}/${lm.pairs.length}: ${view.describe(d)}`;
+    el('mode').textContent = say(`위치 ${d.pos + 1}/${lm.pairs.length}: ${view.describe(d)}`,
+      `Position ${d.pos + 1}/${lm.pairs.length}: ${view.describe(d)}`);
     el('problem').textContent = state.problem;
-    el('fix-now').textContent = fixed ? '[Space] 다음 위치로 다시' : '[Space] 숫자 고치기';
+    el('fix-now').textContent = fixed ? say('[Space] 다음 위치로 다시', '[Space] Go on to the next position') : say('[Space] 숫자 고치기', '[Space] Update the numbers');
     showPlaying(el('play'), player.playing);
     el('lr-value').textContent = lrText();
     el('lr-warning').hidden = learningRate() < lrWarning;
@@ -271,7 +274,7 @@ function createNetChapter({ p, root, lm, app, net, view, lrWarning }) {
     el('mean-loss').textContent = net().meanLoss().toFixed(3);
     el('count').textContent = state.count;
     el('write-note').hidden = state.count > 0;
-    drawCurve(history.list, state.count, [{ value: bigram, label: '1단계의 한계' }, ...view.lines()]);
+    drawCurve(history.list, state.count, [{ value: bigram, label: say('1단계의 한계', 'Stage 1 limit') }, ...view.lines()]);
     app.showStatus();
   }
 
@@ -280,18 +283,25 @@ function createNetChapter({ p, root, lm, app, net, view, lrWarning }) {
     const p = d.probs[d.target];
     el('probs').innerHTML = lm.vocab.map((ch, i) =>
       `<div class="${i === d.target ? 'ok' : ''}">${escape(cell(ch))} ${bar(d.probs[i])} ${percent(d.probs[i]).padStart(6)}</div>`).join('');
-    el('loss-label').textContent = `정답 "${show(lm.vocab[d.target])}"에 준 확률로 계산합니다`;
+    el('loss-label').textContent = say(`정답 "${show(lm.vocab[d.target])}"에 준 확률로 계산합니다`,
+      `Calculated from the probability of the correct answer, "${show(lm.vocab[d.target])}"`);
     el('pos-loss').textContent = d.loss.toFixed(3);
     el('loss-numbers').innerHTML = formula(mi('L') + mo('=') +
       (p >= 0.001 ? mo('−') + mi('ln') + mo('(') + mn(p.toFixed(3)) + mo(')') + mo('≈') : '') + mn(d.loss.toFixed(3)));
-    el('fix').innerHTML = `<div class="muted">파라미터 ${d.params.length}개를 한꺼번에 고칩니다</div>` + (fixed
-      ? `<div>이 위치의 손실 ${d.loss.toFixed(3)} → <span class="ok">${state.after.loss.toFixed(3)}</span></div>` +
-        `<div>평균 손실 ${d.mean.toFixed(3)} → ${state.after.mean.toFixed(3)}</div>`
-      : '<div class="muted">아직 고치지 않았습니다. [Space]를 누르면 고칩니다.</div>');
+    el('fix').innerHTML = say(`<div class="muted">파라미터 ${d.params.length}개를 한꺼번에 고칩니다</div>`,
+      `<div class="muted">Updating ${d.params.length} parameters at once</div>`) + (fixed
+      ? say(`<div>이 위치의 손실 ${d.loss.toFixed(3)} → <span class="ok">${state.after.loss.toFixed(3)}</span></div>`,
+        `<div>Loss at this position ${d.loss.toFixed(3)} → <span class="ok">${state.after.loss.toFixed(3)}</span></div>`) +
+        say(`<div>평균 손실 ${d.mean.toFixed(3)} → ${state.after.mean.toFixed(3)}</div>`,
+          `<div>Average loss ${d.mean.toFixed(3)} → ${state.after.mean.toFixed(3)}</div>`)
+      : say('<div class="muted">아직 고치지 않았습니다. [Space]를 누르면 고칩니다.</div>',
+        '<div class="muted">Not updated yet. Press [Space] to update.</div>'));
     const groups = view.groups(lm.vocab.length);
-    el('sizes').innerHTML = '<tr><th>종류</th><th>계산</th><th>개수</th></tr>' +
+    el('sizes').innerHTML = say('<tr><th>종류</th><th>계산</th><th>개수</th></tr>',
+      '<tr><th>Kind</th><th>Calculation</th><th>Count</th></tr>') +
       groups.map(([label, rows, columns]) => `<tr><th>${label}</th><td>${columns === 1 ? '' : `${rows} × ${columns}`}</td><td data-value="${rows * columns}">${rows * columns}</td></tr>`).join('') +
-      `<tr><th>합</th><td></td><td class="ok">${d.params.length}</td></tr>`;
+      say(`<tr><th>합</th><td></td><td class="ok">${d.params.length}</td></tr>`,
+        `<tr><th>Total</th><td></td><td class="ok">${d.params.length}</td></tr>`);
   }
 
   // ---------- 버튼 ----------

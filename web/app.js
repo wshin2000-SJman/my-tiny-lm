@@ -2,7 +2,8 @@
 (async () => {
   const bytes = Uint8Array.from(atob(WASM_BASE64), ch => ch.charCodeAt(0));
   const lm = await TinyLM.create(bytes);
-  const TITLES = ['글자 하나', '신경망', '어텐션', '자동 미분기', '직접 만들어보기'];
+  const TITLES = say(['글자 하나', '신경망', '어텐션', '자동 미분기', '직접 만들어보기'],
+    ['One letter', 'Neural network', 'Attention', 'Autodiff', 'Build your own']);
   let text = '';
   let current = 0;
 
@@ -22,9 +23,9 @@
   const chapters = [];
   chapters.push(createBigram(lm, app), createMlp(lm, app), createAttention(lm, app), createAutodiff(lm, app), createWorkshop(lm, app));
   // 99_용어 사전. 읽기만 하는 화면이라 계산이 없다. 5~97번 자리는 비어 있고 forEach가 건너뛴다.
-  TITLES[98] = '용어 사전';
+  TITLES[98] = say('용어 사전', 'Glossary');
   chapters[98] = {
-    readOnly: true, hidesText: () => true, status: () => '용어 사전', render: app.showStatus,
+    readOnly: true, hidesText: () => true, status: () => say('용어 사전', 'Glossary'), render: app.showStatus,
     onText() {}, pause() {}, playing: () => false
   };
 
@@ -32,14 +33,17 @@
     chapters.forEach(c => c.pause());
     const result = lm.load(raw, newSeed());
     if (!result.ok) {
-      $('text-error').textContent = `서로 다른 글자가 ${result.count}종입니다. 띄어쓰기를 포함해 2~12종으로 맞춰 주세요.`;
+      $('text-error').textContent = say(`서로 다른 글자가 ${result.count}종입니다. 띄어쓰기를 포함해 2~12종으로 맞춰 주세요.`,
+        `The text has ${many(result.count, 'different letter')}. Please use between 2 and 12, counting the space.`);
       chapters[current].render();
       return false;
     }
     text = normalizeText(raw);
     const cut = raw.normalize('NFC').replace(/\s+/g, ' ').trim() !== text;
-    $('text-error').textContent = cut ? '글이 길어 앞 60글자만 불러왔습니다.' : '';
-    $('summary').textContent = `토큰 ${lm.vocab.length}종, 다음 글자 맞히기 문제 ${lm.pairs.length}개`;
+    $('text-error').textContent = cut ? say('글이 길어 앞 60글자만 불러왔습니다.',
+      'The text was too long, so only the first 60 letters were loaded.') : '';
+    $('summary').textContent = say(`토큰 ${lm.vocab.length}종, 다음 글자 맞히기 문제 ${lm.pairs.length}개`,
+      `${lm.vocab.length} different tokens, ${many(lm.pairs.length, 'question')}`);
     chapters.forEach(c => c.onText());
     chapters[current].render();
     return true;
@@ -73,43 +77,48 @@
     terminal.echo(name === 'go' ? line + goNote(arg) : line);
     const warn = message => terminal.print(message, 'warn');
     if (chapter.readOnly && !['go', 'text', 'help'].includes(name)) {
-      warn('용어 사전에서는 쓰지 않는 명령이에요. go 1처럼 입력해 단계로 옮긴 뒤 써 주세요.');
+      warn(say('용어 사전에서는 쓰지 않는 명령이에요. go 1처럼 입력해 단계로 옮긴 뒤 써 주세요.',
+        'This command does not work in the glossary. Go to a stage first, for example with go 1.'));
       return;
     }
     switch (name) {
       case 'step': chapter.step(); break;
       case 'reset': chapter.reset(); break;
       case 'play':
-        if (chapter.playing()) warn('이미 재생하고 있어요.');
+        if (chapter.playing()) warn(say('이미 재생하고 있어요.', 'Already playing.'));
         else chapter.togglePlay();
         break;
       case 'stop':
         if (chapter.playing()) chapter.togglePlay();
-        else warn('재생하고 있지 않아요.');
+        else warn(say('재생하고 있지 않아요.', 'Not playing.'));
         break;
       case 'train':
       case 'lr':
       case 'write':
-        if (!chapter.train) warn('4단계에서는 쓰지 않는 명령이에요. go 1처럼 다른 단계로 옮긴 뒤 써 주세요.');
+        if (!chapter.train) warn(say('4단계에서는 쓰지 않는 명령이에요. go 1처럼 다른 단계로 옮긴 뒤 써 주세요.',
+          'This command does not work in stage 4. Go to another stage first, for example with go 1.'));
         else if (name === 'train') chapter.train(arg);
         else if (name === 'lr') chapter.setRate(arg);
         else if (arg !== null && !chapter.ownText && !lm.vocab.includes(arg)) {
-          warn(`지금 글에 없는 글자예요: ${arg}. 쓸 수 있는 글자: ${lm.vocab.map(show).join(' ')}`);
+          warn(say(`지금 글에 없는 글자예요: ${arg}. 쓸 수 있는 글자: ${lm.vocab.map(show).join(' ')}`,
+            `This letter is not in the text: ${arg}. Letters you can use: ${lm.vocab.map(show).join(' ')}`));
         } else chapter.write(arg);
         break;
       case 'save':
       case 'open':
         if (chapter[name]) chapter[name]();
-        else warn('5단계에서 만든 모델에만 쓰는 명령이에요. go 5로 옮긴 뒤 써 주세요.');
+        else warn(say('5단계에서 만든 모델에만 쓰는 명령이에요. go 5로 옮긴 뒤 써 주세요.',
+          'This command only works on the model from stage 5. Type go 5 first.'));
         break;
       case 'text': {
         if (chapter.ownText) {
-          warn('5단계의 글은 5-1 데이터 넣기에서 여러 줄로 넣어 주세요. go 5-1로 갈 수 있어요.');
+          warn(say('5단계의 글은 5-1 데이터 넣기에서 여러 줄로 넣어 주세요. go 5-1로 갈 수 있어요.',
+            'For stage 5, enter your text on page 5-1 Add data, one sentence per line. Type go 5-1 to get there.'));
           break;
         }
         const ok = loadText(arg);
         if (ok) $('text-input').value = text;
-        if (ok) terminal.print(`글을 불러왔어요. ${$('summary').textContent}`);
+        if (ok) terminal.print(say(`글을 불러왔어요. ${$('summary').textContent}`, `Loaded the text. ${$('summary').textContent}`));
         if ($('text-error').textContent) warn($('text-error').textContent);
         break;
       }
@@ -117,7 +126,8 @@
         const [stage, page] = String(arg).split('-').map(Number);
         const target = chapters[stage - 1];
         if (page && page > target.pages.length) {
-          warn(`${stage}단계의 작은 메뉴는 ${stage}-1부터 ${stage}-${target.pages.length}까지예요.`);
+          warn(say(`${stage}단계의 작은 메뉴는 ${stage}-1부터 ${stage}-${target.pages.length}까지예요.`,
+            `The pages in stage ${stage} go from ${stage}-1 to ${stage}-${target.pages.length}.`));
           break;
         }
         // 같은 단계 안에서는 재생을 멈추지 않는다. 학습하며 표가 바뀌는 모습을 볼 수 있다.
@@ -163,6 +173,13 @@
     if (event.target === $('about') || event.target.closest('.about-close')) $('about').close();
   });
 
+  // 언어를 바꾸면 화면을 처음부터 다시 연다. replace라서 뒤로 가기에 남지 않는다.
+  $('lang').addEventListener('click', () => {
+    const url = new URL(location.href);
+    url.searchParams.set('lang', say('en', 'ko'));
+    location.replace(url.href);
+  });
+
   // 조작한 자리에 초점이 남으면 단축키가 그 자리에서 다르게 동작하므로 초점을 뺀다.
   document.addEventListener('click', event => {
     if (event.detail > 0) event.target.closest('button, summary')?.blur();
@@ -185,7 +202,8 @@
   });
 
   loadText($('text-input').value);
-  terminal.print(`버튼을 누르면 그 일을 하는 명령이 여기에 적혀요. 아래 줄에 직접 쳐도 돼요.${story.start}`, 'muted');
+  terminal.print(say(`버튼을 누르면 그 일을 하는 명령이 여기에 적혀요. 아래 줄에 직접 쳐도 돼요.${story.start}`,
+    `When you press a button, the command for it appears here. You can also type commands below. ${story.start}`), 'muted');
   $('viewer').focus({ preventScroll: true }); // 방향키와 PageDown이 중앙 칸에 듣는다
   document.fonts.ready.then(() => chapters[current].render()); // 글꼴을 읽은 뒤 어텐션 표의 글자를 다시 그린다
 })();
