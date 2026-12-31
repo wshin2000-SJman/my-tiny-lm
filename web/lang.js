@@ -11,6 +11,8 @@ const LANG = globalThis.document ? pickLang(location.search, navigator.language)
 const say = (ko, en) => (LANG === 'en' ? en : ko);
 // 영어의 단수와 복수: many(1, 'update') → '1 update'
 const many = (n, word) => `${n.toLocaleString('en')} ${word}${n === 1 ? '' : 's'}`;
+// 영어로 늘어놓기: listed(['a', 'b', 'c'], 'or') → 'a, b, or c'
+const listed = (items, word) => new Intl.ListFormat('en', { type: word === 'or' ? 'disjunction' : 'conjunction' }).format(items);
 
 if (globalThis.document) {
   document.documentElement.lang = LANG;
@@ -19,4 +21,4 @@ if (globalThis.document) {
     else page.remove();
   }
 }
-Object.assign(globalThis, { pickLang, LANG, say, many }); // Node 시험에서도 쓴다
+Object.assign(globalThis, { pickLang, LANG, say, many, listed }); // Node 시험에서도 쓴다

@@ -261,7 +261,7 @@ function createBigram(lm, app) {
     $('card-grad').innerHTML = rows(i => {
       const flat = Math.abs(d.grad[i]) < 0.0005;
       return say(`${signed(d.grad[i], 3)}  ${flat ? '· 그대로' : d.grad[i] < 0 ? '↑ 올린다' : '↓ 내린다'}`,
-        `${signed(d.grad[i], 3)}  ${flat ? '· same' : d.grad[i] < 0 ? '↑ up' : '↓ down'}`);
+        `${signed(d.grad[i], 3)}  ${flat ? '· no change' : d.grad[i] < 0 ? '↑ up' : '↓ down'}`);
     });
     $('grad-numbers').innerHTML = !single ? '' : formula(
       mn(p.toFixed(3)) + mo('−') + mn(1) + mo('=') + mn(plain(Number(p.toFixed(3)) - 1)));
@@ -444,7 +444,7 @@ function createBigram(lm, app) {
         'In this text, one letter is enough to predict the next. But in "me my mom", what comes after "m": "e", "y" or "o"?')
       : say('앞 글자 하나만 봐서는 구분할 수 없는 글이 있어요. ', 'In some texts, looking at one letter is not enough. ') +
         say(`지금 글에서 "${show(lm.vocab[unsure.id])}" 다음은 ${unsure.nexts.map(i => `"${show(lm.vocab[i])}"`).join(', ')} 중 무엇일까요?`,
-          `In this text, which letter comes after "${show(lm.vocab[unsure.id])}": ${unsure.nexts.map(i => `"${show(lm.vocab[i])}"`).join(' or ')}?`);
+          `In this text, which letter comes after "${show(lm.vocab[unsure.id])}": ${listed(unsure.nexts.map(i => `"${show(lm.vocab[i])}"`), 'or')}?`);
   }
 
   // ---------- 단추 ----------

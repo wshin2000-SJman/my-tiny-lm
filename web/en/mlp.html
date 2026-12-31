@@ -72,11 +72,11 @@
     <p>If layers only multiply and add, stacking them does nothing. Multiplying by 2 and then by 3 is the same as multiplying by 6 once. In the same way, any number of layers that only multiply and add are equal to a single layer. Put a curved function such as tanh between them, and they can no longer be merged into one. That is what lets the network learn complex rules such as "only when that letter comes before this one".</p>
     <details class="real-llm"><summary>In real LLMs</summary>
       <p>They stack many layers, switching between hidden layers like this one and attention, which you will learn in stage 3. For the activation function they mostly use functions such as GELU instead of tanh.</p></details>
-    <p class="next"><button class="turn" data-page="3">Next: 2-4 Predict and score</button></p>
+    <p class="next"><button class="turn" data-page="3">Next: 2-4 Prediction and loss</button></p>
   </section>
 
   <section class="page" data-pages="3">
-    <p class="question">Predict and score: how do the neurons predict the next letter?</p>
+    <p class="question">Prediction and loss: how do the neurons predict the next letter?</p>
     <h4>What happens here?</h4>
     <p>We multiply the results of the 8 neurons by weights again and add them up to make <strong>one score for each letter</strong>. We turn the scores into probabilities, then get the loss from the probability of the correct answer.</p>
     <h4>How is this different from stage 1?</h4>

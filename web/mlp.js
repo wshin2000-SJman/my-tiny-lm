@@ -32,10 +32,10 @@ function createMlp(lm, app) {
         ? say(`앞 3글자가 똑같이 "${contextText(same.context)}"인데 다음 글자가 다른 곳이 있습니다. 이런 곳은 3글자를 봐도 구분할 수 없습니다.`,
           `In some places the last 3 letters are the same, "${contextText(same.context)}", but the next letter is different. Even 3 letters can't tell these places apart.`)
         : say(`바로 앞 글자는 모두 "${show(lm.vocab[unsure.id])}"이지만, 앞 3글자까지 보면 다음 글자를 하나로 정할 수 있습니다.`,
-          `The letter right before is always "${show(lm.vocab[unsure.id])}", but with the last 3 letters there is only one possible next letter.`);
+          `In every row of this table, the letter right before is "${show(lm.vocab[unsure.id])}", but with the last 3 letters there is only one possible next letter.`);
     return unsure
       ? say(`지금 글에서 "${show(lm.vocab[unsure.id])}" 다음에 올 수 있는 글자는 ${unsure.nexts.map(i => `"${show(lm.vocab[i])}"`).join(', ')}입니다. `,
-        `In this text, the letters that can come after "${show(lm.vocab[unsure.id])}" are ${unsure.nexts.map(i => `"${show(lm.vocab[i])}"`).join(', ')}. `) +
+        `In this text, the letters that can come after "${show(lm.vocab[unsure.id])}" are ${listed(unsure.nexts.map(i => `"${show(lm.vocab[i])}"`), 'and')}. `) +
         say(`앞 글자 하나만 봐서는 이 중 무엇인지 알 수 없습니다. 그래서 1단계의 평균 손실은 ${lm.lossFloor().toFixed(3)} 아래로 내려가지 못했습니다.`,
           `One letter is not enough to tell which it will be. That is why the average loss in stage 1 could not go below ${lm.lossFloor().toFixed(3)}.`)
       : say('지금 글은 앞 글자 하나만 봐도 다음 글자가 정해지지만, 대부분의 글은 그렇지 않습니다. 같은 글자 다음에도 여러 글자가 올 수 있기 때문입니다.',
@@ -50,7 +50,7 @@ function createMlp(lm, app) {
 
   const view = {
     pages: say(['앞 3글자', '임베딩', '은닉층', '예측과 손실', '역전파', '수정', '임베딩 지도', '평균 손실'],
-      ['Last 3 letters', 'Embedding', 'Hidden layer', 'Predict and score', 'Backpropagation', 'Update', 'Embedding map', 'Average loss']),
+      ['Last 3 letters', 'Embedding', 'Hidden layer', 'Prediction and loss', 'Backpropagation', 'Update', 'Embedding map', 'Average loss']),
     pageOf: [1, 2, 3, 3, 4, 5],
     guides: [
       say('앞 3글자가 어떻게 다른지 살펴봅니다. 학습할 글을 바꿔 봐도 됩니다.',
@@ -142,7 +142,7 @@ function createMlp(lm, app) {
       const unused = lm.vocab.filter((_, i) => !lm.hasData(i)).map(ch => `"${show(ch)}"`);
       $('n-plane-note').textContent = unused.length === 0 ? ''
         : say(`글의 맨 끝에만 있는 글자(${unused.join(', ')})는 뒤에 이어지는 글자가 없어서 학습해도 움직이지 않습니다. 직접 옮겨도 손실이 바뀌지 않습니다.`,
-          `Letters that appear only at the very end of the text (${unused.join(', ')}) don't move during training, because nothing comes after them. Moving them by hand doesn't change the loss either.`);
+          `The letter ${unused.join(', ')} appears only at the very end of the text. It doesn't move during training, because nothing comes after it. Moving it by hand doesn't change the loss either.`);
       const limit = net().limit();
       const bigram = lm.lossFloor();
       $('n-loss-why').textContent = limit > 0.0005

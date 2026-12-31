@@ -46,6 +46,18 @@ LOOK = """() => {
 }"""
 
 
+problems = []
+
+
+def new_page(browser, **options):
+    """새 화면. 어느 화면에서든 난 오류를 모은다."""
+    page = browser.new_page(**options)
+    # 다른 앱 안에서는 브라우저가 처음 초점을 막고 알린다. 버튼을 누르는 데는 상관없다.
+    page.on("console", lambda m: problems.append(m.text) if m.type == "error" and not re.search("autofocus|focus-without-user", m.text) else None)
+    page.on("pageerror", lambda e: problems.append(str(e)))
+    return page
+
+
 def look(page, name):
     result = page.evaluate(LOOK)
     found = {line for line in result["text"].split("\n") if HANGUL.search(line)} - {"한국어"}
@@ -88,7 +100,8 @@ def used(page, texts):
                 look(page, f"stepped-{text[:3].strip()}-{stage}-{n}")
             command(page, "write")
             command(page, "train 50")
-            page.wait_for_function("() => !/^\\[P\\] Pause/.test(document.querySelector('[id$=play]:not([hidden])').textContent)")
+            button = {1: "play", 2: "n-play", 3: "a-play"}[stage]
+            page.wait_for_function("id => !document.getElementById(id).textContent.startsWith('[P] Pause')", arg=button)
             page.wait_for_timeout(300)
             command(page, "write")
             for n in range(1, PAGES[stage] + 1):
@@ -165,14 +178,14 @@ def languages(browser):
     """주소가 먼저이고, 없으면 브라우저의 언어를 따른다. 단추로 바꾸면 방문 기록이 늘지 않는다."""
     for locale, query, want in [("ko-KR", "", "ko"), ("en-US", "", "en"), ("ja-JP", "", "en"), ("ko-KR", "?lang=en", "en"),
                                 ("en-US", "?lang=ko", "ko"), ("ko-KR", "?lang=xx", "ko")]:
-        page = browser.new_page(locale=locale)
+        page = new_page(browser, locale=locale)
         page.goto(PAGE.as_uri() + query)
         assert page.evaluate("document.documentElement.lang") == want, (locale, query)
         assert page.title() == "My Tiny LM"
         assert page.locator("template").count() == 0 and page.locator("#about").count() == 1
         assert ("글자 하나" in page.inner_text("#tabs")) == (want == "ko")
         page.close()
-    page = browser.new_page(locale="ko-KR")
+    page = new_page(browser, locale="ko-KR")
     page.goto(PAGE.as_uri())
     before = page.evaluate("history.length")
     for want in ("en", "ko"):
@@ -185,13 +198,26 @@ def languages(browser):
         assert page.evaluate("document.documentElement.lang") == want
         assert page.evaluate("history.length") == before
     page.close()
+    # 다른 앱 안에서 열리면 스스로 다시 열지 못한다(격리되어 서버가 막는다). 바깥 앱에 다시 열어 달라고 알린다.
+    page = new_page(browser)
+    page.route("http://app.test/", lambda r: r.fulfill(content_type="text/html", body="""<script>addEventListener('message', e => { window.asked = e.data; });</script>
+      <iframe sandbox="allow-scripts" src="/kit?lang=ko" style="width: 1200px; height: 700px"></iframe>"""))
+    page.route("http://app.test/kit*", lambda r: r.fulfill(content_type="text/html", path=PAGE))
+    page.goto("http://app.test/")
+    inside = page.frame_locator("iframe")
+    inside.locator("#about-open").click()
+    inside.locator("#lang").click()
+    page.wait_for_function("window.asked")
+    assert page.evaluate("window.asked") == {"language": "en"}
+    assert page.frames[1].url.endswith("lang=ko")
+    page.close()
 
 
 def files(browser):
     """한 언어에서 저장한 모델을 다른 언어에서 연다."""
     with tempfile.TemporaryDirectory() as folder:
         for made, opened, words in [("ko", "en", "Opened the model"), ("en", "ko", "모델을 열었어요")]:
-            page = browser.new_page()
+            page = new_page(browser)
             page.goto(PAGE.as_uri() + f"?lang={made}")
             command(page, "go 5-5")
             command(page, "train 20")
@@ -210,13 +236,11 @@ def files(browser):
 
 
 def main():
-    problems, failed = [], []
+    failed = []
     with sync_playwright() as p:
         browser = p.chromium.launch()
-        page = browser.new_page(viewport={"width": 1280, "height": 900}, locale="en-US")
+        page = new_page(browser, viewport={"width": 1280, "height": 900}, locale="en-US")
         page.set_default_timeout(5000)
-        page.on("console", lambda m: problems.append(m.text) if m.type == "error" else None)
-        page.on("pageerror", lambda e: problems.append(str(e)))
         for name, check in [("wide", lambda: visit(page, 1280)), ("narrow", lambda: visit(page, 1024)), ("used", lambda: used(page, ["me my mom", "sun is hot ice is not"])), ("others", lambda: used(page, ["abab", "abc abd", "banana"])),
                             ("graph", lambda: graph(page)),
                             ("workshop", lambda: workshop(page)), ("languages", lambda: languages(browser)), ("files", lambda: files(browser))]:

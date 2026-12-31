@@ -164,6 +164,7 @@ button:disabled { color: var(--muted); border-color: var(--line); cursor: defaul
 .numbers mtext, .numbers mn { font-family: 'D2Coding'; }
 
 .written { min-height: 3.2em; }
+.written .line > span, .out dd, #w-out p { white-space: pre-wrap; } /* 이어진 띄어쓰기도 쓴 그대로 보인다 */
 .written .line { display: grid; grid-template-columns: 110px minmax(0, 1fr); overflow-wrap: anywhere; }
 /* 표가 넓어 옆자리가 없으면 평균 손실을 표 위로 올린다. */
 .weight-area { display: flex; flex-wrap: wrap-reverse; align-items: center; gap: 4px 28px; }

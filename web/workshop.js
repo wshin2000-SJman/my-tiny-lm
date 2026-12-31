@@ -275,7 +275,7 @@ function createWorkshop(lm, app) {
     const { context, attention } = w.design;
     $('w-next').disabled = state.page === DONE;
     $('w-side').textContent = say(`글자 ${w.vocab.length}종 · 앞 ${context}글자 · 어텐션 ${attention ? '있음' : '없음'} · 가중치 ${total(w.params().length)}개`,
-      `${w.vocab.length} different letters · looks back ${context} · attention ${attention ? 'on' : 'off'} · ${total(w.params().length)} weights`);
+      `${w.vocab.length} different letters · looks back ${many(context, 'letter')} · attention ${attention ? 'on' : 'off'} · ${total(w.params().length)} weights`);
     showPlaying($('w-play'), player.playing);
     $('w-lr-value').textContent = rate.value.toFixed(2);
     app.showStatus();

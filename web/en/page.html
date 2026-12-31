@@ -24,7 +24,7 @@
         <button data-page="0">2-1 Last 3 letters</button>
         <button data-page="1">2-2 Embedding</button>
         <button data-page="2">2-3 Hidden layer</button>
-        <button data-page="3">2-4 Predict and score</button>
+        <button data-page="3">2-4 Prediction and loss</button>
         <button data-page="4">2-5 Backpropagation</button>
         <button data-page="5">2-6 Update</button>
         <button data-page="6">2-7 Embedding map</button>
@@ -242,7 +242,7 @@
       </div>
     </section>
     <h4>Change a weight yourself</h4>
-    <p>Click any cell in the table. You can then change that weight with the slider on the right. If you raise the weight of a pair that really appears in the text, the average loss goes down. This is the job the gradient did for you on the earlier pages.</p>
+    <p>Click any cell in the table. You can then change that weight with the slider on the right. Before training, if you raise the weight of a pair that really appears in the text, the average loss goes down. If you raise it too far, the loss goes up again. This is the job the gradient did for you on the earlier pages.</p>
     <p>Press [P] Play on the right to see how the weights change during training.</p>
       <details class="real-llm"><summary>In real LLMs</summary>
         <p>The LLMs we use every day have billions of weights or more, so it is hard to say what any single number means.</p></details>

@@ -34,7 +34,7 @@
     const result = lm.load(raw, newSeed());
     if (!result.ok) {
       $('text-error').textContent = say(`서로 다른 글자가 ${result.count}종입니다. 띄어쓰기를 포함해 2~12종으로 맞춰 주세요.`,
-        `The text has ${many(result.count, 'different letter')}. Please use between 2 and 12, counting the space.`);
+        `Number of different letters in the text: ${result.count}. Please use between 2 and 12, counting the space.`);
       chapters[current].render();
       return false;
     }
@@ -174,9 +174,12 @@
   });
 
   // 언어를 바꾸면 화면을 처음부터 다시 연다. replace라서 뒤로 가기에 남지 않는다.
+  // My Tiny Workbench 안에서는 격리되어 스스로 다시 열지 못하므로 Workbench에 부탁한다.
   $('lang').addEventListener('click', () => {
+    const language = say('en', 'ko');
+    if (parent !== window) return parent.postMessage({ language }, '*');
     const url = new URL(location.href);
-    url.searchParams.set('lang', say('en', 'ko'));
+    url.searchParams.set('lang', language);
     location.replace(url.href);
   });
 

@@ -5,7 +5,7 @@ import { before, test } from 'node:test';
 import '../web/lang.js';
 import '../web/engine.js';
 
-const { TinyLM, pickLang, many } = globalThis;
+const { TinyLM, pickLang, many, listed } = globalThis;
 globalThis.say = (ko, en) => en; // 아래 두 파일을 영어로 읽는다
 await import('../web/workshop-model.js');
 await import('../web/terminal.js');
@@ -121,4 +121,10 @@ test('영어 샘플은 모두 학습되고 어텐션 문제가 나온다', () =>
       assert.ok(workshopModel.pickQuizzes(w).length > 0, name);
     }
   }
+});
+
+test('영어로 늘어놓기', () => {
+  assert.equal(listed(['a'], 'or'), 'a');
+  assert.equal(listed(['a', 'b'], 'and'), 'a and b');
+  assert.equal(listed(['a', 'b', 'c'], 'or'), 'a, b, or c');
 });

@@ -52,7 +52,7 @@
 
   <section class="page" data-pages="3" hidden>
     <p class="question">Can you lower the loss by hand?</p>
-    <p>Setting all <span id="w-hand-params"></span> weights by hand would be hard. Try moving only the <strong>base scores</strong>. Each letter has one. If you raise the score of a common letter, the loss goes down. If you raise it too far, the loss goes up again.</p>
+    <p>Setting all <span id="w-hand-params"></span> weights by hand would be hard. Try moving only the <strong>base scores</strong>. Each letter has one. The number after × is how many times that letter is the correct answer in your data. If you raise the score of a common letter, the loss goes down. If you raise it too far, the loss goes up again.</p>
     <section class="box"><h3>Average loss</h3>
       <p><span id="w-hand-loss" class="num"></span> <span class="muted">at the start <span id="w-start-loss"></span></span></p>
     </section>
@@ -75,7 +75,7 @@
     <p>Press [Train 200] on the right. Training starts from the scores you set by hand and changes all the weights a little at a time. The dashed line is the loss at the start of training.</p>
     <p id="w-problem" class="warn" role="alert"></p>
     <section class="box"><h3>Average loss</h3>
-      <p><span id="w-loss" class="num"></span> <span class="muted">after <span id="w-steps"></span> updates</span></p>
+      <p><span id="w-loss" class="num"></span> <span class="muted">Updates: <span id="w-steps"></span></span></p>
       <div class="curve" id="w-curve"></div>
       <p id="w-curve-tip" class="muted curve-tip"></p>
     </section>
@@ -85,7 +85,7 @@
       <div><dt>Now</dt><dd id="w-now"></dd></div>
     </dl>
     <h4>Why doesn't the loss reach 0?</h4>
-    <p>Because in some places more than one letter can come next. The first letter of a sentence is a good example. If your data has sentences that start with different letters, there is no way to know which one will come.</p>
+    <p>Because in some places more than one letter can come next. The beginning of a sentence is a good example. If your data has sentences that begin in different ways, such as "a cat" and "a bird", there is no way to know which one will come.</p>
     <p>Even with the same data, the result is a little different each time, because the weights start at random values. If the loss stops before it gets low enough, nothing is broken. Press [R] Reset and train again.</p>
     <details class="real-llm"><summary>In real LLMs</summary>
       <p>There is too much data to look at all of it for every update. So the data is split into small batches, and the weights are updated after each batch. The learning rate isn't fixed either. It changes during training.</p></details>

@@ -259,7 +259,7 @@ function createAutodiff(lm, app) {
     const p = progress();
     drawTables(p);
     const count = lm.attention.params().length;
-    fillLive($('ch4'), { params: count.toLocaleString(), tries: (count + 1).toLocaleString() });
+    fillLive($('ch4'), { params: count.toLocaleString('en'), tries: (count + 1).toLocaleString('en') });
     document.querySelectorAll('#d-examples button').forEach((button, i) => button.setAttribute('aria-pressed', i === state.kind));
     $('d-formula').innerHTML = `<math class="formula" display="block">${example().formula}</math>`;
     $('d-note').textContent = example().note;
@@ -293,7 +293,7 @@ function createAutodiff(lm, app) {
     const rows = [say('1 글자 하나', '1 One letter'), say('2 신경망', '2 Neural network'), say('3 어텐션', '3 Attention')].map((title, i) => ({ title, ...lm.verify(i + 1) }));
     const same = rows.every(r => r.gap < 1e-9);
     $('d-report').innerHTML = `<table class="plain"><tr><th>${say('모델', 'Model')}</th><th>${say('파라미터', 'Parameters')}</th><th>${say('기록한 값', 'Recorded values')}</th><th>${say('가장 큰 차이', 'Largest difference')}</th></tr>${rows.map(r =>
-      `<tr data-gap="${r.gap}"><td>${r.title}</td><td>${r.params.toLocaleString()}${say('개', '')}</td><td>${r.nodes.toLocaleString()}${say('개', '')}</td><td>${tiny(r.gap)}</td></tr>`).join('')}</table>
+      `<tr data-gap="${r.gap}"><td>${r.title}</td><td>${r.params.toLocaleString('en')}${say('개', '')}</td><td>${r.nodes.toLocaleString('en')}${say('개', '')}</td><td>${tiny(r.gap)}</td></tr>`).join('')}</table>
       <p class="${same ? 'ok' : 'warn'}">${same
         ? say('두 방법으로 구한 기울기가 같습니다. 아주 작은 차이는 컴퓨터가 소수를 반올림하면서 생긴 것입니다.',
           'Both methods give the same gradients. The tiny differences come from rounding.')
