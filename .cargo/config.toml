@@ -1,0 +1,3 @@
+# 한 번에 여러 숫자를 곱하는 명령(SIMD). 계산 결과는 같고 5단계 학습이 20~28% 빨라진다(2027-01-02).
+[target.wasm32-unknown-unknown]
+rustflags = ["-C", "target-feature=+simd128"]

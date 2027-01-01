@@ -237,8 +237,9 @@ function createWorkshop(lm, app) {
   }
 
   async function read(file) {
+    // 고른 뒤에 지웠거나 드라이브가 빠진 파일은 읽지 못한다. 빈 글이 되어 모델 파일이 아니라고 알린다.
     const model = file.size > MAX_FILE ? { error: say('파일이 너무 커요. 모델 파일이 맞는지 확인해 주세요.',
-      'The file is too large. Please check that it\'s a model file.') } : fromFile(await file.text(), w);
+      'The file is too large. Please check that it\'s a model file.') } : fromFile(await file.text().catch(() => ''), w);
     state.fileError = '';
     state.incoming = null;
     showPage(DONE);
@@ -265,8 +266,9 @@ function createWorkshop(lm, app) {
   }
 
   // ---------- 그리기 ----------
-  const status = () => say(`${player.playing ? '재생 중' : '멈춤'} · 수정 ${state.count}회 · 평균 손실 ${w.loss().toFixed(3)}`,
-    `${player.playing ? 'Playing' : 'Paused'} · Updates: ${state.count} · Average loss ${w.loss().toFixed(3)}`);
+  // 손실은 글 전체를 다시 계산하므로 한 번만 구한다.
+  const status = (loss = w.loss().toFixed(3)) => say(`${player.playing ? '재생 중' : '멈춤'} · 수정 ${state.count}회 · 평균 손실 ${loss}`,
+    `${player.playing ? 'Playing' : 'Paused'} · Updates: ${state.count} · Average loss ${loss}`);
   const RENDER = { [DATA]: renderData, [TOKENS]: renderTokens, [DESIGN]: renderDesign, [HAND]: renderHand, [TRAIN]: renderTrain, [LOOK]: renderLook, [DONE]: renderDone };
 
   function render() {

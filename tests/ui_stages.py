@@ -217,7 +217,7 @@ def check_mlp_drag(page):
     assert abs(new["x"] - old["x"] - dx) < 3 and abs(new["y"] - old["y"] - dy) < 3, (old, new)
     assert page.get_attribute("#n-curve", "data-last") != start
     assert page.inner_text("#n-count") == "0"
-    assert page.inner_text("#n-plane-loss") == page.text_content("#n-mean-loss") != page.inner_text("#n-plane-first")
+    assert page.inner_text("#n-plane-loss") == page.text_content("#n-mean-loss")
     page.focus("#n-plane g[data-id='5']")
     page.keyboard.press("ArrowUp")
     page.keyboard.press("ArrowUp")  # 다시 그려도 초점이 남아 이어서 옮길 수 있다

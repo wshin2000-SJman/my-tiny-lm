@@ -8,10 +8,13 @@ const read = path => readFileSync(new URL(path, root));
 const text = path => read(path).toString('utf8');
 const base64 = path => read(path).toString('base64');
 
-execFileSync('cargo', ['build', '--release', '--target', 'wasm32-unknown-unknown'], {
-  cwd: fileURLToPath(root),
-  stdio: 'inherit'
-});
+// 엔진을 이미 만들었으면 SKIP_CARGO=1로 건너뛴다(build.sh).
+if (!process.env.SKIP_CARGO) {
+  execFileSync('cargo', ['build', '--release', '--target', 'wasm32-unknown-unknown'], {
+    cwd: fileURLToPath(root),
+    stdio: 'inherit'
+  });
+}
 
 const fill = (html, parts) => html.replace(/\{\{(\w+)\}\}/g, (_, key) => {
   if (!(key in parts)) throw new Error(`모르는 자리 표시: ${key}`);
