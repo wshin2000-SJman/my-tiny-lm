@@ -148,13 +148,12 @@ button:disabled { color: var(--muted); border-color: var(--line); cursor: defaul
 .box { position: relative; border: 1px solid var(--line); padding: 20px 14px 12px; margin-top: 20px; min-width: 0; }
 .box > h3 { position: absolute; top: -.85em; left: 10px; background: var(--bg); padding: 0 8px; }
 /* 열 수는 창이 아니라 중앙 칸의 폭으로 정한다(맨 아래 @container). */
-.six { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; }
 .stage { scroll-margin: 24px; }
 .stage.now { border-color: var(--accent); }
 .stage.now > h3 { color: var(--accent); }
 .stage.todo > :not(h3) { opacity: .35; }
 .page .stage.todo > :not(h3) { opacity: 1; } /* 설명과 함께 읽는 상자라 계산하기 전에도 흐리게 하지 않는다 */
-.three, .half { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 14px; }
+.half { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 14px; }
 .loss-area { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 14px; }
 
 .rows > div { white-space: pre; }
@@ -267,11 +266,10 @@ footer {
 }
 
 @container (min-width: 1000px) {
-  .six { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .three, .half { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .half { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @container (max-width: 620px) {
-  .six, .loss-area { grid-template-columns: minmax(0, 1fr); }
+  .loss-area { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* 좁은 창: 메뉴를 위쪽 가로 줄로 올린다. */

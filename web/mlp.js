@@ -195,7 +195,7 @@ function createMlp(lm, app) {
     $('n-plane').setPointerCapture(event.pointerId);
   });
   $('n-plane').addEventListener('pointermove', event => {
-    if ($('ch2').hidden) dragging = null; // 끄는 중에 탭을 바꿨다
+    if (!$('n-plane').offsetParent) dragging = null; // 끄는 중에 다른 화면으로 옮겼다
     if (dragging === null) return;
     const rect = $('n-plane').firstElementChild.getBoundingClientRect();
     move(dragging, toValue((event.clientX - rect.left) / rect.width * SIZE), -toValue((event.clientY - rect.top) / rect.height * SIZE));

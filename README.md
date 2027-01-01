@@ -75,7 +75,7 @@ python tests/ui_workshop.py
 python tests/ui_english.py
 ```
 
-Python 시험 네 개에는 Python용 Playwright와 Chromium이 필요합니다. `node build.mjs`를 먼저 실행하세요.
+이 저장소를 만든 맥에서는 `./check.sh`가 빌드와 시험을 한 번에 합니다(Node.js와 Playwright는 도커로 돌립니다). Python 시험 네 개에는 Python용 Playwright와 Chromium이 필요합니다. `node build.mjs`를 먼저 실행하세요.
 
 ## In English
 

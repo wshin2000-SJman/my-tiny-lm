@@ -22,6 +22,7 @@ test('예문을 읽는다', () => {
 test('분리된 한글과 줄바꿈을 정리한다', () => {
   assert.equal(normalizeText('  나는\r\n\t 나비 '.normalize('NFD')), '나는 나비');
   assert.equal([...normalizeText('가'.repeat(80))].length, 60);
+  assert.equal(normalizeText('가\ud800나😀'), '가나😀', '반쪽만 남은 글자는 뺀다');
 });
 
 test('load가 글을 직접 정리한다', () => {

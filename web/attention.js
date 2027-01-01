@@ -212,7 +212,8 @@ function createAttention(lm, app) {
     const canvas = $('a-table');
     const g = canvas.getContext('2d');
     const css = getComputedStyle(document.documentElement);
-    const color = name => css.getPropertyValue(name).trim();
+    const colors = Object.fromEntries(['--accent', '--muted', '--mid', '--bg', '--text'].map(name => [name, css.getPropertyValue(name).trim()]));
+    const color = name => colors[name];
     const t = net().positions;
     ratios = net().ratios();
     ratios.set(row, pos * t);

@@ -16,7 +16,7 @@ const plain = (v, digits = 3) => {
 };
 const percent = v => (v * 100).toFixed(1) + '%';
 const bar = v => '█'.repeat(Math.round(v * 12)).padEnd(12, '░');
-const escape = ch => ch.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+const escape = ch => ch.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const rateText = lr => (lr < 1 ? lr.toFixed(3) : lr.toFixed(lr < 10 ? 2 : 1));
 const tint = (v, limit) => `color-mix(in srgb, var(${v < 0 ? '--neg' : '--pos'}) ${Math.min(Math.abs(v) / limit, 1) * 70}%, var(--mid))`;
 

@@ -5,8 +5,10 @@
   const OPS = ['leaf', 'add', 'sub', 'mul', 'div', 'square', 'exp', 'ln', 'tanh', 'neg']; // autodiff.rs의 Op 순서
 
   // 맥에서 복사한 글은 자음과 모음이 나뉘어 있을 수 있어 NFC로 합친다.
+  // 반쪽만 남은 글자(짝 없는 서로게이트)는 Rust가 글자로 받지 않아 개수가 어긋나므로 뺀다.
+  const whole = raw => raw.replace(/\p{Surrogate}/gu, '').normalize('NFC');
   function normalizeText(raw) {
-    const text = raw.normalize('NFC').replace(/\s+/g, ' ').trim();
+    const text = whole(raw).replace(/\s+/g, ' ').trim();
     return [...text].slice(0, MAX_TEXT).join('').trimEnd();
   }
 
@@ -149,7 +151,7 @@
   }
 
   // 5단계: 한 줄이 문장 하나다. 빈 줄은 버리고, 길이는 자르지 않는다.
-  const normalizeLines = raw => raw.normalize('NFC').split(/\r\n|\r|\n/)
+  const normalizeLines = raw => whole(raw).split(/\r\n|\r|\n/)
     .map(line => line.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n');
 
   // workshop.rs의 MAX_LETTERS, MAX_KINDS와 같다. 줄바꿈도 센다.

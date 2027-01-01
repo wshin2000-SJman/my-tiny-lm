@@ -160,7 +160,9 @@ test('망가진 파일은 까닭을 알려준다', () => {
   w.make(SAMPLES.동물, DESIGN, 1);
   const good = JSON.parse(toFile(model()));
   const broken = {
-    'JSON이 아님': '안녕', '잘린 파일': toFile(model()).slice(0, 500), null: 'null', 배열: '[]',
+    'JSON이 아님': '안녕', '읽지 못한 파일': '',
+    '반쪽만 남은 글자': JSON.stringify({ ...good, text: `${good.text}\ud800`, vocab: [...good.vocab, '\ud800'] }),
+    '잘린 파일': toFile(model()).slice(0, 500), null: 'null', 배열: '[]',
     ...Object.fromEntries(Object.entries({
       형식: { format: 'other' }, 버전: { version: 2 }, 이름없음: { name: '' }, '이름이 글자가 아님': { name: 3 }, 긴이름: { name: '가'.repeat(21) },
       '가중치 모자람': { params: good.params.slice(1) }, 'null 가중치': { params: good.params.map((v, i) => (i ? v : null)) },

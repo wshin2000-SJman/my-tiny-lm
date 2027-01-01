@@ -239,8 +239,8 @@ function createNetChapter({ p, root, lm, app, net, view, lrWarning }) {
   }
 
   // ---------- 그리기 ----------
-  const status = () => say(`${player.playing ? '재생 중' : '멈춤'} · 수정 ${state.count}회 · 평균 손실 ${net().meanLoss().toFixed(3)}`,
-    `${player.playing ? 'Playing' : 'Paused'} · Updates: ${state.count} · Average loss ${net().meanLoss().toFixed(3)}`);
+  const status = (loss = net().meanLoss().toFixed(3)) => say(`${player.playing ? '재생 중' : '멈춤'} · 수정 ${state.count}회 · 평균 손실 ${loss}`,
+    `${player.playing ? 'Playing' : 'Paused'} · Updates: ${state.count} · Average loss ${loss}`);
 
   function render() {
     const stepping = state.view === 'step';
