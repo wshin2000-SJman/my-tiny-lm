@@ -256,6 +256,7 @@ dl.out > div { display: grid; grid-template-columns: 4em minmax(0, 1fr); }
 .real-llm summary::-webkit-details-marker { display: none; }
 .real-llm summary::before { content: '# '; }
 .real-llm:not([open]) summary::after { content: ' [펼치기]'; color: var(--muted); }
+:lang(en) .real-llm:not([open]) summary::after { content: ' [Expand]'; }
 .real-llm p { padding-left: 16px; }
 .license { margin-top: 36px; color: var(--muted); }
 .license pre { white-space: pre-wrap; }
@@ -285,4 +286,10 @@ footer {
   #tabs .pages { margin: 0; }
   #tabs .pages button { padding: 0 6px; }
   #tabs .top { width: auto; margin: 0; padding: 2px 0; }
+}
+
+/* Safari는 어두운 배경에서 슬라이더의 줄을 거의 검게 그리고 강조색도 따르지 않는다. 그래서 Safari에서만 직접 그린다. */
+@supports (font: -apple-system-body) {
+  input[type='range'] { appearance: none; height: 16px; background: linear-gradient(#475569, #475569) center / 100% 4px no-repeat; }
+  input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); }
 }

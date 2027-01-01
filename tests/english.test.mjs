@@ -128,3 +128,10 @@ test('영어로 늘어놓기', () => {
   assert.equal(listed(['a', 'b'], 'and'), 'a and b');
   assert.equal(listed(['a', 'b', 'c'], 'or'), 'a, b, or c');
 });
+
+test('스타일이 덧붙이는 글에도 영어 짝이 있다', () => {
+  for (const name of ['style.css']) {
+    const rules = read(name).split('\n').filter(line => /content:.*[가-힣]/.test(line));
+    for (const rule of rules) assert.ok(read(name).includes(`:lang(en) ${rule.split(' {')[0]} {`), `${name}: ${rule}`);
+  }
+});
