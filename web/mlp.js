@@ -27,19 +27,19 @@ function createMlp(lm, app) {
     const same = all.find((a, i) => all.slice(0, i).some(b => b.target !== a.target && String(b.context) === String(a.context)));
     $('n-contexts-why').textContent = !unsure
       ? say('이 글은 바로 앞 글자 하나만 봐도 다음 글자가 정해집니다. 앞 3글자를 봐도 마찬가지입니다.',
-        'In this text, the letter right before is enough to know the next letter. Looking at the last 3 letters gives the same answer.')
+        'In this text, the letter right before is enough to know the next one, so looking at the last 3 letters gives the same answer.')
       : same
         ? say(`앞 3글자가 똑같이 "${contextText(same.context)}"인데 다음 글자가 다른 곳이 있습니다. 이런 곳은 3글자를 봐도 구분할 수 없습니다.`,
-          `In some places the last 3 letters are the same, "${contextText(same.context)}", but the next letter is different. Even 3 letters can't tell these places apart.`)
+          `In some places the last 3 letters are the same, "${contextText(same.context)}", but the next letter is different. Even with 3 letters, there's no way to tell these places apart.`)
         : say(`바로 앞 글자는 모두 "${show(lm.vocab[unsure.id])}"이지만, 앞 3글자까지 보면 다음 글자를 하나로 정할 수 있습니다.`,
-          `In every row of this table, the letter right before is "${show(lm.vocab[unsure.id])}", but with the last 3 letters there is only one possible next letter.`);
+          `In every row of this table, the letter right before is "${show(lm.vocab[unsure.id])}", but once you look at the last 3 letters, there's only one possible next letter.`);
     return unsure
       ? say(`지금 글에서 "${show(lm.vocab[unsure.id])}" 다음에 올 수 있는 글자는 ${unsure.nexts.map(i => `"${show(lm.vocab[i])}"`).join(', ')}입니다. `,
-        `In this text, the letters that can come after "${show(lm.vocab[unsure.id])}" are ${listed(unsure.nexts.map(i => `"${show(lm.vocab[i])}"`), 'and')}. `) +
+        `In this text, "${show(lm.vocab[unsure.id])}" can be followed by ${listed(unsure.nexts.map(i => `"${show(lm.vocab[i])}"`), 'or')}. `) +
         say(`앞 글자 하나만 봐서는 이 중 무엇인지 알 수 없습니다. 그래서 1단계의 평균 손실은 ${lm.lossFloor().toFixed(3)} 아래로 내려가지 못했습니다.`,
-          `One letter is not enough to tell which it will be. That is why the average loss in stage 1 could not go below ${lm.lossFloor().toFixed(3)}.`)
+          `One letter isn't enough to tell which it will be, and that's why the average loss in stage 1 couldn't go below ${lm.lossFloor().toFixed(3)}.`)
       : say('지금 글은 앞 글자 하나만 봐도 다음 글자가 정해지지만, 대부분의 글은 그렇지 않습니다. 같은 글자 다음에도 여러 글자가 올 수 있기 때문입니다.',
-        'In this text, one letter is enough to know the next. Most texts are not like that, because different letters can come after the same letter.');
+        'In this text, one letter is enough to know the next. Most texts aren\'t like that, because the same letter can be followed by different ones.');
   }
   let why = '';
 
@@ -81,9 +81,9 @@ function createMlp(lm, app) {
       const [answer, p] = [show(lm.vocab[d.target]), d.probs[d.target]];
       return [
         () => say(`앞 3글자 "${contextText(d.context)}"를 숫자로 바꿨어요. 글자마다 2개씩, 모두 6개예요.`,
-          `Turned the last 3 letters, "${contextText(d.context)}", into numbers. 2 for each letter, 6 in all.`),
+          `Turned the last 3 letters, "${contextText(d.context)}", into numbers: 2 for each letter, 6 in all.`),
         () => say('뉴런 8개가 그 숫자 6개로 각자 계산해서 새 숫자 8개를 만들었어요.',
-          'Each of the 8 neurons used those 6 numbers to calculate its own result, giving 8 new numbers.'),
+          'Each of the 8 neurons used those 6 numbers to calculate a result of its own, which makes 8 new numbers.'),
         () => say(`뉴런의 결과로 다음 글자를 예측해 봤어요. 정답 "${answer}"에 준 확률은 ${percent(p)}예요.`,
           `Used the neurons' results to predict the next letter. The correct answer, "${answer}", got ${percent(p)}.`),
         () => story.loss(p, d.loss),
@@ -142,17 +142,17 @@ function createMlp(lm, app) {
       const unused = lm.vocab.filter((_, i) => !lm.hasData(i)).map(ch => `"${show(ch)}"`);
       $('n-plane-note').textContent = unused.length === 0 ? ''
         : say(`글의 맨 끝에만 있는 글자(${unused.join(', ')})는 뒤에 이어지는 글자가 없어서 학습해도 움직이지 않습니다. 직접 옮겨도 손실이 바뀌지 않습니다.`,
-          `The letter ${unused.join(', ')} appears only at the very end of the text. It doesn't move during training, because nothing comes after it. Moving it by hand doesn't change the loss either.`);
+          `The letter ${unused.join(', ')} appears only at the very end of the text, so nothing comes after it. That's why it doesn't move during training, and moving it by hand doesn't change the loss either.`);
       const limit = net().limit();
       const bigram = lm.lossFloor();
       $('n-loss-why').textContent = limit > 0.0005
         ? say(`이 글에는 앞 3글자가 똑같은데 다음 글자가 다른 곳이 있습니다. 3글자만 봐서는 구분할 수 없어 손실이 ${limit.toFixed(3)} 아래로 내려가지 않습니다. 더 멀리 보려면 다음 단계인 어텐션이 필요합니다.`,
-          `In this text, some places have the same last 3 letters but a different next letter. 3 letters can't tell them apart, so the loss cannot go below ${limit.toFixed(3)}. To look further back, you need attention, which is the next stage.`)
+          `In this text, some places have the same last 3 letters but a different next letter. With only 3 letters, there's no way to tell them apart, so the loss can't go below ${limit.toFixed(3)}. Looking further back takes attention, the topic of the next stage.`)
         : bigram > 0.0005
           ? say(`1단계는 ${bigram.toFixed(3)}에서 막혔지만, 앞 3글자를 보면 다음 글자가 하나로 정해집니다. 그래서 그 아래로 내려갑니다.`,
-            `Stage 1 got stuck at ${bigram.toFixed(3)}, but the last 3 letters leave only one possible next letter. So the loss can go lower than that.`)
+            `Stage 1 got stuck at ${bigram.toFixed(3)}, but the last 3 letters leave only one possible next letter, so the loss can go lower than that.`)
           : say('이 글은 앞 글자 하나만 봐도 다음 글자가 정해집니다. 1단계와 신경망 모두 손실이 0에 가까워집니다.',
-            'In this text, one letter is enough to know the next. The loss gets close to 0 in both stage 1 and the neural network.');
+            'In this text, one letter is enough to know the next, so the loss gets close to 0 in both stage 1 and the neural network.');
     }
   };
 

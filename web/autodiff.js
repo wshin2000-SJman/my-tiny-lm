@@ -12,11 +12,11 @@ function createAutodiff(lm, app) {
       formula: mi('L') + mo('=') + '<msup><mrow>' + mo('(') + mi('tanh') + mo('(') + mi('w₁') + mi('x₁') + mo('+') + mi('w₂') + mi('x₂') + mo('+') + mi('b') + mo(')') + mo('−') + say('<mtext>정답</mtext>',
         '<mtext>target</mtext>') + mo(')') + '</mrow><mn>2</mn></msup>',
       note: say('tanh까지는 2단계의 뉴런과 같은 식이고, 그 결과와 정답의 차이를 제곱한 값을 손실로 씁니다. 2단계에서는 x(임베딩)도 학습했지만, 여기서는 x를 고정된 데이터로 봅니다.',
-        'Up to tanh, this is the same formula as a neuron in stage 2. The loss is the square of the difference between the result and the target. In stage 2 we trained x (the embedding) too, but here x is fixed data.') },
+        'Up to tanh, this is the same formula as a neuron in stage 2. The loss is the difference between the result and the target, squared. In stage 2 we trained x (the embedding) too, but here x is fixed data.') },
     { inputs: [['w₁', 0.5], ['w₂', 1], ['w₃', -0.5]], learn: [0, 1, 2],
       formula: mi('L') + mo('=') + mo('−') + mi('ln') + '<mfrac><msup><mi>e</mi><mi>w₁</mi></msup><mrow><msup><mi>e</mi><mi>w₁</mi></msup>' + mo('+') + '<msup><mi>e</mi><mi>w₂</mi></msup>' + mo('+') + '<msup><mi>e</mi><mi>w₃</mi></msup></mrow></mfrac>',
       note: say('1단계의 소프트맥스와 손실입니다. 정답은 첫 번째 글자입니다. 역전파까지 마치면 기울기가 p − y와 같은지 확인해 보세요.',
-        'The softmax and loss from stage 1. The correct answer is the first letter. When the backward pass is finished, check that the gradients equal p − y.') }
+        'The softmax and loss from stage 1, with the first letter as the correct answer. When the backward pass is finished, check that the gradients equal p − y.') }
   ];
   const OPS = {
     add: ['+', say('덧셈', 'Addition'), say('두 입력 모두 1', '1 for both inputs')], sub: ['−', say('뺄셈', 'Subtraction'), say('앞의 수는 1, 뒤의 수는 −1', '1 for the first, −1 for the second')], mul: ['×', say('곱셈', 'Multiplication'), say('함께 곱한 다른 수',
@@ -128,7 +128,7 @@ function createAutodiff(lm, app) {
         if (!advance()) {
           pause();
           render();
-          app.print(say('역전파를 마쳤어요. 모든 입력의 기울기를 구했어요.', 'The backward pass is finished. All the inputs have their gradients.'));
+          app.print(say('역전파를 마쳤어요. 모든 입력의 기울기를 구했어요.', 'The backward pass is finished, and every input has its gradient.'));
         }
       }, STEP_MS);
     }
@@ -204,7 +204,7 @@ function createAutodiff(lm, app) {
   // 지금 채운 칸을 말로 풀어 쓴다.
   function explain({ ops, grads, now, backward, finished }) {
     if (!now) return say('순전파에서는 결과를 계산하고, 역전파에서는 어느 숫자가 그 결과에 얼마나 영향을 줬는지 구합니다. [Space]를 누르면 왼쪽부터 하나씩 계산합니다.',
-      'The forward pass calculates the results. The backward pass finds how much each number affected the final result. Press [Space] to calculate one operation at a time, from the left.');
+      'The forward pass calculates the results, and the backward pass finds how much each number affected the final one. Press [Space] to run one operation at a time, starting from the left.');
     const [, name, rule] = OPS[now.op];
     if (backward === 0) {
       const inputs = unary(now.op) ? num(nodes[now.a].value) : `${num(nodes[now.a].value)}, ${num(nodes[now.b].value)}`;
@@ -218,7 +218,7 @@ function createAutodiff(lm, app) {
     return say(`역전파 ${backward}/${ops.length}, 기울기를 구하는 중: ${name}의 미분은 "${rule}"입니다. 뒤에서 전달받은 기울기에 곱해 앞으로 전달합니다: `,
       `Backward ${backward}/${ops.length} · ${name}: the derivative is "${rule}". Multiply it by the gradient from behind and pass the result on: `) +
       (unary(now.op) ? send(now.da) : `${send(now.da)}, ${send(now.db)}`) +
-      (finished ? say('. 모든 입력의 기울기를 구했습니다.', '. All the inputs have their gradients.') : '');
+      (finished ? say('. 모든 입력의 기울기를 구했습니다.', '. Every input now has its gradient.') : '');
   }
 
   // ---------- 설명 속 표 ----------
@@ -246,9 +246,9 @@ function createAutodiff(lm, app) {
       `<tr><td>${labels()[i]}</td><td>${num(state.inputs[i])}</td><td>${num(nodes[i].grad)}</td><td class="ok" data-value="${clamp(moved(i))}">${num(clamp(moved(i)))}</td></tr>`));
     $('d-plan-note').textContent = [
       example().learn.length < state.inputs.length ? say('x₁, x₂, 정답은 데이터이므로 고치지 않습니다.',
-        'x₁, x₂ and the target are data, so they are not updated.') : '',
+        'x₁, x₂ and the target are data, so they aren\'t updated.') : '',
       example().learn.some(i => Math.abs(moved(i)) > LIMIT) ? say(`슬라이더 범위를 넘는 값은 −${LIMIT} 또는 ${LIMIT}에서 멈춥니다.`,
-        `Values outside the slider range stop at −${LIMIT} or ${LIMIT}.`) : ''
+        `Values that would leave the slider range stop at −${LIMIT} or ${LIMIT}.`) : ''
     ].join(' ');
   }
   $('d-rules').innerHTML = table([say('연산', 'Operation'), say('기호', 'Symbol'), say('연산의 미분', 'Derivative')], Object.values(OPS).map(([sign, name, rule]) =>

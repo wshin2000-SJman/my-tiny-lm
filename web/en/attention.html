@@ -3,24 +3,24 @@
   <section class="page" data-pages="0">
     <p class="question">Looking back: what if the letter we need is far away?</p>
     <h4>Why did the neural network get stuck?</h4>
-    <p>The network in stage 2 always looked at the last 3 letters. If the clue is further back, it has no way to see it. We could make it look at more letters, but then it would need more weights for each extra letter.</p>
+    <p>The network in stage 2 always looked at the last 3 letters, so if the clue was further back, it had no way to see it. We could make it look at more letters, but then it would need more weights for each extra letter.</p>
     <section class="box"><h3>In our example</h3>
       <p id="a-far"></p>
       <div class="keys"><button class="use-text" data-text="sun is hot ice is not">Load "sun is hot ice is not"</button></div>
-      <p class="muted">The network got stuck on this text. Changing the text restarts stages 1 to 4 from the beginning.</p>
+      <p class="muted">This is the text the network got stuck on. Changing the text restarts stages 1 to 4 from the beginning.</p>
     </section>
     <h4>What does attention do differently?</h4>
-    <p>It doesn't decide in advance which position to look at. It checks every letter so far and <strong>focuses on the ones it needs</strong>. When you read "ice is" and think about what comes next, you pay more attention to "ice" than to "is". Attention does the same. But instead of picking a single letter, it splits its attention over all the earlier letters, in percentages.</p>
-    <h4>What are the steps?</h4>
+    <p>It doesn't decide in advance which position to look at. It checks every letter so far and <strong>focuses on the ones it needs</strong>. When you read "ice is" and think about what comes next, you pay more attention to "ice" than to "is". Attention works much the same way, except that it splits its focus over all the letters so far, in percentages, rather than picking a single one.</p>
+    <h4>How does it work, step by step?</h4>
     <ul>
       <li><strong>3-2 Position</strong>: turn each letter and its position into numbers.</li>
-      <li><strong>3-3 Query and key</strong>: score how much each earlier letter is needed right now.</li>
+      <li><strong>3-3 Query and key</strong>: score how much each letter so far is needed right now.</li>
       <li><strong>3-4 Percentages</strong>: turn the scores into percentages that add up to 100%.</li>
-      <li><strong>3-5 Mix and predict</strong>: mix the information in those proportions and predict the next letter.</li>
+      <li><strong>3-5 Mix and predict</strong>: mix the letters' information in those proportions and predict the next letter.</li>
     </ul>
     <p>Nobody tells the model which letters it needs. It works that out during training.</p>
     <details class="real-llm"><summary>In real LLMs</summary>
-      <p>Attention is the key technology in real LLMs. The T in ChatGPT stands for Transformer, a model structure built around attention.</p></details>
+      <p>Attention is the key technology in real LLMs. The T in ChatGPT stands for Transformer, a model structure built around it.</p></details>
     <p class="next"><button class="turn" data-page="1">Next: 3-2 Position</button></p>
   </section>
 
@@ -28,82 +28,82 @@
 
   <section class="page" data-pages="1">
     <p class="question">Position: how does the model know where a letter is?</p>
-    <h4>What happens here?</h4>
-    <p>Every letter gets 8 numbers, and every position gets 8 numbers. The numbers for a letter are the embedding you saw in stage 2. The numbers for a position are called a positional embedding. We <strong>add the two together, number by number.</strong></p>
-    <h4>Why do we have to add the position?</h4>
-    <p>The network in stage 2 joined its three letters in order, so it knew which was first. Attention mixes the information from the letters and adds it up. A sum is the same in any order, so after mixing, the order is lost. Without positions, the model couldn't tell whether "on" or "no" came before.</p>
+    <h4>Adding a position to each letter</h4>
+    <p>Every letter gets 8 numbers, and so does every position. The numbers for a letter are the embedding you saw in stage 2. The numbers for a position are called a positional embedding. We <strong>add the two together, number by number.</strong></p>
+    <h4>Why does the position have to be added?</h4>
+    <p>The network in stage 2 joined its three letters in order, so it knew which was first. Attention mixes the information from the letters by adding it up, and a sum is the same in any order. Without positions, the model couldn't tell whether it had just read "on" or "no".</p>
     <section class="box stage"><h3>In our example</h3>
       <p>The current letter "<span data-live="letter"></span>" is letter number <span data-live="place"></span> in the text.</p>
       <div id="a-embed"></div>
       <math class="formula" display="block"><mi>z</mi><mo>=</mo><mi>e</mi><mo>+</mo><mi>r</mi></math>
       <p class="muted">e is the letter embedding, r is the positional embedding, and z is their sum.</p>
     </section>
-    <h4>How do I read the numbers?</h4>
-    <p>Together, the 8 numbers stand for one letter. In stage 2 we used only 2 so that we could draw them, but more numbers can describe a letter in more ways. The same letter gets a different sum at each position. Both embeddings start out random and are updated during training.</p>
+    <h4>Why 8 numbers instead of 2?</h4>
+    <p>In stage 2 we used only 2 so that we could draw them, but more numbers can describe a letter in more ways. Here, all 8 together represent one letter. Because the position is added in, the same letter gets a different sum at each position. Both embeddings start out random and are updated during training.</p>
     <details class="real-llm"><summary>In real LLMs</summary>
-      <p>Some models learn an embedding for each position, as we do here. Today many use a method called RoPE, which rotates the query and key depending on the position. You will meet the query and key on the next page.</p></details>
+      <p>Some models learn an embedding for each position, as we do here. Today many use a method called RoPE instead, which rotates the query and key depending on the position. You'll meet the query and key on the next page.</p></details>
     <p class="next"><button class="turn" data-page="2">Next: 3-3 Query and key</button></p>
   </section>
 
   <section class="page" data-pages="2">
     <p class="question">Query and key: how does the model choose the letters it needs?</p>
-    <h4>What happens here?</h4>
-    <p>The current letter makes a <strong>query</strong>: "I'm looking for a letter like this." Every letter so far makes a <strong>key</strong>: "I'm a letter like this." The query is compared with each key, and the better they match, the higher the score. We will call this the match score.</p>
+    <h4>What are the query and the key?</h4>
+    <p>The current letter makes a <strong>query</strong>: "I'm looking for a letter like this." Every letter so far makes a <strong>key</strong>: "I'm a letter like this." The query is compared with each key, and the better they match, the higher the score. This is called the attention score.</p>
     <h4>How are the query and key made?</h4>
-    <p>They are made by multiplying the 8 numbers from the previous page by weights and adding the results. The query has its own weights (Q) and the key has its own (K), so even the same letter has a different query and key. They aren't really sentences. The query and the key are each just 8 numbers.</p>
+    <p>By multiplying the 8 numbers from the previous page by weights and adding up the results. The query has its own weights (Q) and the key has its own (K), so even the same letter has a different query and key. They aren't really sentences, just 8 numbers each.</p>
     <h4>How do we measure how well they match?</h4>
-    <p>Multiply the numbers in matching positions and add up the results. This is called a dot product. If two numbers have the same sign, their product is positive and the score goes up. If the signs differ, the score goes down. So the more alike the pattern of signs, the higher the score. This table compares the query of the current letter "<span data-live="letter"></span>" (letter <span data-live="place"></span>) with the key of the best match, "<span data-live="best"></span>" (letter <span data-live="bestPlace"></span>).</p>
+    <p>Multiply the numbers in matching positions and add up the results. This is called a dot product. If two numbers have the same sign, their product is positive and the score goes up. If the signs differ, the score goes down. So the better the signs line up, the higher the score tends to be. This table compares the query of the current letter "<span data-live="letter"></span>" (letter <span data-live="place"></span>) with the key of the best match, "<span data-live="best"></span>" (letter <span data-live="bestPlace"></span>).</p>
     <div class="scroll-x"><table class="plain" id="a-match"></table></div>
-    <p class="muted">The numbers in the table are rounded to three decimals. If you redo the math with them, the last digit may be slightly off.</p>
+    <p class="muted">The numbers in the table are rounded to three decimals, so if you redo the math with them, the last digit may be slightly off.</p>
     <section class="box stage"><h3>In our example</h3>
-      <p>The other letters are scored in the same way.</p>
+      <p>The other letters are scored the same way.</p>
       <div id="a-scores" class="rows"></div>
       <math class="formula" display="block"><mi>q</mi><mo>=</mo><mi>Q</mi><mi>z</mi><mo>,</mo><mspace width="0.6em"/><msub><mi>k</mi><mi>j</mi></msub><mo>=</mo><mi>K</mi><msub><mi>z</mi><mi>j</mi></msub></math>
       <math class="formula" display="block"><msub><mi>s</mi><mi>j</mi></msub><mo>=</mo><mfrac><mrow><mi>q</mi><mo>·</mo><msub><mi>k</mi><mi>j</mi></msub></mrow><msqrt><mn>8</mn></msqrt></mfrac></math>
-      <p class="muted">q is the query, k is a key and s is a match score. j is the position of a letter. The dot (·) means the dot product: multiply the numbers in matching positions and add up the results.</p>
+      <p class="muted">q is the query, k is a key and s is an attention score. j is the position of a letter. The dot (·) means the dot product: multiply the numbers in matching positions and add up the results.</p>
     </section>
     <h4>Why divide by √8?</h4>
-    <p>The more numbers you multiply and add, the larger the sum tends to be. If it gets too large, the softmax on the next page gives almost 100% to a single letter. The gradients then get close to 0, and the model has trouble learning. Dividing by the square root of the number of values (8) keeps the sum from getting too large.</p>
+    <p>The more numbers you multiply and add, the larger the sum tends to be. If it gets too large, the softmax on the next page gives almost 100% to a single letter. The gradients then shrink toward 0, and the model has trouble learning. Dividing by the square root of how many numbers there are (8) keeps the sum from getting too large.</p>
     <h4>Does it look at letters that come later?</h4>
-    <p>No. The next letter is the answer it has to predict. It only uses the letters from the first one up to the current one. The current letter makes a key too, so it can also look at itself.</p>
+    <p>No. The next letter is the answer it has to predict, so it only uses the letters from the first one up to the current one. The current letter makes a key too, which means it can also look at itself.</p>
     <details class="real-llm"><summary>In real LLMs</summary>
-      <p>During training, all the positions in a text are calculated at once. To stop the model from peeking at later tokens, their percentages are set to 0. Hiding them like this is called masking.</p></details>
+      <p>During training, all the positions in a text are calculated at once. To stop the model from peeking at later tokens, their percentages are set to 0. This is called masking.</p></details>
     <p class="next"><button class="turn" data-page="3">Next: 3-4 Percentages</button></p>
   </section>
 
   <section class="page" data-pages="3">
     <p class="question">Percentages: how much should it look at each letter?</p>
-    <h4>What happens here?</h4>
-    <p>We turn the match scores into <strong>percentages that add up to 100%</strong>. The higher the score, the larger the percentage.</p>
-    <h4>How does that work?</h4>
-    <p>We use the same softmax as in 1-2: make the scores positive, then divide by the total. Only the target is different. In 1-2, softmax gave probabilities to <strong>the letters that could come next</strong>. Here it gives percentages to <strong>the letters that are already there</strong>.</p>
+    <h4>From scores to percentages</h4>
+    <p>We turn the attention scores into <strong>percentages that add up to 100%</strong>. The higher the score, the larger the percentage. In textbooks they're called attention weights, but unlike the weights a model learns, they're calculated fresh for every prediction.</p>
+    <h4>Is this the same softmax as before?</h4>
+    <p>Yes, it's the one from 1-2: make the scores positive, then divide by the total. Only the target is different. In 1-2, softmax gave probabilities to <strong>the letters that could come next</strong>. Here it gives percentages to <strong>the letters that are already there</strong>.</p>
     <section class="box stage"><h3>In our example</h3>
       <p>To predict the letter after "<span data-live="letter"></span>" (letter <span data-live="place"></span>), the model looks most at "<span data-live="best"></span>" (letter <span data-live="bestPlace"></span>), at <span data-live="bestRatio"></span>.</p>
       <div id="a-ratios" class="rows"></div>
       <math class="formula" display="block"><msub><mi>α</mi><mi>j</mi></msub><mo>=</mo><mfrac><msup><mi>e</mi><msub><mi>s</mi><mi>j</mi></msub></msup><mrow><munder><mo>∑</mo><mi>m</mi></munder><msup><mi>e</mi><msub><mi>s</mi><mi>m</mi></msub></msup></mrow></mfrac></math>
-      <p class="muted">α is a percentage and s is a match score. The e here is not an embedding but the constant e (about 2.718).</p>
+      <p class="muted">α is a percentage and s is an attention score. The e here is not an embedding but the constant e (about 2.718).</p>
     </section>
     <h4>Why not just pick the one best letter?</h4>
-    <p>Because then the model couldn't learn. If a small change to the scores leaves the same letter in first place, the result doesn't change at all, so there is no way to tell which direction is better. With percentages, even a small change in a score changes the loss a little, so we can find a gradient. It also lets the model look at several letters at once when the clue is spread out.</p>
+    <p>Because then the model couldn't learn. If a small change to the scores leaves the same letter in first place, the result doesn't change at all, so there's no way to tell which direction is better. With percentages, even a small change in a score changes the loss a little, so we can find a gradient. The model can also look at several letters at once when the clue is spread out.</p>
     <h4>Why are the percentages so similar at first?</h4>
-    <p>The weights that make the queries and keys start as random numbers close to 0, so the match scores are all close to 0 too. With training, a few letters get larger percentages. You can watch this in 3-7 Attention table.</p>
+    <p>The weights that make the queries and keys start as random numbers close to 0, so the attention scores are all close to 0 too. With training, a few letters get larger percentages. You can watch this happen in 3-7 Attention table.</p>
     <details class="real-llm"><summary>In real LLMs</summary>
-      <p>They use several of these attentions at the same time. This is called multi-head attention. Each head has its own queries and keys, so one token can look at several places in different proportions.</p></details>
+      <p>They run several of these attentions at the same time, which is called multi-head attention. Each head has its own queries and keys, so one token can look at several places in different proportions.</p></details>
     <p class="next"><button class="turn" data-page="4">Next: 3-5 Mix and predict</button></p>
   </section>
 
   <section class="page" data-pages="4">
     <p class="question">Mix and predict: how do the earlier letters help?</p>
-    <h4>What happens here?</h4>
-    <p>Each letter makes a <strong>value</strong>, 8 numbers that hold what it passes on. The values are mixed using the percentages we just found: a lot from letters with a high percentage, a little from the rest. The mix is added to the current letter, and from that we get the probability of each next letter.</p>
+    <h4>What does each letter pass on?</h4>
+    <p>Each letter makes a <strong>value</strong>, 8 numbers that hold the information it passes on. The values are mixed using the percentages we just found: a lot from letters with a high percentage, a little from the rest. This mix, which math books call a weighted sum, is added to the current letter, and from that we get the probability of each next letter.</p>
     <h4>How are the query, key and value different?</h4>
     <ul>
       <li><strong>Query</strong>: what the current letter is looking for</li>
       <li><strong>Key</strong>: what the query is compared with</li>
       <li><strong>Value</strong>: what is actually taken after the comparison</li>
     </ul>
-    <p>Think of shopping for used things online. The query is what you type into the search box, the key is the title of a listing, and the value is the item itself. You choose by comparing your search with the titles, but what you receive is the item, not the title. Attention, though, doesn't choose just one. It takes a mix of several, depending on how well each one matches.</p>
-    <p>This table shows how the first number of the values is mixed.</p>
+    <p>Think of shopping on a second-hand website. The query is what you type into the search box, the key is the title of a listing, and the value is the item itself. You choose by comparing your search with the titles, but what you receive is the item, not the title. Unlike a shopper, though, attention takes a mix of several items, with more of the ones that match well.</p>
+    <p>Here's how the first number of the values is mixed.</p>
     <div class="scroll-x"><table class="plain" id="a-mix"></table></div>
     <section class="box stage"><h3>In our example</h3>
       <p>The correct answer is "<span data-live="answer"></span>". Attention gave it <span data-live="chance"></span>.</p>
@@ -115,18 +115,18 @@
       <p class="muted">v is a value, V is the weights that make the values, and α is a percentage. e is a letter embedding, h is the sum after adding the mix, and U and c are the output layer's weights and biases.</p>
     </section>
     <h4>Why add the mix to the current letter?</h4>
-    <p>With the mix alone, it would be hard to tell what the current letter is. Adding the mix to the current letter's embedding keeps the original information and adds what was learned from the earlier letters. Adding a result back to the original value like this is called a residual connection.</p>
+    <p>With the mix alone, it would be hard to tell what the current letter is. Adding the mix to the current letter's embedding keeps the original information and adds what the earlier letters have to say. Adding a result back to the original value like this is called a residual connection.</p>
     <h4>Doesn't the value include the position?</h4>
     <p>Not in this model. The positional embedding is used only for the query and key, which decide where to look. The value is made from the letter embedding alone.</p>
     <details class="real-llm"><summary>In real LLMs</summary>
-      <p>The information gathered by attention then goes through a neural network like the one in stage 2. We left that network out so that you can see what attention does on its own.</p></details>
+      <p>The information gathered by attention then goes through a neural network like the one in stage 2. We left that part out so that you can see what attention does on its own.</p></details>
     <p class="next"><button class="turn" data-page="5">Next: 3-6 Loss and update</button></p>
   </section>
 
   <section class="page" data-pages="5">
     <p class="question">Loss and update: how does it learn where to look?</p>
-    <h4>What happens here?</h4>
-    <p>As before, we measure the loss, find the gradients with backpropagation, and update the parameters. This time <strong>the weights that make the queries and keys</strong> are updated too. When they change, so does how much the model looks at each letter.</p>
+    <h4>What's new in this update?</h4>
+    <p>As before, we measure the loss, find the gradients with backpropagation, and update the parameters. This time <strong>the weights that make the queries and keys</strong> are updated too, and when they change, so does how much the model looks at each letter.</p>
     <section class="box stage"><h3>Loss</h3>
       <p class="muted" id="a-loss-label"></p>
       <p class="num" id="a-pos-loss"></p>
@@ -134,27 +134,27 @@
       <div id="a-loss-numbers" class="numbers"></div>
       <p class="muted">b is the correct letter. All three stages measure the loss in the same way, so you can compare them.</p>
     </section>
-    <h4>How does it learn where to look?</h4>
-    <p>If looking more at a letter makes the correct answer more likely, backpropagation changes the query and key weights so that the letter's match score goes up. If a letter doesn't help, its score goes down. As this repeats, the letters that help lower the loss get larger percentages.</p>
+    <h4>How do helpful letters get more attention?</h4>
+    <p>If looking more at a letter makes the correct answer more likely, backpropagation changes the query and key weights so that the letter's attention score goes up. If a letter doesn't help, its score goes down. As this repeats, the letters that help lower the loss get larger percentages.</p>
     <h4>Which numbers change?</h4>
     <table class="plain" id="a-sizes"></table>
     <section class="box stage"><h3>Backpropagation and update</h3>
-      <p class="muted">The size of the gradient for each kind of parameter</p>
+      <p class="muted">How large the gradient is for each kind of parameter</p>
       <div id="a-back"></div>
       <div id="a-fix"></div>
       <math class="formula" display="block"><mi>w</mi><mo>←</mo><mi>w</mi><mo>−</mo><mi>η</mi><mfrac><mrow><mi>∂</mi><mi>L</mi></mrow><mrow><mi>∂</mi><mi>w</mi></mrow></mfrac></math>
       <div id="a-fix-numbers" class="numbers"></div>
-      <p class="muted">w is one parameter and η is the learning rate. The size of a gradient is found by squaring all the gradients of the same kind, adding them up and taking the square root. The larger it is, the more those numbers change this time.</p>
+      <p class="muted">w is one parameter and η is the learning rate. To get the size of a gradient, square all the gradients of the same kind, add them up and take the square root. The larger it is, the more those numbers change this time.</p>
     </section>
     <details class="real-llm"><summary>In real LLMs</summary>
-      <p>Nobody tells a real LLM where to look either. It learns that by itself, by predicting the next token and lowering the loss.</p></details>
+      <p>Nobody tells a real LLM where to look either. It works that out by itself as it predicts the next token and lowers the loss.</p></details>
     <p class="next"><button id="a-fix-now">[Space] Update the numbers</button> <button class="turn" data-page="6">Next: 3-7 Attention table</button></p>
   </section>
 
   <section class="page" data-pages="6">
     <p class="question">Attention table: where is the AI looking now?</p>
     <h4>How do I read the table?</h4>
-    <p>Find the current letter on the left and an earlier letter along the top. The cell where they meet is the percentage from 3-4. The brighter the cell, the more the model looks there, and each row adds up to 100%. For short texts, the cells show the percentages too. The upper right is empty, because the model can't see letters that come later.</p>
+    <p>Find the current letter on the left and a letter it can look at along the top. The cell where they meet is the percentage from 3-4. The brighter the cell, the more the model looks there, and each row adds up to 100%. For short texts, the cells show the percentages too. The upper right is empty, because the model can't see letters that come later.</p>
     <section class="box"><h3>In our example</h3>
       <p>Updates: <span data-live="count"></span> · Average loss <span class="ok" data-live="mean"></span></p>
       <canvas id="a-table" tabindex="0" role="img" aria-label="Attention table. The sentence below describes the selected row."></canvas>
@@ -162,11 +162,11 @@
       <p id="a-top" aria-live="off"></p>
     </section>
     <h4>Explore it yourself</h4>
-    <p>Click a row, or press the up and down arrow keys, to change the current letter. Press [P] Play to see how the percentages change during training.</p>
-    <h4>What do you see?</h4>
-    <p>At first, the model looks at all the earlier letters about equally. With training, it focuses on just a few.</p>
+    <p>Click a row, or press the up and down arrow keys, to change the current letter. Press [P] Play to watch the percentages change during training.</p>
+    <h4>What changes with training?</h4>
+    <p>At first, the model looks at all the letters so far about equally. As it trains, it focuses on just a few.</p>
     <p id="a-example"></p>
-    <p>Which letters it focuses on depends on the starting values of the parameters. Press [R] to restart a few times and compare.</p>
+    <p>Which letters it focuses on depends on the starting values of the parameters. Press [R] to start over a few times and compare.</p>
     <details class="real-llm"><summary>In real LLMs</summary>
       <p>A large percentage doesn't prove that a letter was the reason for a prediction. With many layers and heads, the table alone can't really tell you why the model predicted what it did.</p></details>
     <p class="next"><button class="turn" data-page="7">Next: 3-8 Average loss</button></p>
@@ -174,22 +174,22 @@
 
   <section class="page" data-pages="7">
     <p class="question">Average loss: is it better than the neural network?</p>
-    <h4>How do I read the graph?</h4>
-    <p>The x-axis is the number of updates, the y-axis is the average loss, and the dashed line is the stage 1 limit. <strong>"Without earlier letters"</strong>, to the left of the graph, is the loss when the mix is left out and the model predicts from the current letter alone. The bigger the gap from the current loss, the more attention is helping.</p>
+    <h4>What does "Without earlier letters" mean?</h4>
+    <p>The graph works as before: the x-axis is the number of updates, the y-axis is the average loss, and the dashed line is the stage 1 limit. <strong>"Without earlier letters"</strong>, to the left of the graph, is the loss when the mix is left out and the model predicts from the current letter alone. The bigger the gap from the current loss, the more attention is helping.</p>
     <div id="a-result"></div>
     <h4>Is it broken if the loss suddenly jumps?</h4>
-    <p>No. During training, the loss often jumps and then comes back down. A lower learning rate makes this happen less. Now and then the loss stops before it gets low enough. If that happens, press [R] and train again from new starting values.</p>
+    <p>No. During training, the loss often jumps and then comes back down. A lower learning rate makes this happen less. Now and then the loss gets stuck before it's low enough. If that happens, press [R] and train again from new starting values.</p>
     <h4>Let the AI write</h4>
-    <p>Press [Write] on the right and the AI writes. For every letter, it looks back at all the letters it has written so far. Compare the result with what it wrote in 2-8.</p>
+    <p>Press [Write] on the right and the AI writes, looking back at all the letters it has written so far before it chooses each new one. Compare the result with what it wrote in 2-8.</p>
     <section class="box"><h3>What the AI wrote</h3>
       <div id="a-written" class="written"></div>
     </section>
     <details class="real-llm"><summary>In real LLMs</summary>
-      <p>They stack dozens of layers or more, switching between attention and neural networks. This structure is the Transformer. Everything from stages 1 to 3 is inside it: tokens, embeddings, neural networks, attention, softmax and loss.</p></details>
+      <p>They stack dozens of layers or more, alternating between attention and neural networks. This structure is the Transformer, and everything from stages 1 to 3 is inside it: tokens, embeddings, neural networks, attention, softmax and loss.</p></details>
     <details class="real-llm"><summary>In real LLMs</summary>
-      <p>Even attention can't look back forever. As you saw in 2-1, there is a limit on how many tokens a model can look at, called the context length. The context length of this model is the length of the text you loaded.</p></details>
+      <p>Even attention can't look back forever. As you saw in 2-1, there's a limit on how many tokens a model can look at, called the context length. For this model, it's the length of the text you loaded.</p></details>
     <section class="box bridge"><h3>On to the next stage</h3>
-      <p>So far, we used gradient formulas that people had worked out in advance. How could a computer find the gradients by itself?</p>
+      <p>So far, we've used gradient formulas that people had worked out in advance. How could a computer find the gradients by itself?</p>
       <button class="go" data-chapter="3">Go to [4] Autodiff</button>
     </section>
   </section>

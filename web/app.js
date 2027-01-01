@@ -34,7 +34,7 @@
     const result = lm.load(raw, newSeed());
     if (!result.ok) {
       $('text-error').textContent = say(`서로 다른 글자가 ${result.count}종입니다. 띄어쓰기를 포함해 2~12종으로 맞춰 주세요.`,
-        `Number of different letters in the text: ${result.count}. Please use between 2 and 12, counting the space.`);
+        `This text has ${many(result.count, 'different letter')}. Please use between 2 and 12, counting the space.`);
       chapters[current].render();
       return false;
     }
@@ -78,7 +78,7 @@
     const warn = message => terminal.print(message, 'warn');
     if (chapter.readOnly && !['go', 'text', 'help'].includes(name)) {
       warn(say('용어 사전에서는 쓰지 않는 명령이에요. go 1처럼 입력해 단계로 옮긴 뒤 써 주세요.',
-        'This command does not work in the glossary. Go to a stage first, for example with go 1.'));
+        'This command doesn\'t work in the glossary. Go to a stage first, for example with go 1.'));
       return;
     }
     switch (name) {
@@ -96,19 +96,19 @@
       case 'lr':
       case 'write':
         if (!chapter.train) warn(say('4단계에서는 쓰지 않는 명령이에요. go 1처럼 다른 단계로 옮긴 뒤 써 주세요.',
-          'This command does not work in stage 4. Go to another stage first, for example with go 1.'));
+          'This command doesn\'t work in stage 4. Go to another stage first, for example with go 1.'));
         else if (name === 'train') chapter.train(arg);
         else if (name === 'lr') chapter.setRate(arg);
         else if (arg !== null && !chapter.ownText && !lm.vocab.includes(arg)) {
           warn(say(`지금 글에 없는 글자예요: ${arg}. 쓸 수 있는 글자: ${lm.vocab.map(show).join(' ')}`,
-            `This letter is not in the text: ${arg}. Letters you can use: ${lm.vocab.map(show).join(' ')}`));
+            `This letter isn't in the text: ${arg}. Letters you can use: ${lm.vocab.map(show).join(' ')}`));
         } else chapter.write(arg);
         break;
       case 'save':
       case 'open':
         if (chapter[name]) chapter[name]();
         else warn(say('5단계에서 만든 모델에만 쓰는 명령이에요. go 5로 옮긴 뒤 써 주세요.',
-          'This command only works on the model from stage 5. Type go 5 first.'));
+          'This command is only for the model you build in stage 5. Type go 5 first.'));
         break;
       case 'text': {
         if (chapter.ownText) {
@@ -127,7 +127,7 @@
         const target = chapters[stage - 1];
         if (page && page > target.pages.length) {
           warn(say(`${stage}단계의 작은 메뉴는 ${stage}-1부터 ${stage}-${target.pages.length}까지예요.`,
-            `The pages in stage ${stage} go from ${stage}-1 to ${stage}-${target.pages.length}.`));
+            `Stage ${stage} has pages ${stage}-1 to ${stage}-${target.pages.length}.`));
           break;
         }
         // 같은 단계 안에서는 재생을 멈추지 않는다. 학습하며 표가 바뀌는 모습을 볼 수 있다.
@@ -206,7 +206,7 @@
 
   loadText($('text-input').value);
   terminal.print(say(`버튼을 누르면 그 일을 하는 명령이 여기에 적혀요. 아래 줄에 직접 쳐도 돼요.${story.start}`,
-    `When you press a button, the command for it appears here. You can also type commands below. ${story.start}`), 'muted');
+    `When you press a button, its command appears here. You can also type commands yourself on the line below. ${story.start}`), 'muted');
   $('viewer').focus({ preventScroll: true }); // 방향키와 PageDown이 중앙 칸에 듣는다
   document.fonts.ready.then(() => chapters[current].render()); // 글꼴을 읽은 뒤 어텐션 표의 글자를 다시 그린다
 })();

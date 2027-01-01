@@ -50,23 +50,23 @@ function parseCommand(line) {
       return /^\d+$/.test(arg) && times >= 1 && times <= MAX_TRAIN
         ? { name, arg: times }
         : { error: say(`횟수를 1~${MAX_TRAIN} 사이의 정수로 적어 주세요. 예: train 50`,
-          `Give a whole number from 1 to ${MAX_TRAIN}. Example: train 50`) };
+          `Type a whole number from 1 to ${MAX_TRAIN}. Example: train 50`) };
     }
     case 'lr':
       return /^(\d+\.?\d*|\.\d+)$/.test(arg) && Number(arg) > 0
         ? { name, arg: Number(arg) }
-        : { error: say('학습률을 0보다 큰 숫자로 적어 주세요. 예: lr 0.5', 'Give a learning rate greater than 0. Example: lr 0.5') };
+        : { error: say('학습률을 0보다 큰 숫자로 적어 주세요. 예: lr 0.5', 'Type a learning rate greater than 0. Example: lr 0.5') };
     case 'go':
       return /^([1-5](-[1-9])?|99)$/.test(arg) ? { name, arg } : { error: say('단계를 1~5로 적어 주세요. 용어 사전은 go 99예요. 예: go 2, go 1-3',
-        'Give a stage from 1 to 5. The glossary is go 99. Examples: go 2, go 1-3') };
+        'Type a stage from 1 to 5. For the glossary, type go 99. Examples: go 2, go 1-3') };
     case 'write':
       return [...arg].length <= 1
         ? { name, arg: arg === '' ? null : arg === '␣' ? ' ' : arg }
-        : { error: say('시작 글자는 하나만 적어 주세요. 예: write 나', 'Give just one first letter. Example: write m') };
+        : { error: say('시작 글자는 하나만 적어 주세요. 예: write 나', 'Type just one first letter. Example: write m') };
     case 'text':
       return arg === '' ? { error: say('불러올 글도 적어 주세요. 예: text 바나나', 'Add the text to load. Example: text banana') } : { name, arg };
     default:
-      return arg === '' ? { name, arg: null } : { error: say(`${name} 뒤에는 아무것도 적지 않아요.`, `Nothing goes after ${name}.`) };
+      return arg === '' ? { name, arg: null } : { error: say(`${name} 뒤에는 아무것도 적지 않아요.`, `Type ${name} on its own, with nothing after it.`) };
   }
 }
 

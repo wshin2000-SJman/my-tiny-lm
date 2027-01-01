@@ -47,7 +47,7 @@ const story = {
   fixed(before, after) {
     const [a, b] = [percent(before), percent(after)];
     if (a === b) return say(`정답에 준 확률은 ${a} 그대로예요. 이번에는 거의 바뀌지 않았어요.`,
-      `The probability of the correct answer stayed at ${a}. This update changed almost nothing.`);
+      `The probability of the correct answer stayed at ${a}. This update hardly changed anything.`);
     return after > before
       ? say(`정답에 준 확률이 ${a} → ${b}로 올랐어요.`, `The probability of the correct answer went up: ${a} → ${b}.`)
       : say(`정답에 준 확률이 ${a} → ${b}로 내려갔어요. 한 번에 너무 많이 고쳐서 알맞은 지점을 지나쳤어요.`,
@@ -106,7 +106,7 @@ function createRate(slider, app, render) {
     rate.value = value;
     slider.value = Math.log10(value);
     render();
-    app.print(say(`이제 학습률: ${rateText(value)}`, `Learning rate is now ${rateText(value)}`));
+    app.print(say(`이제 학습률: ${rateText(value)}`, `The learning rate is now ${rateText(value)}`));
   };
   return rate;
 }
@@ -234,7 +234,7 @@ function createPlayer({ speed, tick, render }) {
 }
 
 const TOO_BIG = say('숫자가 너무 커져 계산을 멈췄습니다. 학습률을 낮추고 [R]로 처음부터 시작해 주세요.',
-  'The numbers got too large, so the calculation stopped. Lower the learning rate and press [R] to start over.');
+  'The numbers got too large, so the calculation stopped. Lower the learning rate, then press [R] to start over.');
 
 function showPlaying(button, playing) {
   button.setAttribute('aria-pressed', playing);
@@ -275,7 +275,7 @@ function createWritten(box) {
   const render = () => {
     box.innerHTML = list.length === 0
       ? say('<p class="muted">아직 쓴 글이 없습니다. 오른쪽 [이어 쓰기]를 누르면 여기에 나옵니다. 학습하기 전과 후에 한 번씩 눌러 비교해 보세요.</p>',
-        '<p class="muted">Nothing written yet. Press [Write] on the right and the text will appear here. Try it once before training and once after, and compare.</p>')
+        '<p class="muted">Nothing written yet. Press [Write] on the right and the text will appear here. Try it once before training and once after, then compare.</p>')
       : list.map(({ text, count, note }, i) =>
         say(`<div class="line${i === 0 ? ' ok' : ''}"><span class="muted">수정 ${count}회</span><span>${escape(text)}</span></div>`,
           `<div class="line${i === 0 ? ' ok' : ''}"><span class="muted">${many(count, 'update')}</span><span>${escape(text)}</span></div>`) +
@@ -300,5 +300,5 @@ function stopReason(lm, text) {
   return lm.hasData(lm.vocab.indexOf(last))
     ? say(`${SAMPLE_LEN}글자까지 썼습니다.`, `Stopped after ${SAMPLE_LEN} letters.`)
     : say(`"${show(last)}" 다음에 온 글자를 본 적이 없어 여기서 멈췄습니다.`,
-      `Stopped here. The AI has never seen a letter that comes after "${show(last)}".`);
+      `Stopped here, because the AI has never seen anything come after "${show(last)}".`);
 }

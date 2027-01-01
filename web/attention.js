@@ -35,33 +35,33 @@ function createAttention(lm, app) {
   // 3-1: 앞 3글자로 막히는 자리가 있는지 지금 글에서 찾아 적는다.
   const farText = () => (!twins
     ? say('이 글은 지금 글자만 알아도 다음 글자가 정해집니다. 멀리 볼 필요가 없는 글입니다. 아래 버튼을 눌러 신경망이 맞히지 못한 글로 바꿔 보세요.',
-      'In this text, the current letter is enough to know the next one, so there is no need to look far back. Press the button below to load the text that the neural network could not learn.')
+      'In this text, the current letter is enough to know the next one, so there\'s no need to look far back. Press the button below to load the text that the neural network couldn\'t learn.')
     : twinsText(twins) + (twins.same >= 3
       ? say('신경망이 보는 앞 3글자 안에는 이 단서가 없습니다. 그래서 신경망은 둘을 구분하지 못합니다.',
-        'This clue is outside the 3 letters the neural network looks at, so the network cannot tell the two apart.')
+        'This clue is outside the 3 letters the neural network looks at, so the network can\'t tell the two apart.')
       : say('이 단서는 앞 3글자 안에 있어 신경망으로도 맞힐 수 있습니다. 아래 버튼을 눌러 단서가 더 멀리 있는 글로 바꿔 보세요.',
         'This clue is within the last 3 letters, so the neural network can use it too. Press the button below to load a text where the clue is further away.')));
 
   // 지금 글에서 찾은 예를 표와 같은 숫자로 풀어 쓴다.
   function example(d) {
     if (!twins) return say('이 글은 지금 글자만 알아도 다음 글자가 정해집니다. 그래서 앞의 어느 글자를 많이 보든 맞힐 수 있습니다.',
-      'In this text, the current letter is enough to know the next one. So the model can be right whichever earlier letters it looks at.');
+      'In this text, the current letter is enough to know the next one, so the model can be right whichever earlier letters it looks at.');
     const { clues, word } = twins;
     const pos = word - 1;
     const row = ratios.slice(pos * net().positions, pos * net().positions + word);
     const top = row.indexOf(Math.max(...row));
     const p = (pos === d.pos ? d.probs : net().inspect(pos).probs)[lm.pairs[pos][1]];
     const enough = say('학습한 글이 하나뿐이라 몇 번째 글자인지만 알아도 답을 구분할 수 있',
-      'there is only one training text, so knowing the position alone is enough to tell the answers apart');
+      'there\'s only one training text, so the position alone is enough to tell the answers apart');
     const lesson = say(' 많은 글을 학습해야 위치가 아니라 내용을 보고 맞히게 됩니다.',
-      ' It takes a lot of text to make a model rely on the content instead of the position.');
+      ' It takes a lot of text before a model relies on the content instead of the position.');
     return twinsText(twins) +
       say(`지금 모델은 ${at(word)}를 맞힐 때 ${at(top)}를 ${percent(row[top])}로 가장 많이 봅니다. 정답에 준 확률은 ${percent(p)}입니다. `,
         `To predict ${at(word)}, the model now looks most at ${at(top)}, at ${percent(row[top])}. The correct answer gets ${percent(p)}. `) +
       (p < 0.8 ? say('아직 학습이 부족합니다. 학습시키면서 어느 글자의 비율이 높아지는지 살펴보세요.',
         'It needs more training. Keep training and watch which letters get larger percentages.')
         : letter(top) !== letter(clues[0]) ? say(`가장 많이 보는 글자가 단서가 아닌데도 정답을 맞힙니다. ${enough}기 때문입니다.${lesson}`,
-          `The letter it looks at most is not the clue, yet its prediction is right. This is because ${enough}.${lesson}`)
+          `The letter it looks at most isn't the clue, yet its prediction is right. That's because ${enough}.${lesson}`)
           : say(`이번에는 단서를 가장 많이 보고 정답을 맞힙니다. 하지만 ${enough}어서, 시작값에 따라서는 다른 글자를 보고 맞히기도 합니다.${lesson}`,
             `This time it looks most at the clue, and its prediction is right. But ${enough}, so with other starting values it may look at a different letter and still be right.${lesson}`));
   }
@@ -72,10 +72,10 @@ function createAttention(lm, app) {
     pageOf: [1, 2, 3, 4, 5, 5],
     guides: [
       say('가운데 버튼을 눌러 신경망이 맞히지 못한 글을 불러와 보세요.',
-        'Use the button in the middle to load the text that the neural network could not learn.'),
+        'Use the button in the middle to load the text that the neural network couldn\'t learn.'),
       say('글자와 위치가 더해진 숫자를 확인하고 [다음]을 누릅니다.',
         'See the numbers for the letter and its position added together, then press [Next].'),
-      say('어느 글자의 관련도 점수가 가장 높은지 확인하고 [다음]을 누릅니다.', 'See which letter has the highest match score, then press [Next].'),
+      say('어느 글자의 관련도 점수가 가장 높은지 확인하고 [다음]을 누릅니다.', 'See which letter has the highest attention score, then press [Next].'),
       say('점수가 비율로 바뀐 것을 확인하고 [다음]을 누릅니다.', 'See the scores turned into percentages, then press [Next].'),
       say('비율대로 섞은 결과와 정답의 확률을 확인하고 [다음]을 누릅니다.', 'See the mix and the probability of the correct answer, then press [Next].'),
       say('[다음]을 한 번 누르면 손실을 구하고, 한 번 더 누르면 숫자를 모두 고칩니다.',
@@ -93,7 +93,7 @@ function createAttention(lm, app) {
     },
     seen: (d, i) => d.ratios[i],
     describe: d => say(`앞의 ${d.pos + 1}글자를 봅니다. 정답은 "${show(lm.vocab[d.target])}"입니다.`,
-      `Looks at the first ${d.pos + 1 === 1 ? 'letter' : `${d.pos + 1} letters`}. The correct answer is "${show(lm.vocab[d.target])}".`),
+      `The model looks at the first ${d.pos + 1 === 1 ? 'letter' : `${d.pos + 1} letters`}. The correct answer is "${show(lm.vocab[d.target])}".`),
     tell(d, stage, after) {
       const [answer, p] = [show(lm.vocab[d.target]), d.probs[d.target]];
       const top = [...d.ratios.keys()].reduce((a, b) => (d.ratios[b] > d.ratios[a] ? b : a));
@@ -102,9 +102,9 @@ function createAttention(lm, app) {
         () => say(`지금 글자 "${letter(d.pos)}"와 그 글자가 ${d.pos + 1}번째라는 위치를 각각 숫자로 바꿔서 더했어요.`,
           `Turned the current letter, "${letter(d.pos)}", and its position, ${d.pos + 1}, into numbers and added them.`),
         () => say(`지금까지 나온 글자마다 관련도 점수를 매겼어요. ${most}의 점수가 ${signed(d.scores[top], 3)}로 가장 높아요.`,
-          `Gave every letter so far a match score. ${most} has the highest, ${signed(d.scores[top], 3)}.`),
+          `Gave every letter so far an attention score. ${most} has the highest, ${signed(d.scores[top], 3)}.`),
         () => say(`점수를 합이 100%인 비율로 바꿔 어느 글자에 집중할지 정했어요. ${most}를 ${percent(d.ratios[top])}로 가장 많이 봐요.`,
-          `Turned the scores into percentages that add up to 100% to decide where to focus. It looks most at ${most}, at ${percent(d.ratios[top])}.`),
+          `Turned the scores into percentages that add up to 100% to decide where to focus. The model looks most at ${most}, at ${percent(d.ratios[top])}.`),
         () => say(`그 비율대로 앞 글자의 정보를 섞어 다음 글자를 예측해 봤어요. 정답 "${answer}"에 준 확률은 ${percent(p)}예요.`,
           `Mixed the information from the earlier letters in those proportions and predicted the next letter. The correct answer, "${answer}", got ${percent(p)}.`),
         () => story.loss(p, d.loss),
@@ -177,7 +177,7 @@ function createAttention(lm, app) {
       $('a-back').innerHTML = groups.map(([label, values]) =>
         `<div class="pair"><span>${label}</span><span>${size(values).toFixed(4)}</span></div>`).join('') +
         (d.pos === 0 ? say('<div class="muted">볼 수 있는 글자가 하나뿐이라 비율이 항상 100%입니다. 그래서 위치, Q, K의 기울기는 0입니다.</div>',
-          '<div class="muted">There is only one letter to look at, so it always gets 100%. That is why the gradients of the position, Q and K are 0.</div>') : '');
+          '<div class="muted">There\'s only one letter to look at, so it always gets 100%. That\'s why the gradients of the position, Q and K are 0.</div>') : '');
       const index = [...grads.value.keys()].reduce((a, b) => (Math.abs(grads.value[b]) > Math.abs(grads.value[a]) ? b : a), 0);
       const at = parts.embed.length + parts.place.length + parts.query.length + parts.key.length + index;
       const [w, g] = [d.params[at], d.grad[at]];
@@ -188,19 +188,19 @@ function createAttention(lm, app) {
       drawTable(d.pos, d.ratios);
       $('a-example').textContent = example(d);
       $('a-top').textContent = say(`"${letter(d.pos)}"(${d.pos + 1}번째) 다음을 맞힐 때 가장 많이 보는 글자는 "${letter(top)}"(${top + 1}번째)입니다. 비율은 ${percent(d.ratios[top])}입니다.`,
-        `To predict the letter after "${letter(d.pos)}" (letter ${d.pos + 1}), it looks most at "${letter(top)}" (letter ${top + 1}), at ${percent(d.ratios[top])}.`);
+        `To predict the letter after "${letter(d.pos)}" (letter ${d.pos + 1}), the model looks most at "${letter(top)}" (letter ${top + 1}), at ${percent(d.ratios[top])}.`);
       const [mean, without] = [net().meanLoss(), net().lossWithoutMixing()];
       $('a-loss-extra').innerHTML = say(`<p class="muted">앞 글자를 못 보게 하면</p><p id="a-without">${without.toFixed(3)}</p>`,
         `<p class="muted">Without earlier letters</p><p id="a-without">${without.toFixed(3)}</p>`);
       const limit = lm.mlp.limit();
       $('a-loss-why').textContent = (limit > 0.0005
         ? say(`신경망은 이 글에서 ${limit.toFixed(3)} 아래로 내려가지 못합니다. 어텐션은 앞의 모든 글자와 그 위치를 볼 수 있어 그 아래로도 내려갑니다. `,
-          `On this text, the neural network cannot go below ${limit.toFixed(3)}. Attention can see every earlier letter and its position, so it can go lower. `)
+          `On this text, the neural network can't go below ${limit.toFixed(3)}. Attention can see every letter so far and its position, so it can go lower. `)
         : '') + (mean < without / 2
         ? say('앞 글자를 못 보게 하면 손실이 크게 오릅니다. 다음 글자를 맞힐 때 어텐션을 실제로 쓰고 있다는 뜻입니다.',
-          'Without the earlier letters, the loss is much higher. This shows that the model really is using attention to predict the next letter.')
+          'Without the earlier letters, the loss is much higher, which shows that the model really is using attention to predict the next letter.')
         : say('학습이 진행되면 "앞 글자를 못 보게 하면"의 손실과 차이가 벌어집니다.',
-          'As training goes on, the gap from the loss "Without earlier letters" gets wider.'));
+          'As training goes on, the gap between the current loss and the one "Without earlier letters" gets wider.'));
     }
   };
 
@@ -268,9 +268,9 @@ function createAttention(lm, app) {
   $('a-table').addEventListener('pointermove', event => {
     const hit = cellAt(event);
     $('a-table-tip').textContent = !hit || hit.col < 0 || hit.col >= net().positions ? ''
-      : hit.col > hit.row ? say('뒤에 올 글자라서 볼 수 없습니다.', 'This letter comes later, so the model cannot see it.')
+      : hit.col > hit.row ? say('뒤에 올 글자라서 볼 수 없습니다.', 'This letter comes later, so the model can\'t see it.')
         : say(`"${letter(hit.row)}"(${hit.row + 1}번째)가 "${letter(hit.col)}"(${hit.col + 1}번째)를 ${percent(ratios[hit.row * net().positions + hit.col])} 봅니다.`,
-          `"${letter(hit.row)}" (letter ${hit.row + 1}) looks at "${letter(hit.col)}" (letter ${hit.col + 1}) at ${percent(ratios[hit.row * net().positions + hit.col])}.`);
+          `"${letter(hit.row)}" (letter ${hit.row + 1}) gives ${percent(ratios[hit.row * net().positions + hit.col])} of its attention to "${letter(hit.col)}" (letter ${hit.col + 1}).`);
   });
   $('a-table').addEventListener('pointerleave', () => { $('a-table-tip').textContent = ''; });
   $('a-table').addEventListener('keydown', event => {
