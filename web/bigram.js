@@ -296,7 +296,7 @@ function createBigram(lm, app) {
         `At this point in the text, the next letter is "${b}", so that's the correct answer. The AI gave it ${percent(p)}.`);
     $('loss-example').textContent = say(`정답 "${b}"에 준 확률은 ${percent(p)}입니다. `,
       `The AI gave the correct answer, "${b}", ${percent(p)}. `) +
-      say(`100%와 ${p < 0.5 ? '차이가 커서' : '가까워서'} 손실이 ${d.loss.toFixed(3)}${p < 0.5 ? '이나 됩니다.' : '에 그칩니다.'}`,
+      say(`${p < 0.5 ? '절반이 안 되므로' : '절반 이상이므로'} 손실이 ${d.loss.toFixed(3)}${p < 0.5 ? '이나 됩니다.' : '에 그칩니다.'}`,
         `${p < 0.5 ? 'That\'s less than half, so the loss is as high as' : 'That\'s at least half, so the loss is only'} ${d.loss.toFixed(3)}.`);
     $('grad-example').textContent = say(`정답 "${b}": ${p.toFixed(3)} − 1 = ${plain(Number(p.toFixed(3)) - 1)}이므로 올립니다. `,
       `Correct answer "${b}": ${p.toFixed(3)} − 1 = ${plain(Number(p.toFixed(3)) - 1)}, so its score goes up. `) +
