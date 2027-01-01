@@ -38,6 +38,8 @@ ChatGPT 같은 대규모 언어 모델(LLM)은 앞에 나온 글을 보고 다�
 
 `학습 50`, `쓰기 나`처럼 한글로 써도 됩니다.
 
+화면은 한국어와 영어로 볼 수 있습니다. 브라우저의 언어를 따르며, 왼쪽 위 로고를 누르면 나오는 소개 창에서 바꿀 수 있습니다. 영어 화면에서는 연습용 글도 "me my mom" 같은 영어입니다. 바꾸면 처음부터 시작하므로 만든 모델은 먼저 저장하세요.
+
 ## 열기
 
 내려받아 바로 열 수 있는 파일은 아직 없습니다. Rust 1.85 이상과 Node.js를 설치한 뒤 저장소를 내려받아 빌드합니다.
@@ -58,7 +60,7 @@ node build.mjs
 | 경로 | 내용 |
 |---|---|
 | `src/` | 모델과 학습 계산 (Rust) |
-| `web/` | 화면과 설명 |
+| `web/` | 화면과 설명. 영어 본문은 `web/en/` |
 | `tests/` | 계산과 화면 시험 |
 | `build.mjs` | 모두 묶어 HTML 파일 하나로 만드는 스크립트 |
 
@@ -74,6 +76,14 @@ python tests/ui_english.py
 ```
 
 Python 시험 네 개에는 Python용 Playwright와 Chromium이 필요합니다. `node build.mjs`를 먼저 실행하세요.
+
+## In English
+
+My Tiny LM is a tiny language model you can watch as it learns. It starts with a model of just 25 weights that looks at one letter and predicts the next, then works up to a neural network, attention, and autodiff. In the last stage, you build and train a model on your own text. Every number on the screen is really calculated, and each step comes with a plain explanation, so you don't need to know the math.
+
+The program is fully available in English. It follows your browser's language, and you can switch by clicking the logo at the top left. To build it, install Rust 1.85 or later and Node.js, run the four commands under [열기](#열기), and open `dist/my-tiny-lm.html`. It's a single file that works offline, and nothing you type leaves your computer.
+
+![Page 1-7, Average loss, in English. The graph shows the loss falling over 50 updates.](assets/screen-english.png)
 
 ## 라이선스
 
