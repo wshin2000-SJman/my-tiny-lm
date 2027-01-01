@@ -45,7 +45,7 @@ function createBigram(lm, app) {
     render();
     if (!isStep(next)) return;
     if (next === FIX && state.stage < 3) app.print(say(`[Space]를 누르면 점수를 실제로 고쳐요.`,
-      `Press [Space] to update the scores for real.`));
+      `Press [Space] to update the scores.`));
     else app.print(tell(cardData(), next - PREDICT));
   }
 
@@ -293,11 +293,11 @@ function createBigram(lm, app) {
     $('probs-example').textContent = say(`지금 글자는 "${a}"이고 후보는 글에 나온 글자 ${v}종입니다. `,
       `The current letter is "${a}", and the candidates are the ${v} different letters in the text. `) +
       say(`글에서 이 자리 다음에 실제로 온 글자는 "${b}"이므로 정답은 "${b}"입니다. AI는 정답에 ${percent(p)}를 줬습니다.`,
-        `At this point in the text, the next letter really is "${b}", so "${b}" is the correct answer. The AI gave it ${percent(p)}.`);
+        `At this point in the text, the next letter is "${b}", so that's the correct answer. The AI gave it ${percent(p)}.`);
     $('loss-example').textContent = say(`정답 "${b}"에 준 확률은 ${percent(p)}입니다. `,
       `The AI gave the correct answer, "${b}", ${percent(p)}. `) +
-      say(`100%와 ${p < 0.5 ? '차이가 커서' : '가까워서'} 손실이 ${d.loss.toFixed(3)}${p < 0.5 ? '이나 됩니다.' : '에 그칩니다.'}`,
-        `${p < 0.5 ? 'That is far from 100%, so the loss is as high as' : 'That is close to 100%, so the loss is only'} ${d.loss.toFixed(3)}.`);
+      say(`${p < 0.5 ? '절반이 안 되므로' : '절반 이상이므로'} 손실이 ${d.loss.toFixed(3)}${p < 0.5 ? '이나 됩니다.' : '에 그칩니다.'}`,
+        `${p < 0.5 ? 'That\'s less than half, so the loss is as high as' : 'That\'s at least half, so the loss is only'} ${d.loss.toFixed(3)}.`);
     $('grad-example').textContent = say(`정답 "${b}": ${p.toFixed(3)} − 1 = ${plain(Number(p.toFixed(3)) - 1)}이므로 올립니다. `,
       `Correct answer "${b}": ${p.toFixed(3)} − 1 = ${plain(Number(p.toFixed(3)) - 1)}, so its score goes up. `) +
       say(`정답이 아닌 "${show(lm.vocab[other])}": ${d.probs[other].toFixed(3)} − 0 = ${d.probs[other].toFixed(3)}이므로 내립니다.`,
@@ -310,7 +310,7 @@ function createBigram(lm, app) {
       (fixed
         ? say(`점수를 고치고 다시 예측하니, 정답에 준 확률이 ${percent(p)}에서 ${percent(state.after.probs[d.col])}로 바뀌었습니다.`,
           `After the update, the probability of the correct answer changed from ${percent(p)} to ${percent(state.after.probs[d.col])}.`)
-        : say('아직 고치지 않았습니다. [Space]를 누르면 고칩니다.', 'It has not been updated yet. Press [Space] to update it.'));
+        : say('아직 고치지 않았습니다. [Space]를 누르면 고칩니다.', 'It hasn\'t been updated yet. Press [Space] to update it.'));
     $('fix-now').textContent = fixed ? say('[Space] 다음 글자 쌍으로 다시', '[Space] Go on to the next pair') : say('[Space] 점수 고치기', '[Space] Update the scores');
     fillExamples(d, a, b, other);
   }
@@ -347,10 +347,10 @@ function createBigram(lm, app) {
     const p = d.probs[d.target];
     switch (stage) {
       case 0: return say(`AI가 "${a}" 다음 글자를 찍어 봤어요. 정답 "${b}"에 준 확률은 ${percent(p)}예요.`,
-        `The AI guessed the letter after "${a}". It gave the correct answer, "${b}", ${percent(p)}.`);
+        `The AI predicted which letter comes after "${a}". It gave the correct answer, "${b}", ${percent(p)}.`);
       case 1: return story.loss(p, d.loss);
       case 2: return say(`벌점을 줄이려면 "${a}→${b}" 점수는 올리고, 다른 글자 점수는 조금씩 깎아야 해요. (정답의 기울기 ${signed(d.grad[d.target], 3)})`,
-        `To lower the loss, the score of "${a}→${b}" should go up and the other scores should go down a little. (Gradient of the correct answer: ${signed(d.grad[d.target], 3)})`);
+        `To lower the loss, the score of "${a}→${b}" should go up and the other scores should come down a little. (Gradient of the correct answer: ${signed(d.grad[d.target], 3)})`);
       case 3: return say(`"${a}→${b}" 점수를 실제로 고쳤어요! ${story.fixed(p, state.after.probs[d.target])}`,
         `Updated the score of "${a}→${b}"! ${story.fixed(p, state.after.probs[d.target])}`);
     }
@@ -373,9 +373,9 @@ function createBigram(lm, app) {
     $('token-ids').innerHTML = letters.map(ch =>
       `<span class="token">${escape(show(ch))}<small>${lm.vocab.indexOf(ch)}</small></span>`).join('');
     $('token-count').innerHTML = say(`이 글은 <strong>${lm.vocab.length}종 ${letters.length}개</strong> 토큰으로 구성되어 있습니다. `,
-      `This text is made of <strong>${letters.length} tokens of ${lm.vocab.length} different kinds</strong>. `) +
+      `This text has <strong>${letters.length} tokens of ${lm.vocab.length} different kinds</strong>. `) +
       say(`AI가 실제로 받는 것은 <strong>${letters.map(ch => lm.vocab.indexOf(ch)).join(' ')}</strong>이라는 숫자들입니다.`,
-        `What the AI really receives is these numbers: <strong>${letters.map(ch => lm.vocab.indexOf(ch)).join(' ')}</strong>.`);
+        `All the AI actually receives is these numbers: <strong>${letters.map(ch => lm.vocab.indexOf(ch)).join(' ')}</strong>.`);
     $('token-pairs').innerHTML = lm.pairs.map(([a, b]) =>
       `<span><span class="token from">${name(a)}</span>→ <span class="token to">${name(b)}</span></span>`).join('') +
       say(`<span class="muted">모두 ${lm.pairs.length}문제</span>`,
@@ -409,7 +409,7 @@ function createBigram(lm, app) {
       : `${state.handLoss.toFixed(3)} → ${loss.toFixed(3)} (${signed(loss - state.handLoss, 3)})`;
     $('hand-note').textContent = lm.hasData(row) ? ''
       : say(`이 글에는 "${show(lm.vocab[row])}" 다음에 온 글자가 없어 배울 자료가 없습니다. 이 행은 바꿔도 손실이 그대로입니다.`,
-        `In this text, nothing comes after "${show(lm.vocab[row])}", so there is nothing to learn from. Changing this row does not change the loss.`);
+        `In this text, nothing comes after "${show(lm.vocab[row])}", so there's nothing to learn from. Changing this row doesn't change the loss.`);
   }
 
   function renderLoss() {
@@ -430,19 +430,19 @@ function createBigram(lm, app) {
     const unsure = findUnsure(lm);
     $('floor-why').textContent = !unsure
       ? say('이 글은 앞 글자만 알면 다음 글자가 하나로 정해집니다. 그래서 손실이 0에 가까워집니다.',
-        'In this text, one letter is always enough to know the next letter. That is why the loss gets close to 0.')
+        'In this text, one letter is always enough to know the next one, so the loss gets close to 0.')
       : say(`"${show(lm.vocab[unsure.id])}" 다음에 오는 글자가 여러 개입니다(${unsure.nexts.map(i => show(lm.vocab[i])).join(', ')}). `,
         `More than one letter can come after "${show(lm.vocab[unsure.id])}" (${unsure.nexts.map(i => show(lm.vocab[i])).join(', ')}). `) +
         say('앞 글자 하나만 봐서는 다음에 무슨 글자가 올지 완전히 예측할 순 없습니다. ',
           'With only one letter to look at, the AI can never be sure which one comes next. ') +
         say(`그래서 아무리 오래 학습해도 손실은 특정 값 (예시의 경우 ${floor.toFixed(3)}) 아래로 내려가지 않습니다. `,
-          `So however long it trains, the loss cannot go below a certain value (here, ${floor.toFixed(3)}). `) +
+          `So however long it trains, the loss can't go below a certain value (here, ${floor.toFixed(3)}). `) +
         say('손실을 더 낮추려면 (정확도를 더 높이려면) 앞 글자를 더 많이 봐야 합니다. 이 문제는 다음 단계인 신경망에서 다루겠습니다.',
-          'To get a lower loss and better predictions, it has to look at more letters. The next stage, the neural network, does that.');
+          'To lower the loss and predict better, it has to look at more letters. That\'s what the neural network in the next stage does.');
     $('bridge-why').textContent = !unsure
       ? say('지금 글은 앞 글자 하나만 봐도 다음 글자를 맞힐 수 있어요. 하지만 "나는 나비 나무"라면 "나" 다음은 "는", "비", "무" 중 무엇일까요?',
         'In this text, one letter is enough to predict the next. But in "me my mom", what comes after "m": "e", "y" or "o"?')
-      : say('앞 글자 하나만 봐서는 구분할 수 없는 글이 있어요. ', 'In some texts, looking at one letter is not enough. ') +
+      : say('앞 글자 하나만 봐서는 구분할 수 없는 글이 있어요. ', 'In some texts, looking at one letter isn\'t enough. ') +
         say(`지금 글에서 "${show(lm.vocab[unsure.id])}" 다음은 ${unsure.nexts.map(i => `"${show(lm.vocab[i])}"`).join(', ')} 중 무엇일까요?`,
           `In this text, which letter comes after "${show(lm.vocab[unsure.id])}": ${listed(unsure.nexts.map(i => `"${show(lm.vocab[i])}"`), 'or')}?`);
   }

@@ -15,7 +15,7 @@ function createWorkshop(lm, app) {
   const NO_NAME = say('이름 없는 모델', 'Unnamed model');
   const FORGET = say('적용하면 지금까지 학습한 내용이 지워집니다.', 'If you go ahead, everything the model has learned will be erased.');
   const NO_LETTERS = say('한 글자도 쓰지 않고 문장을 끝냈습니다', 'ended the sentence without writing a letter');
-  const NOT_YET = say('지금 화면에 보이는 내용은 아직 모델에 적용하지 않았습니다.', 'What you see here has not been applied to the model yet.');
+  const NOT_YET = say('지금 화면에 보이는 내용은 아직 모델에 적용하지 않았습니다.', 'What you see here hasn\'t been applied to the model yet.');
 
   // draftText, draftDesign: 화면에서 고르는 중인 값. 학습한 모델이 있으면 [새로 만들기]를 눌러야 모델에 적용된다.
   const state = {
@@ -188,7 +188,7 @@ function createWorkshop(lm, app) {
     build(w.text, w.design);
     render();
     app.print(tuned() ? say('학습 전으로 돌아갔어요. 손으로 맞춘 기본 점수는 그대로예요.',
-      'Back to before training. The base scores you set by hand are kept.') : say('학습 전으로 돌아갔어요.', 'Back to before training.'));
+      'Back to before training. The base scores you set by hand are still there.') : say('학습 전으로 돌아갔어요.', 'Back to before training.'));
   }
 
   // ---------- 글쓰기 ----------
@@ -209,12 +209,12 @@ function createWorkshop(lm, app) {
     }
     if (!starts().includes(start)) {
       app.print(say(`${start === ' ' ? '띄어쓰기로는 문장을 시작할 수 없어요' : `내 데이터에 없는 글자예요: ${start}`}. 쓸 수 있는 글자: ${starts().join(' ')}`,
-        `${start === ' ' ? 'A sentence cannot start with a space' : `This letter is not in your data: ${start}`}. Letters you can use: ${starts().join(' ')}`), 'warn');
+        `${start === ' ' ? 'A sentence can\'t start with a space' : `This letter isn't in your data: ${start}`}. Letters you can use: ${starts().join(' ')}`), 'warn');
       return;
     }
     state.start = start;
     if (state.count === 0) app.print(say('아직 학습 전이라 아무 글자나 이어 써요.',
-      'The model has not been trained yet, so it adds letters at random.'), 'muted');
+      'The model hasn\'t been trained yet, so it adds letters at random.'), 'muted');
     const line = w.write(WRITE_LEN, w.vocab.indexOf(start));
     const note = judge(line);
     state.out = [...state.out, { line, note }].slice(-MAX_OUT);
@@ -238,12 +238,12 @@ function createWorkshop(lm, app) {
 
   async function read(file) {
     const model = file.size > MAX_FILE ? { error: say('파일이 너무 커요. 모델 파일이 맞는지 확인해 주세요.',
-      'The file is too large. Please check that it is a model file.') } : fromFile(await file.text(), w);
+      'The file is too large. Please check that it\'s a model file.') } : fromFile(await file.text(), w);
     state.fileError = '';
     state.incoming = null;
     showPage(DONE);
     if (model.error) {
-      state.fileError = say(`${model.error} 지금 모델은 그대로 두었어요.`, `${model.error} Your current model was not changed.`);
+      state.fileError = say(`${model.error} 지금 모델은 그대로 두었어요.`, `${model.error} Your current model wasn't changed.`);
       app.print(state.fileError, 'warn');
     } else if (state.count > 0 && !state.saved) {
       state.incoming = model;
@@ -306,7 +306,7 @@ function createWorkshop(lm, app) {
     $('w-ids').innerHTML = tokens.slice(0, MAX_SHOWN).map(ch =>
       `<span class="token">${escape(mark(ch))}<small>${w.vocab.indexOf(ch)}</small></span>`).join('') + (tokens.length > MAX_SHOWN ? ' …' : '');
     $('w-tokens').innerHTML = say(`이 글은 <strong>${w.vocab.length}종 ${tokens.length}개</strong> 토큰으로 구성되어 있습니다. `,
-      `This text is made of <strong>${tokens.length} tokens of ${w.vocab.length} different kinds</strong>. `) +
+      `This text has <strong>${tokens.length} tokens of ${w.vocab.length} different kinds</strong>. `) +
       say(`다음 글자 맞히기 문제는 <strong>${w.problems.length}개</strong>입니다.`,
         `It gives the AI <strong>${many(w.problems.length, 'question')}</strong> of the form "what comes next?"`);
     $('w-common').innerHTML = common().map(([id, times]) => say(`<span><span class="token">${name(id)}</span>${times}번</span>`,
@@ -370,11 +370,11 @@ function createWorkshop(lm, app) {
       choose(0);
     }
     const why = !attention ? [say('어텐션을 뺀 모델은 어느 글자를 더 볼지 정하지 않습니다. 어텐션을 넣은 모델을 만들면 이 화면을 쓸 수 있습니다.',
-      'A model without attention does not decide which letters to look at more. Make a model with attention to use this page.'), DESIGN]
+      'A model without attention doesn\'t decide which letters to look at more. To use this page, make a model with attention.'), DESIGN]
       : state.count === 0 ? [say('아직 학습 전이라 모델이 어디를 봐야 할지 모릅니다. 먼저 자동 학습을 해 주세요.',
-        'The model has not been trained yet, so it does not know where to look. Please train it first.'), TRAIN]
+        'The model hasn\'t been trained yet, so it doesn\'t know where to look. Please train it first.'), TRAIN]
         : state.quizzes.length === 0 ? [say('지금 모델로는 만들 수 있는 문제가 없습니다. 바로 앞 글자만 봐도 맞힐 수 있는 글이거나 학습이 부족한 경우입니다. 200번쯤 더 학습시켜 보세요. 그래도 달라지지 않으면 5-5에서 [R] 처음을 눌러 새 시작값으로 다시 학습시키거나, 5-1에서 동물 샘플을 넣어 보세요.',
-          'No questions can be made with this model. Either the letter right before is always enough in your text, or the model needs more training. Try about 200 more updates. If that does not help, press [R] Reset in 5-5 to train again from new starting values, or load the Animals sample in 5-1.'), state.count < 200 ? TRAIN : DATA]
+          'There are no questions to ask with this model. Either the letter right before is always enough in your text, or the model needs more training. Try about 200 more updates. If that doesn\'t help, press [R] Reset in 5-5 to train again from new starting values, or load the Animals sample in 5-1.'), state.count < 200 ? TRAIN : DATA]
           : null;
     $('w-no-quiz').hidden = !why;
     $('w-quiz').hidden = $('w-clear').hidden = Boolean(why);
@@ -454,9 +454,9 @@ function createWorkshop(lm, app) {
         `<output>${shown[i]}%</output></label>`)).join('');
     }
     $('w-share-note').textContent = chosen > 1 ? say('한 글자의 비율을 높이면 다른 글자의 비율은 낮아집니다. 합은 항상 100%입니다.',
-      'When you look more at one letter, you look less at the others. The total is always 100%.')
+      'The more you look at one letter, the less you look at the others, because the total is always 100%.')
       : chosen === 1 ? say('한 글자만 선택하면 그 글자를 100% 봅니다. 다른 글자도 선택해 보세요.',
-        'With only one letter chosen, you look at it 100%. Try choosing another one too.') : '';
+        'With only one letter chosen, it gets 100%. Try choosing another one too.') : '';
 
     $('w-mine').innerHTML = mine ? prediction(mine.probs, target) : say('<p class="muted">글자를 하나 눌러 보세요.</p>',
       '<p class="muted">Click a letter.</p>');
@@ -474,7 +474,7 @@ function createWorkshop(lm, app) {
     const { ratios } = w.look(quizNow());
     const best = ratios.indexOf(Math.max(...ratios));
     app.print(say(`모델이 가장 많이 본 글자예요: "${mark(w.vocab[w.clues(quizNow())[best]])}" (${percent(ratios[best])})`,
-      `The model looked most at "${mark(w.vocab[w.clues(quizNow())[best]])}" (${percent(ratios[best])})`));
+      `The model looked most at "${mark(w.vocab[w.clues(quizNow())[best]])}" (${percent(ratios[best])}).`));
   }
 
   // ---------- 완성 ----------

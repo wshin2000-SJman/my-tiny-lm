@@ -23,7 +23,7 @@ const netControls = (p, guides) => `
   <div data-pages="5 6 7">
     <label class="slide">${say('학습률', 'Learning rate')} <input type="range" id="${p}-lr" min="-2" max="1" step="0.05" value="-0.3">
       <output id="${p}-lr-value"></output></label>
-    <p id="${p}-lr-warning" class="warn small" hidden>${say('학습률이 높습니다. 손실이 갑자기 커지거나 충분히 내려가지 않을 수 있습니다.', 'The learning rate is high. The loss may jump, or stop before it gets low enough.')}</p>
+    <p id="${p}-lr-warning" class="warn small" hidden>${say('학습률이 높습니다. 손실이 갑자기 커지거나 충분히 내려가지 않을 수 있습니다.', 'The learning rate is high. The loss may jump, or get stuck before it\'s low enough.')}</p>
     <p id="${p}-problem" class="warn small"></p>
   </div>
   <div class="group" data-pages="7">
@@ -102,7 +102,7 @@ function createNetChapter({ p, root, lm, app, net, view, lrWarning }) {
     render();
     if (!isStep(next)) return;
     if (next === NET_FIX && state.stage < LAST) app.print(say('[Space]를 누르면 숫자를 실제로 고쳐요.',
-      'Press [Space] to update the numbers for real.'));
+      'Press [Space] to update the numbers.'));
     else app.print(view.tell(state.before, lastCard(next), state.after));
   }
 
