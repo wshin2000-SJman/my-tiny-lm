@@ -1,0 +1,157 @@
+  <h2 class="prompt">Build your own</h2>
+
+  <section class="page" data-pages="0">
+    <p class="question">What will you teach it?</p>
+    <p>Now you will build a model yourself, from start to finish. The AI learns only from the text you put in here, so your text decides what kind of sentences the model writes.</p>
+    <div class="keys" id="w-samples"></div>
+    <textarea id="w-text" aria-label="Training text" spellcheck="false"></textarea>
+    <p>Each line is one sentence. <span id="w-count" class="muted"></span></p>
+    <p id="w-text-error" class="warn" role="alert"></p>
+    <div class="guard" data-guard="text" hidden></div>
+    <h4>What makes good data?</h4>
+    <p>Rules are easier to learn when similar sentences appear many times. Try sentences that differ by only a word or two, such as "a cat in a box" and "a bird in a nest".</p>
+    <details class="real-llm"><summary>In real LLMs</summary>
+      <p>They collect web pages, books, code and more, far more text than a person could read in a lifetime. The text isn't used as it is. Duplicates and low-quality text are filtered out before training.</p></details>
+    <p class="next"><button class="turn" data-page="1">Next: 5-2 Check tokens</button></p>
+  </section>
+
+  <section class="page" data-pages="1" hidden>
+    <p class="question">What numbers did your data turn into?</p>
+    <p>As you saw in 1-1, every letter gets an ID. This time, let's look at your own text.</p>
+    <section class="box"><h3>My tokens</h3>
+      <p id="w-ids" class="ids"></p>
+      <p id="w-tokens"></p>
+      <p class="muted">A line break (↵) is a token too. From ↵, the AI learns where sentences begin and end.</p>
+    </section>
+    <h4>Most common answers</h4>
+    <p id="w-common" class="pairs"></p>
+    <details class="real-llm"><summary>In real LLMs</summary>
+      <p>Their tokens are longer than one letter, so there are tens or hundreds of thousands of different ones. There is also a special token that marks the end of a document.</p></details>
+    <p class="next"><button class="turn" data-page="2">Next: 5-3 Design</button></p>
+  </section>
+
+  <section class="page" data-pages="2" hidden>
+    <p class="question">What kind of model will you build?</p>
+    <p>The diagram and the number of weights below change with each setting. A bigger model can learn more, but it trains more slowly, and it may memorize the text instead of learning the rules.</p>
+    <h4>How many letters should it look back at?</h4>
+    <div class="keys" id="w-context"></div>
+    <h4>Use attention?</h4>
+    <div class="keys" id="w-attention"></div>
+    <p id="w-attention-note" class="muted small">With only 1 letter to look at, there is nothing to compare, so attention can't be used.</p>
+    <h4>How many numbers for each letter?</h4>
+    <div class="keys" id="w-size"></div>
+    <div class="guard" data-guard="design" hidden></div>
+    <section class="box"><h3>My model</h3>
+      <div class="flow" id="w-flow"></div>
+      <p>Weights: <span id="w-params" class="num"></span></p>
+    </section>
+    <details class="real-llm"><summary>In real LLMs</summary>
+      <p>The people who build them make similar choices: how much earlier text to look at, how many numbers to use for each token, and how many layers to stack. The scale is just much larger, with billions of weights or more.</p></details>
+    <p class="next"><button class="turn" data-page="3">Next: 5-4 Tune by hand</button></p>
+  </section>
+
+  <section class="page" data-pages="3" hidden>
+    <p class="question">Can you lower the loss by hand?</p>
+    <p>Setting all <span id="w-hand-params"></span> weights by hand would be hard. Try moving only the <strong>base scores</strong>. Each letter has one. The number after × is how many times that letter is the correct answer in your data. If you raise the score of a common letter, the loss goes down. If you raise it too far, the loss goes up again.</p>
+    <section class="box"><h3>Average loss</h3>
+      <p><span id="w-hand-loss" class="num"></span> <span class="muted">at the start <span id="w-start-loss"></span></span></p>
+    </section>
+    <div id="w-tune">
+      <div id="w-sliders"></div>
+      <h4>Why does the loss stop falling?</h4>
+      <p>Moving just a few sliders lowers the loss, but it soon stops falling. A base score is added in the same way no matter which letters came before. To change the answer depending on the earlier letters, the other weights have to change too. On the next page, automatic training does that for you.</p>
+    </div>
+    <div id="w-tuned" hidden>
+      <p>This model has already been trained. You can only tune it by hand before training. If you go back, what it learned is erased, but the base scores you set by hand are kept.</p>
+      <p><button id="w-untrain">Go back to before training</button></p>
+    </div>
+    <details class="real-llm"><summary>In real LLMs</summary>
+      <p>Nobody tunes the weights by hand. There are billions of them, and it is hard to know what any single number means.</p></details>
+    <p class="next"><button class="turn" data-page="4">Next: 5-5 Train</button></p>
+  </section>
+
+  <section class="page" data-pages="4" hidden>
+    <p class="question">How much better is training than tuning by hand?</p>
+    <p>Press [Train 200] on the right. Training starts from the scores you set by hand and changes all the weights a little at a time. The dashed line is the loss at the start of training.</p>
+    <p id="w-problem" class="warn" role="alert"></p>
+    <section class="box"><h3>Average loss</h3>
+      <p><span id="w-loss" class="num"></span> <span class="muted">Updates: <span id="w-steps"></span></span></p>
+      <div class="curve" id="w-curve"></div>
+      <p id="w-curve-tip" class="muted curve-tip"></p>
+    </section>
+    <h4>What the AI wrote while learning</h4>
+    <dl class="out">
+      <div><dt>First</dt><dd id="w-first"></dd></div>
+      <div><dt>Now</dt><dd id="w-now"></dd></div>
+    </dl>
+    <h4>Why doesn't the loss reach 0?</h4>
+    <p>Because in some places more than one letter can come next. The beginning of a sentence is a good example. If your data has sentences that begin in different ways, such as "a cat" and "a bird", there is no way to know which one will come.</p>
+    <p>Even with the same data, the result is a little different each time, because the weights start at random values. If the loss stops before it gets low enough, nothing is broken. Press [R] Reset and train again.</p>
+    <details class="real-llm"><summary>In real LLMs</summary>
+      <p>There is too much data to look at all of it for every update. So the data is split into small batches, and the weights are updated after each batch. The learning rate isn't fixed either. It changes during training.</p></details>
+    <p class="next"><button class="turn" data-page="5">Next: 5-6 Attention</button></p>
+  </section>
+
+  <section class="page" data-pages="5" hidden>
+    <p class="question">Can you do attention's job?</p>
+    <div id="w-no-quiz">
+      <p id="w-no-quiz-why"></p>
+      <p><button id="w-no-quiz-go"></button></p>
+    </div>
+    <div id="w-quiz">
+      <p>Which earlier letters do you need to fill in the blank? Click the letters that give you a clue. Click again to undo. If you choose more than one, sliders let you set how much to look at each.</p>
+      <div class="keys" id="w-quizzes"></div>
+      <section class="box"><h3>Which letters will you look at?</h3>
+        <div class="clues" id="w-clues">
+          <div id="w-arcs"></div>
+          <div id="w-letters"></div>
+          <div id="w-model-arcs"></div>
+        </div>
+        <div id="w-shares"></div>
+        <p id="w-share-note" class="muted small"></p>
+        <p class="muted small">The letter right before the blank is always used for the prediction, whatever the percentages are.</p>
+      </section>
+      <div class="half">
+        <section class="box"><h3>Prediction from your clues</h3>
+          <div id="w-mine"></div>
+          <p id="w-off-clue" class="warn small">The model did not learn to use this letter as a clue, so the prediction is wrong. Try another letter.</p>
+        </section>
+        <section class="box"><h3>Prediction from the model's clues</h3>
+          <div id="w-model"></div>
+          <p id="w-reveal-box"><button id="w-reveal">Where did the model look?</button></p>
+        </section>
+      </div>
+      <div id="w-look-done">
+        <h4>What did you just do?</h4>
+        <p>You decided which letters to look at, and how much. That is exactly what attention does. The purple lines at the top are the letters you chose, and the green lines at the bottom are the ones the model found during training. The model does this by itself for every letter it predicts.</p>
+        <p>If the model's choice is different from yours, it isn't wrong. With little data, even a letter that has nothing to do with the meaning can be a good clue.</p>
+      </div>
+    </div>
+    <details class="real-llm"><summary>In real LLMs</summary>
+      <p>They have many of these attentions in each layer, and stack dozens of layers. The attentions can take on different jobs: some look at the word right before, others at words far away.</p></details>
+    <p class="next"><button class="turn" data-page="6">Next: 5-7 Finish</button></p>
+  </section>
+
+  <section class="page" data-pages="6" hidden>
+    <p class="question">Your model is ready</p>
+    <p id="w-untrained" class="warn">This model hasn't been trained yet. Train it first in 5-5.</p>
+    <section class="model-card">
+      <p id="w-card-name" class="num"></p>
+      <dl id="w-card"></dl>
+    </section>
+    <div class="guard" data-guard="file" hidden></div>
+    <p id="w-file-error" class="warn" role="alert"></p>
+    <h4>Pick a first letter</h4>
+    <p>Pick a letter and your model writes a sentence that starts with it. Each next letter is drawn according to its probability, so the same first letter can give a different sentence each time.</p>
+    <div class="tokens" id="w-starts"></div>
+    <p class="muted small">Purple letters start a sentence somewhere in your data. The model never learned sentences that start with the other letters, so those often come out strange.</p>
+    <section class="box"><h3>Sentences from my model</h3>
+      <div id="w-out"></div>
+    </section>
+    <h4>Save your model</h4>
+    <p>Press [Save model] to save the data, the design and the weights in one file. You can load it later with [Open model] and keep training it. The file is saved only on this computer and is never sent anywhere.</p>
+    <details class="real-llm"><summary>In real LLMs</summary>
+      <p>The question you send to an AI does the same job as the first letter you pick here. The LLM adds tokens after your question, one at a time, and that text becomes the answer. The text you give to an AI is called a prompt.</p>
+      <p>A trained model is, in the end, a file full of weights. Many models are published so that anyone can download and use them.</p></details>
+    <p class="next"><button class="turn" data-page="0">Make another one with different data</button></p>
+  </section>

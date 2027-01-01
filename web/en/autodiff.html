@@ -1,0 +1,110 @@
+  <h2 class="prompt">Autodiff</h2>
+
+  <section class="page" data-pages="0">
+    <p class="question">Why we need it: how do we find so many gradients?</p>
+    <h4>What have we done so far?</h4>
+    <p>In stages 1 to 3, the gradient formulas were worked out by a person and written into the code. Stage 1 needed only one line, "probability − target", but in the neural network and attention every layer had a different formula. With this method, even a small change to the model means working out the formulas again. And if just one of them is wrong, the model learns in the wrong direction.</p>
+    <h4>What is autodiff?</h4>
+    <p>Autodiff is short for automatic differentiation. The computer <strong>records each step of a calculation, then follows the steps backward</strong> to find the gradients. All a person has to provide is the derivatives of basic operations such as addition and multiplication. That is enough, because even the longest formula is just many basic operations in a row.</p>
+    <p class="analogy">Imagine your soup is too salty, so you go back through the recipe to find out whether it was the salt or the soy sauce. The computer does something similar. It records the steps, then starts from the result (the loss) and works backward to find out how much each number should change.</p>
+    <h4>Can't we just change the numbers one at a time?</h4>
+    <p>We can, but it is far too slow. If you change one number a little and see how much the loss changes, you know its gradient. But you have to calculate the loss again from the start for every number. The stage 3 model now has <span data-live="params"></span> parameters, so a single update would mean calculating the loss <span data-live="tries"></span> times. With autodiff, <strong>once forward and once backward</strong> is enough to find every gradient.</p>
+    <details class="real-llm"><summary>In real LLMs</summary>
+      <p>With billions of parameters, changing them one at a time is impossible. With autodiff, however many parameters there are, you calculate the loss once, go back once, and have all the gradients.</p></details>
+    <p class="next"><button class="turn" data-page="1">Next: 4-2 Forward pass</button></p>
+  </section>
+
+  <section class="page" data-pages="1">
+    <p class="question">Forward pass: how do we record the calculation?</p>
+    <h4>What happens here?</h4>
+    <p>We split the formula into basic operations and run them one at a time from the start, recording <strong>which numbers produced which result</strong>. Calculating from the input to the result like this is called the forward pass. A drawing of that record is called a computational graph. Press [Space] to run one operation at a time.</p>
+  </section>
+
+  <section class="page" data-pages="2">
+    <p class="question">Backward pass: how do we get gradients from the record?</p>
+    <h4>What happens here?</h4>
+    <p>We start at L, at the very end, and follow the lines backward. At each operation, <strong>we multiply the gradient that came from behind by the derivative of that operation</strong> and pass the result on. In 2-5 we did backpropagation one layer at a time. Here we do it one operation at a time. Press [Space] to go back one operation at a time.</p>
+  </section>
+
+  <section class="page" data-pages="3">
+    <p class="question">Using gradients: how do we make L smaller?</p>
+    <h4>What happens here?</h4>
+    <p>We update the values on the far left of the graph with the same formula as in 1-5, just as we update the parameters of a model: subtract <strong>learning rate × gradient</strong> from the current value. The learning rate here is fixed at 0.1. Press [Take one step against the gradient] on the right several times and watch L.</p>
+  </section>
+
+  <section class="box" id="d-box" data-pages="1 2 3"><h3>Computational graph</h3>
+    <div id="d-formula"></div>
+    <p id="d-note" class="muted"></p>
+    <div id="d-graph"></div>
+    <p id="d-explain"></p>
+  </section>
+
+  <section class="page" data-pages="1">
+    <h4>How do I read the graph?</h4>
+    <p>Each box is called a node, and each node holds one number. The nodes on the far left are the inputs, and the rest are results of operations. The lines show which numbers were used to get each result. L, on the far right, is the final result. In a model, this is the loss.</p>
+    <h4>Recorded so far</h4>
+    <div class="scroll-x"><table class="plain" id="d-forward"></table></div>
+    <h4>Why record the results in between?</h4>
+    <p>We need them again for the backward pass. For example, to find the gradient of a multiplication, you have to know the two numbers that were multiplied. Without the record, we would have to calculate everything again.</p>
+    <h4>Change the values</h4>
+    <p>Move the sliders on the right and the values in the graph change right away. Choose another example to see the graph of a different formula.</p>
+    <details class="real-llm"><summary>In real LLMs</summary>
+      <p>Because the results in between have to be stored, training needs far more memory than writing text (inference). To save memory, some systems store only part of them and recalculate the rest when needed.</p></details>
+    <p class="next"><button class="turn" data-page="2">Next: 4-3 Backward pass</button></p>
+  </section>
+
+  <section class="page" data-pages="2">
+    <h4>Passed back so far</h4>
+    <div class="scroll-x"><table class="plain" id="d-backward"></table></div>
+    <p class="muted">The numbers in the table are rounded to two decimals. If you redo the math with them, the last digit may be slightly off.</p>
+    <h4>Why do we multiply?</h4>
+    <p>Because changes are passed along from step to step. Suppose u goes up by 2 when a goes up by 1, and L goes up by 3 when u goes up by 1. Then when a goes up by 1, L goes up by 3 × 2 = 6. Finding the gradient of connected steps by multiplying like this is called the chain rule.</p>
+    <section class="box"><h3>Chain rule</h3>
+      <math class="formula" display="block"><mfrac><mrow><mi>∂</mi><mi>L</mi></mrow><mrow><mi>∂</mi><mi>a</mi></mrow></mfrac><mo>=</mo><mfrac><mrow><mi>∂</mi><mi>L</mi></mrow><mrow><mi>∂</mi><mi>u</mi></mrow></mfrac><mo>×</mo><mfrac><mrow><mi>∂</mi><mi>u</mi></mrow><mrow><mi>∂</mi><mi>a</mi></mrow></mfrac></math>
+      <p class="muted">This is the formula when a makes u and u makes L. On the right side, the first part is the gradient that came from behind, and the second is the derivative of the operation.</p>
+    </section>
+    <h4>Where do the derivatives come from?</h4>
+    <p>Each operation has a fixed rule. The 9 rules below are all that a person has to give the computer. Every calculation in the models of stages 1 to 3 is made of these operations.</p>
+    <div class="scroll-x"><table class="plain" id="d-rules"></table></div>
+    <h4>What if a value is used in several places?</h4>
+    <p>Add up the gradients that come back from all of them, because a change in that value affects every place it is used. The first exponential in the "Softmax and loss" example is like this.</p>
+    <details class="real-llm"><summary>In real LLMs</summary>
+      <p>Tools such as PyTorch do this work. They record whole matrices instead of single numbers, and they calculate on GPUs.</p></details>
+    <p class="next"><button class="turn" data-page="3">Next: 4-4 Using gradients</button></p>
+  </section>
+
+  <section class="page" data-pages="3">
+    <h4>What are the values after one step?</h4>
+    <div class="scroll-x"><table class="plain" id="d-plan"></table></div>
+    <p id="d-plan-note" class="muted"></p>
+    <h4>Why go against the gradient?</h4>
+    <p>As you saw in 1-4, a gradient tells you how much L goes up when a value goes up. If the gradient is positive, the value has to go down for L to fall. If it is negative, the value has to go up. That is why we subtract the gradient.</p>
+    <h4>Do the gradients change after a step?</h4>
+    <p>Yes. The values are different now, so the forward and backward passes have to be done again. Each time you press the button, all the values and gradients in the graph are recalculated. Repeating <strong>forward pass → backward pass → update</strong> is what training is.</p>
+    <details class="real-llm"><summary>In real LLMs</summary>
+      <p>Real training code follows the same order. In PyTorch, the forward pass gives you the loss, loss.backward() finds the gradients, and optimizer.step() updates the parameters.</p></details>
+    <p class="next"><button class="turn" data-page="4">Next: 4-5 Checking</button></p>
+  </section>
+
+  <section class="page" data-pages="4">
+    <p class="question">Checking: are the autodiff gradients correct?</p>
+    <h4>What happens here?</h4>
+    <p>We find the same gradients in two ways and compare them. One is <strong>the formulas a person worked out, used in stages 1 to 3</strong>. The other is <strong>autodiff</strong>. If two different methods give the same values, we can trust both. Press [Check] on the right to compare them on the models of stages 1 to 3 as they are now.</p>
+    <section class="box" id="d-check"><h3>In our example</h3>
+      <div id="d-report"></div>
+    </section>
+    <h4>How do I read the table?</h4>
+    <ul>
+      <li><strong>Parameters</strong>: how many numbers we found a gradient for.</li>
+      <li><strong>Recorded values</strong>: how many numbers were recorded while calculating the loss. In a computational graph, this would be the number of nodes.</li>
+      <li><strong>Largest difference</strong>: the biggest gap between the gradients from the two methods. 10<sup>−16</sup> is a tiny number, with 15 zeros after the decimal point before the 1, so it is practically 0.</li>
+    </ul>
+    <h4>Why isn't the difference exactly 0?</h4>
+    <p>A computer stores only a fixed number of digits and rounds off the rest. When the order of the calculation is different, the rounding happens in different places, so the last digits differ slightly.</p>
+    <details class="real-llm"><summary>In real LLMs</summary>
+      <p>People rarely work out a full gradient formula by hand. They write only the forward pass in code and leave the backward pass to autodiff.</p></details>
+    <section class="box bridge"><h3>On to the next stage</h3>
+      <p>Ready to use everything you have learned and build a model of your own? It starts with the data.</p>
+      <button class="go" data-chapter="4">Go to [5] Build your own</button>
+    </section>
+  </section>

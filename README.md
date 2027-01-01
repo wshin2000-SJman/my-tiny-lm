@@ -66,13 +66,14 @@ node build.mjs
 
 ```
 cargo test
-node --test tests/engine.test.mjs tests/terminal.test.mjs tests/workshop.test.mjs
+node --test tests/engine.test.mjs tests/terminal.test.mjs tests/workshop.test.mjs tests/english.test.mjs
 python tests/ui_check.py
 python tests/ui_stages.py
 python tests/ui_workshop.py
+python tests/ui_english.py
 ```
 
-Python 시험 세 개에는 Python용 Playwright와 Chromium이 필요합니다. `node build.mjs`를 먼저 실행하세요.
+Python 시험 네 개에는 Python용 Playwright와 Chromium이 필요합니다. `node build.mjs`를 먼저 실행하세요.
 
 ## 라이선스
 

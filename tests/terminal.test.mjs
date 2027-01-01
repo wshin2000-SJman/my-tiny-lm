@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import '../web/lang.js';
 import '../web/terminal.js';
 
 const { parseCommand } = globalThis;

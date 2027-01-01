@@ -1,11 +1,15 @@
 // 5단계의 규칙 가운데 화면과 상관없는 것: 샘플, 비율 나누기, 어텐션 문제 고르기, 모델 파일.
 // Node 시험에서도 쓰므로 engine.js가 내놓은 것만 쓴다.
 (() => {
-  const SAMPLES = {
+  const SAMPLES = say({
     동물: '나비가 꽃에 앉는다\n새가 나무에 앉는다\n고양이가 집에 앉는다\n나비가 꽃을 본다\n새가 나무를 본다\n고양이가 집을 본다',
     날씨: '비가 온다\n눈이 온다\n비가 그친다\n해가 뜬다\n바람이 분다',
     인사: '안녕 나는 나비야\n안녕 나는 새야\n만나서 반가워\n또 만나자'
-  };
+  }, {
+    Animals: 'a cat in a box\na bird in a nest\na bee in a rose\na cat on a box\na bird on a nest\na bee on a rose',
+    Weather: 'it rains\nit snows\nthe rain stops\nthe sun rises\nthe wind blows',
+    Greetings: 'hello i am a bee\nhello i am a bird\nglad to meet you\nsee you again'
+  });
   const CONTEXTS = [1, 3, 8, 16];
   const SIZES = [4, 8, 16, 32];
   const MAX_NAME = 20;
@@ -74,24 +78,32 @@
     try {
       f = JSON.parse(json);
     } catch {
-      return { error: '모델 파일이 아니거나 내용이 잘렸어요.' };
+      return { error: say('모델 파일이 아니거나 내용이 잘렸어요.', 'This is not a model file, or part of it is missing.') };
     }
-    if (f?.format !== FORMAT) return { error: 'My Tiny LM에서 저장한 모델 파일이 아니에요.' };
-    if (f.version !== 1) return { error: '이 프로그램에서 열 수 없는 버전의 파일이에요.' };
+    if (f?.format !== FORMAT) return { error: say('My Tiny LM에서 저장한 모델 파일이 아니에요.',
+      'This is not a model file saved by My Tiny LM.') };
+    if (f.version !== 1) return { error: say('이 프로그램에서 열 수 없는 버전의 파일이에요.',
+      'This program cannot open this version of the file.') };
     const numbers = (list, length) => Array.isArray(list) && list.length === length && list.every(v => Number.isFinite(v) && Math.abs(v) <= TOO_LARGE);
     const { name, text, design, first, count } = f;
-    if (typeof name !== 'string' || name.trim() === '' || [...name].length > MAX_NAME || typeof first !== 'string') return { error: '파일에 저장된 이름이나 글이 올바르지 않아요.' };
-    if (typeof text !== 'string' || normalizeLines(text) !== text) return { error: '파일에 저장된 학습 글이 올바르지 않아요.' };
+    if (typeof name !== 'string' || name.trim() === '' || [...name].length > MAX_NAME || typeof first !== 'string') return { error: say('파일에 저장된 이름이나 글이 올바르지 않아요.',
+      'The name or text saved in the file is not valid.') };
+    if (typeof text !== 'string' || normalizeLines(text) !== text) return { error: say('파일에 저장된 학습 글이 올바르지 않아요.',
+      'The training text saved in the file is not valid.') };
     const vocab = [...new Set(`\n${text}\n`)];
-    if (inspectText(text).reason || JSON.stringify(vocab) !== JSON.stringify(f.vocab)) return { error: '파일에 저장된 학습 글이 올바르지 않아요.' };
+    if (inspectText(text).reason || JSON.stringify(vocab) !== JSON.stringify(f.vocab)) return { error: say('파일에 저장된 학습 글이 올바르지 않아요.',
+      'The training text saved in the file is not valid.') };
     if (!CONTEXTS.includes(design?.context) || !SIZES.includes(design.size) || typeof design.attention !== 'boolean' ||
-      (design.context === 1 && design.attention)) return { error: '파일에 저장된 모델 설계가 올바르지 않아요.' };
+      (design.context === 1 && design.attention)) return { error: say('파일에 저장된 모델 설계가 올바르지 않아요.',
+        'The model design saved in the file is not valid.') };
     const shape = { context: design.context, size: design.size, attention: design.attention };
-    if (!numbers(f.params, w.size(shape, vocab.length)) || !numbers(f.hand, vocab.length)) return { error: '파일에 가중치가 모자라거나 잘못된 숫자가 있어요.' };
+    if (!numbers(f.params, w.size(shape, vocab.length)) || !numbers(f.hand, vocab.length)) return { error: say('파일에 가중치가 모자라거나 잘못된 숫자가 있어요.',
+      'The file is missing some weights or has invalid numbers.') };
     const curve = Array.isArray(f.curve) ? f.curve : [];
     const rising = curve.every((p, i) => Array.isArray(p) && Number.isSafeInteger(p[0]) && Number.isFinite(p[1]) && p[1] >= 0 &&
       (i === 0 ? p[0] === 0 : p[0] > curve[i - 1][0]));
-    if (!Number.isSafeInteger(count) || curve.length === 0 || !rising || curve.at(-1)[0] !== count) return { error: '파일에 저장된 학습 기록이 올바르지 않아요.' };
+    if (!Number.isSafeInteger(count) || curve.length === 0 || !rising || curve.at(-1)[0] !== count) return { error: say('파일에 저장된 학습 기록이 올바르지 않아요.',
+      'The training record saved in the file is not valid.') };
     return {
       name, text, design: shape, vocab, params: Float64Array.from(f.params), hand: f.hand, first, count,
       curve: curve.map(([at, loss]) => ({ count: at, loss }))

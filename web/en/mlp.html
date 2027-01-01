@@ -1,0 +1,195 @@
+  <h2 class="prompt">Neural network</h2>
+
+  <section class="page" data-pages="0">
+    <p class="question">Last 3 letters: if one letter isn't enough, how many should we look at?</p>
+    <h4>Why look at more?</h4>
+    <p>The stage 1 model predicted the next letter from just one letter. <span data-live="why"></span></p>
+    <h4>What changes with 3 letters?</h4>
+    <p>If someone says only the letter "m", you can't guess what comes next. But if you hear what came before it, you often can. It is the same for a neural network. This model looks at <strong>the last 3 letters</strong> together. The earlier text a model uses to predict the next letter is called the context.</p>
+    <section class="box"><h3>In our example</h3>
+      <table class="plain" id="n-contexts"></table>
+      <p id="n-contexts-why"></p>
+      <p class="muted">∅ means "no letter". Where there aren't 3 letters yet, such as at the start of the text, ∅ fills the gap. It is not counted as one of the different letters.</p>
+    </section>
+    <h4>Can't we just use a table, as in stage 1?</h4>
+    <p>The table would be far too big. This text has <span data-live="kinds"></span> different letters. Looking at one letter, the table needs only <span data-live="kinds"></span> rows. Looking at 3 letters, it needs a row for every possible combination: <span data-live="cube"></span> rows, even without counting the ones with ∅. And most of those combinations never appear in the text, so there would be nothing to learn them from.</p>
+    <p>So a neural network doesn't store its scores in a table. It turns the last 3 letters into numbers and <strong>calculates the scores each time</strong>. The next pages go through this step by step.</p>
+    <h4>Are 3 letters ever not enough?</h4>
+    <p>Yes. In the text below, the "h" of "hot" and the "n" of "not" both come right after the same 3 letters, "is␣". To tell them apart, you have to look further back, to "sun" and "ice". We will solve this in stage 3.</p>
+    <div class="keys"><button class="use-text" data-text="sun is hot ice is not">Load "sun is hot ice is not"</button></div>
+    <p class="muted">Changing the text restarts stages 1 to 4 from the beginning.</p>
+    <details class="real-llm"><summary>In real LLMs</summary>
+      <p>Real LLMs also have a limit on how many tokens they can look at. This limit is called the context length. Today's models can look at tens of thousands of tokens at once, and some at more than a million.</p></details>
+    <p class="next"><button class="turn" data-page="1">Next: 2-2 Embedding</button></p>
+  </section>
+
+  <div id="n-now" data-pages="1 2 3 4 5"></div>
+
+  <section class="page" data-pages="1">
+    <p class="question">Embedding: how do you do math with letters?</p>
+    <h4>What happens here?</h4>
+    <p>We give every letter <strong>2 numbers</strong> and calculate with those instead of the letter. A group of numbers that stands for a letter is called an embedding.</p>
+    <h4>Can't we just use the token IDs?</h4>
+    <p>No. The token IDs from 1-1 only tell letters apart. Their size means nothing. Letter 4 is not twice letter 2. But if you multiply and add the IDs, the network treats 4 as twice 2. So we give each letter numbers of its own that can be updated, and let training find good values for them.</p>
+    <section class="box stage"><h3>In our example</h3>
+      <p>As numbers, the last 3 letters "<span data-live="context"></span>" become three groups of 2, or 6 numbers in all.</p>
+      <div id="n-embed" class="rows"></div>
+      <math class="formula" display="block"><mi>x</mi><mo>=</mo><mo>[</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><msub><mi>e</mi><mn>3</mn></msub><mo>]</mo></math>
+      <p class="muted">x is the embeddings of the three letters joined in order. e₁ belongs to the first of the three letters, and e₃ to the third (the one right before the letter to predict).</p>
+    </section>
+    <h4>How do I read the numbers?</h4>
+    <p>The two numbers in brackets are like coordinates on a map. The first is the horizontal position and the second is the vertical position. A letter uses the same numbers wherever it appears. The order they are joined in shows which letter came first.</p>
+    <h4>Who chooses the numbers at the start?</h4>
+    <p>Nobody. They are random, so at first they mean nothing. During training they are updated a little at a time, just like the weights. In 2-7 Embedding map you can watch the letters move.</p>
+    <details class="real-llm"><summary>In real LLMs</summary>
+      <p>Each token gets anywhere from a few hundred to more than ten thousand numbers. We use only 2 here so that we can draw them on a flat map.</p></details>
+    <p class="next"><button class="turn" data-page="2">Next: 2-3 Hidden layer</button></p>
+  </section>
+
+  <section class="page" data-pages="2">
+    <p class="question">Hidden layer: what do we calculate from the 6 numbers?</p>
+    <h4>What happens here?</h4>
+    <p>The 6 numbers from the last 3 letters all go into each of <strong>8 neurons</strong>. A neuron is a tiny calculator that takes in several numbers and gives back one. Each neuron has its own weights, so the same input gives different results. Together, these neurons are called a hidden layer. It is "hidden" because it sits between the input and the output, where you don't see it from outside.</p>
+    <h4>What does one neuron calculate?</h4>
+    <ul>
+      <li><strong>① Multiply</strong>: multiply each of the 6 numbers by its own weight. The farther a weight is from 0, the more that number affects the result.</li>
+      <li><strong>② Add</strong>: add up all the products, then add the bias. The bias is a number that is added no matter which letters come in. It makes the neuron react more easily or less easily.</li>
+      <li><strong>③ Apply the activation function</strong>: put the sum into a function called tanh (hyperbolic tangent). However large the input is, the result stays between −1 and 1. A function used at the end of a neuron like this is called an activation function.</li>
+    </ul>
+    <p>This table shows how the first neuron works out its result.</p>
+    <div class="scroll-x"><table class="plain" id="n-neuron"></table></div>
+    <p class="muted">The numbers in the table are rounded to three decimals. If you redo the math with them, the last digit may be slightly off.</p>
+    <section class="box stage"><h3>In our example</h3>
+      <p>The other neurons work in the same way. Here are the results of all 8.</p>
+      <div id="n-hidden"></div>
+      <math class="formula" display="block"><mi>h</mi><mo>=</mo><mi>tanh</mi><mo>(</mo><mi>W</mi><mi>x</mi><mo>+</mo><mi>b</mi><mo>)</mo></math>
+      <div id="n-hidden-numbers" class="numbers"></div>
+      <p class="muted">x is the 6 numbers from the previous page, W is the hidden layer's weights, b is the biases, and h is the results of the 8 neurons.</p>
+    </section>
+    <h4>How do I read the numbers?</h4>
+    <p>Each number is the result of one neuron. Close to 1 or −1 means the neuron reacted strongly. Close to 0 means it hardly reacted. Nobody decides which letters a neuron reacts to. That is settled during training.</p>
+    <h4>Why do we need an activation function?</h4>
+    <p>If layers only multiply and add, stacking them does nothing. Multiplying by 2 and then by 3 is the same as multiplying by 6 once. In the same way, any number of layers that only multiply and add are equal to a single layer. Put a curved function such as tanh between them, and they can no longer be merged into one. That is what lets the network learn complex rules such as "only when that letter comes before this one".</p>
+    <details class="real-llm"><summary>In real LLMs</summary>
+      <p>They stack many layers, switching between hidden layers like this one and attention, which you will learn in stage 3. For the activation function they mostly use functions such as GELU instead of tanh.</p></details>
+    <p class="next"><button class="turn" data-page="3">Next: 2-4 Prediction and loss</button></p>
+  </section>
+
+  <section class="page" data-pages="3">
+    <p class="question">Prediction and loss: how do the neurons predict the next letter?</p>
+    <h4>What happens here?</h4>
+    <p>We multiply the results of the 8 neurons by weights again and add them up to make <strong>one score for each letter</strong>. We turn the scores into probabilities, then get the loss from the probability of the correct answer.</p>
+    <h4>How is this different from stage 1?</h4>
+    <p>Only the way we get the scores. In stage 1 they were stored in a table, so we just looked them up. A neural network calculates new scores every time it sees 3 letters. After that, everything is the same: the softmax from 1-2 turns scores into probabilities, and the loss function from 1-3 grades them. Since the grading is the same, you can compare the losses of the two models directly.</p>
+    <section class="box stage"><h3>Prediction</h3>
+      <p>After "<span data-live="context"></span>", the correct answer is "<span data-live="answer"></span>". The network gave it <span data-live="chance"></span>.</p>
+      <div id="n-probs" class="rows"></div>
+      <math class="formula" display="block"><mi>p</mi><mo>=</mo><mi>softmax</mi><mo>(</mo><mi>U</mi><mi>h</mi><mo>+</mo><mi>c</mi><mo>)</mo></math>
+      <p class="muted">h is the results of the 8 neurons from the previous page, U is the output layer's weights, and c is its biases.</p>
+    </section>
+    <section class="box stage"><h3>Loss</h3>
+      <p class="muted" id="n-loss-label"></p>
+      <p class="num" id="n-pos-loss"></p>
+      <math class="formula" display="block"><mi>L</mi><mo>=</mo><mo>−</mo><mi>ln</mi><msub><mi>p</mi><mi>b</mi></msub></math>
+      <div id="n-loss-numbers" class="numbers"></div>
+      <p class="muted">b is the correct letter.</p>
+    </section>
+    <h4>What is the output layer?</h4>
+    <p>It is the last layer, which turns the neurons' results into a score for each letter. Each letter has 8 weights and 1 bias. With <span data-live="kinds"></span> different letters, that makes <span data-live="outputs"></span> numbers. Unlike the hidden layer, it doesn't use tanh. If scores had to stay between −1 and 1, the correct answer could never get close to 100%.</p>
+    <details class="real-llm"><summary>In real LLMs</summary>
+      <p>The last step is the same. The numbers that come out of many layers are turned into a score for every token, and softmax turns the scores into probabilities. With tens or hundreds of thousands of tokens, the output layer is just as large.</p></details>
+    <p class="next"><button class="turn" data-page="4">Next: 2-5 Backpropagation</button></p>
+  </section>
+
+  <section class="page" data-pages="4">
+    <p class="question">Backpropagation: which numbers caused the mistake?</p>
+    <h4>What happens here?</h4>
+    <p>We start from the loss and <strong>follow the calculation backward</strong> to find the gradient of every number. The gradient is passed from back to front, so this is called backpropagation.</p>
+    <h4>Can't we use one subtraction, as in stage 1?</h4>
+    <p>In stage 1, each score was itself a weight, so "probability − target" from 1-4 was already the gradient of the weight. In a neural network, the scores come from the neurons, and the neurons' results come from the embeddings. If you change a number near the front, the neurons change, then the scores, then the probabilities, and only then the loss. So we have to go back one layer at a time to find the gradients.</p>
+    <h4>How is the gradient passed back?</h4>
+    <ul>
+      <li><strong>① Scores</strong>: probability minus target, the same as in 1-4.</li>
+      <li><strong>② Hidden layer</strong>: for each letter, multiply the gradient of its score by the weight that was used to make that score, then add up the results. The more a neuron affected the scores, the larger its gradient tends to be.</li>
+      <li><strong>③ Input</strong>: go back one more layer in the same way. Before that, multiply by the slope of tanh (1 − h²). For a neuron with h near 1 or −1, this is close to 0, so it passes back very little. The result is the gradient of the embeddings.</li>
+    </ul>
+    <p>This table shows how we get the gradient of the first neuron.</p>
+    <div class="scroll-x"><table class="plain" id="n-blame"></table></div>
+    <section class="box stage"><h3>In our example</h3>
+      <div id="n-back"></div>
+      <math class="formula" display="block"><mfrac><mrow><mi>∂</mi><mi>L</mi></mrow><mrow><mi>∂</mi><mi>h</mi></mrow></mfrac><mo>=</mo><msup><mi>U</mi><mi>T</mi></msup><mo>(</mo><mi>p</mi><mo>−</mo><mi>y</mi><mo>)</mo></math>
+      <math class="formula" display="block"><mfrac><mrow><mi>∂</mi><mi>L</mi></mrow><mrow><mi>∂</mi><mi>x</mi></mrow></mfrac><mo>=</mo><msup><mi>W</mi><mi>T</mi></msup><mo>[</mo><mo>(</mo><mn>1</mn><mo>−</mo><msup><mi>h</mi><mn>2</mn></msup><mo>)</mo><mo>⊙</mo><mfrac><mrow><mi>∂</mi><mi>L</mi></mrow><mrow><mi>∂</mi><mi>h</mi></mrow></mfrac><mo>]</mo></math>
+      <p class="muted">y is 1 for the correct answer and 0 for the others. T means the rows and columns of the matrix are swapped, and ⊙ means multiplying the numbers in matching positions. The table above works out the first formula for one neuron.</p>
+    </section>
+    <h4>How do I read the numbers?</h4>
+    <p>The same way as in 1-4. If the gradient is positive, making that value larger raises the loss. If it is negative, it lowers the loss. The farther from 0, the more it affects the loss.</p>
+    <h4>How do we get the gradients of the weights?</h4>
+    <p>A neuron's result only appears during the calculation, so we can't change it directly. What we can change is the weights and biases that produced it. The gradient of a weight is <strong>the gradient passed back from behind, multiplied by the value that the weight was multiplied by</strong>. If that value was close to 0, the weight hardly affected the result, so its gradient is small too.</p>
+    <details class="real-llm"><summary>In real LLMs</summary>
+      <p>The principle is exactly the same. But with many layers, gradients can become too small or too large on the way back, so methods such as residual connections and normalization are used to prevent this. People don't work out the gradient formulas by hand. They leave it to autodiff, which you will learn in stage 4.</p></details>
+    <p class="next"><button class="turn" data-page="5">Next: 2-6 Update</button></p>
+  </section>
+
+  <section class="page" data-pages="5">
+    <p class="question">Update: how do we change <span data-live="params"></span> numbers at once?</p>
+    <h4>What happens here?</h4>
+    <p>We use the same formula as in 1-5: subtract <strong>learning rate × gradient</strong> from the current value. In stage 1 only the weights changed. In a neural network, the embeddings and biases change too.</p>
+    <h4>Which numbers change?</h4>
+    <p>Embeddings, weights and biases together are called parameters. Every number that changes during training is a parameter.</p>
+    <table class="plain" id="n-sizes"></table>
+    <section class="box stage"><h3>In our example</h3>
+      <div id="n-fix"></div>
+      <math class="formula" display="block"><mi>w</mi><mo>←</mo><mi>w</mi><mo>−</mo><mi>η</mi><mfrac><mrow><mi>∂</mi><mi>L</mi></mrow><mrow><mi>∂</mi><mi>w</mi></mrow></mfrac></math>
+      <div id="n-fix-numbers" class="numbers"></div>
+      <p class="muted">w is one parameter, and η is the learning rate.</p>
+    </section>
+    <h4>Is it safe to change them all at once?</h4>
+    <p>Yes, if the changes are small. A gradient answers the question "How much would the loss change if I moved only this number a little?" When all the numbers move together, they affect each other, so the result is a bit different from what the gradients predicted. With small steps the difference is small, and the loss goes down. If the learning rate is too high, the difference grows, and the loss can even go up.</p>
+    <details class="real-llm"><summary>In real LLMs</summary>
+      <p>There are billions of parameters or more, and all of them change in every update. The 7B or 70B in a model's name is its number of parameters. B stands for billion, so 7B means 7 billion.</p></details>
+    <p class="next"><button id="n-fix-now">[Space] Update the numbers</button> <button class="turn" data-page="6">Next: 2-7 Embedding map</button></p>
+  </section>
+
+  <section class="page" data-pages="6">
+    <p class="question">Embedding map: where do letters move during training?</p>
+    <h4>How do I read the map?</h4>
+    <p>It shows the 2 embedding numbers from 2-2 as a horizontal and a vertical position. Each circle is a letter, and the line behind it is the path it took during training.</p>
+    <section class="box"><h3>In our example</h3>
+      <div class="weight-area">
+        <div id="n-plane"></div>
+        <div>
+          <p class="muted">Average loss</p>
+          <p class="num" id="n-plane-loss"></p>
+          <p class="muted">Before training <span id="n-plane-first"></span></p>
+        </div>
+      </div>
+      <p id="n-plane-note" class="muted"></p>
+    </section>
+    <h4>Move the letters yourself</h4>
+    <p>Drag a letter, or move it with the arrow keys, and the average loss changes right away. Try to find the positions with the lowest loss. Then press [P] Play and compare them with where the AI moves the letters.</p>
+    <h4>Why do the letters move?</h4>
+    <p>At first, the letters are in random places. Training moves them to <strong>places that help predict the next letter</strong>. Letters with similar meanings don't gather together yet. That would take far more text.</p>
+    <details class="real-llm"><summary>In real LLMs</summary>
+      <p>After training on a huge amount of text, words that are used in similar ways end up with embeddings close to each other.</p></details>
+    <details class="real-llm"><summary>In real LLMs</summary>
+      <p>Parameters start out random, but how large they can be is set for each layer, based on how many numbers go into it. If the starting values are too small, training is slow at first. If they are too large, the loss is unstable. This model uses the same method.</p></details>
+    <p class="next"><button class="turn" data-page="7">Next: 2-8 Average loss</button></p>
+  </section>
+
+  <section class="page" data-pages="7">
+    <p class="question">Average loss: is it better than stage 1?</p>
+    <h4>How do I read the graph?</h4>
+    <p>The same way as in 1-7. The x-axis is the number of updates and the y-axis is the average loss. The dashed line, <strong>Stage 1 limit</strong>, is the lowest loss you can reach by looking at just one letter. Press [Train 50] a few times and see whether the line drops below it.</p>
+    <div id="n-result"></div>
+    <h4>Let the AI write</h4>
+    <p>Press [Write] on the right and the AI writes. Unlike stage 1, it looks at the last 3 letters to choose the next one. Compare the result with what it wrote in 1-7.</p>
+    <section class="box"><h3>What the AI wrote</h3>
+      <div id="n-written" class="written"></div>
+    </section>
+    <details class="real-llm"><summary>In real LLMs</summary>
+      <p>People use the same kind of graph to check that training is going well. They also measure the loss on text that was not used for training, to see whether the model does well on text it has never seen.</p></details>
+    <section class="box bridge"><h3>On to the next stage</h3>
+      <p>With only 3 letters, the network gets stuck on a text like "sun is hot ice is not". What would it take to look at letters further back?</p>
+      <button class="go" data-chapter="2">Go to [3] Attention</button>
+    </section>
+  </section>

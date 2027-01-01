@@ -8,7 +8,7 @@ const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 // ---------- 표시 형식 ----------
 const show = ch => (ch === ' ' ? '␣' : ch);
 const mark = ch => (ch === '\n' ? '↵' : show(ch)); // 줄바꿈은 5단계에만 나온다
-const cell = ch => (ch === ' ' ? '␣ ' : ch); // 한글은 두 칸 폭이라 띄어쓰기 기호 뒤를 채운다
+const cell = ch => (ch === ' ' ? say('␣ ', '␣') : ch); // 한글은 두 칸 폭이라 띄어쓰기 기호 뒤를 채운다
 const signed = (v, digits = 2) => (v < 0 ? '−' : '+') + Math.abs(v).toFixed(digits);
 const plain = (v, digits = 3) => {
   const text = Math.abs(v).toFixed(digits);
@@ -37,22 +37,28 @@ const formula = body => `<math display="block">${body}</math>`;
 // ---------- 일상어 해설 ----------
 // 카드에 보이는 숫자를 같은 형식으로 넣어, 지금 일어난 일을 한두 문장으로 풀어 쓴다.
 const story = {
-  start: '[Space]를 누르면 한 번에 한 단계씩 따라갈 수 있어요.',
+  start: say('[Space]를 누르면 한 번에 한 단계씩 따라갈 수 있어요.', 'Press [Space] to follow along, one step at a time.'),
   loss: (p, loss) => (p < 0.5
-    ? `정답에 준 확률이 ${percent(p)}로 낮아서 벌점(손실)이 ${loss.toFixed(3)}점 나왔어요. 0점에 가까울수록 잘 맞힌 거예요.`
-    : `정답에 준 확률이 ${percent(p)}라서 벌점(손실)은 ${loss.toFixed(3)}점이에요. 0점에 가까울수록 잘 맞힌 거예요.`),
+    ? say(`정답에 준 확률이 ${percent(p)}로 낮아서 벌점(손실)이 ${loss.toFixed(3)}점 나왔어요. 0점에 가까울수록 잘 맞힌 거예요.`,
+      `The correct answer got only ${percent(p)}, so the loss is ${loss.toFixed(3)}. The closer to 0, the better the prediction.`)
+    : say(`정답에 준 확률이 ${percent(p)}라서 벌점(손실)은 ${loss.toFixed(3)}점이에요. 0점에 가까울수록 잘 맞힌 거예요.`,
+      `The correct answer got ${percent(p)}, so the loss is ${loss.toFixed(3)}. The closer to 0, the better the prediction.`)),
   // 고친 뒤 정답 확률이 어떻게 바뀌었는지
   fixed(before, after) {
     const [a, b] = [percent(before), percent(after)];
-    if (a === b) return `정답에 준 확률은 ${a} 그대로예요. 이번에는 거의 바뀌지 않았어요.`;
+    if (a === b) return say(`정답에 준 확률은 ${a} 그대로예요. 이번에는 거의 바뀌지 않았어요.`,
+      `The probability of the correct answer stayed at ${a}. This update changed almost nothing.`);
     return after > before
-      ? `정답에 준 확률이 ${a} → ${b}로 올랐어요.`
-      : `정답에 준 확률이 ${a} → ${b}로 내려갔어요. 한 번에 너무 많이 고쳐서 알맞은 지점을 지나쳤어요.`;
+      ? say(`정답에 준 확률이 ${a} → ${b}로 올랐어요.`, `The probability of the correct answer went up: ${a} → ${b}.`)
+      : say(`정답에 준 확률이 ${a} → ${b}로 내려갔어요. 한 번에 너무 많이 고쳐서 알맞은 지점을 지나쳤어요.`,
+        `The probability of the correct answer went down: ${a} → ${b}. The update was too big and stepped past the best point.`);
   },
   // 연속 재생이나 손으로 고칠 때
   overall: (count, first, now) => (count === 0
-    ? `아직 공부를 시작하지 않았어요. 지금 평균 벌점(손실)은 ${now.toFixed(3)}점이에요.`
-    : `${count}번 고치는 동안 평균 벌점(손실)이 ${first.toFixed(3)}점에서 ${now.toFixed(3)}점이 됐어요.`)
+    ? say(`아직 공부를 시작하지 않았어요. 지금 평균 벌점(손실)은 ${now.toFixed(3)}점이에요.`,
+      `Training hasn't started yet. The average loss is now ${now.toFixed(3)}.`)
+    : say(`${count}번 고치는 동안 평균 벌점(손실)이 ${first.toFixed(3)}점에서 ${now.toFixed(3)}점이 됐어요.`,
+      `After ${many(count, 'update')}, the average loss went from ${first.toFixed(3)} to ${now.toFixed(3)}.`))
 };
 
 // 설명 속 예시를 지금 글과 계산에 맞춘다. 채울 자리는 HTML의 data-live에 이름으로 적어 둔다.
@@ -93,13 +99,14 @@ function createRate(slider, app, render) {
   rate.set = value => {
     const [min, max] = [slider.min, slider.max].map(v => Number((10 ** Number(v)).toPrecision(3)));
     if (value < min || value > max) {
-      app.print(`이 단계의 학습률은 ${min}~${max} 사이로 적어 주세요.`, 'warn');
+      app.print(say(`이 단계의 학습률은 ${min}~${max} 사이로 적어 주세요.`,
+        `In this stage, the learning rate must be between ${min} and ${max}.`), 'warn');
       return;
     }
     rate.value = value;
     slider.value = Math.log10(value);
     render();
-    app.print(`이제 학습률: ${rateText(value)}`);
+    app.print(say(`이제 학습률: ${rateText(value)}`, `Learning rate is now ${rateText(value)}`));
   };
   return rate;
 }
@@ -145,13 +152,13 @@ function createCurve(box, tip, singleLabel) {
       <line x1="${LEFT}" x2="${W - RIGHT}" y1="${y(value)}" y2="${y(value)}" stroke="var(--muted)" stroke-dasharray="5 5"/>
       <text x="${W - RIGHT - i * 260}" y="${y(value) + (value > 0.2 * yMax ? 18 : -8)}" text-anchor="end">${label} ${value.toFixed(3)}</text>`).join('');
     Object.assign(box.dataset, { points: history.length, max: maxLoss, last: history.at(-1).loss });
-    box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="수정 횟수에 따른 평균 손실">
+    box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${say('수정 횟수에 따른 평균 손실', 'Average loss by number of updates')}">
       <path d="M${LEFT} ${TOP}V${H - BOTTOM}H${W - RIGHT}" fill="none" stroke="var(--line)"/>${guides}
       <polyline points="${path}" fill="none" stroke="var(--accent)" stroke-width="2"/>${dots}
       <text x="${LEFT - 6}" y="${y(maxLoss) + 4}" text-anchor="end">${maxLoss.toFixed(2)}</text>
       <text x="${LEFT - 6}" y="${H - BOTTOM + 4}" text-anchor="end">0</text>
-      <text x="${LEFT}" y="${H - 6}">0회</text>
-      <text x="${W - RIGHT}" y="${H - 6}" text-anchor="end">${xMax}회</text>
+      <text x="${LEFT}" y="${H - 6}">${say('0회', '0')}</text>
+      <text x="${W - RIGHT}" y="${H - 6}" text-anchor="end">${xMax}${say('회', ' updates')}</text>
       <circle class="cursor" r="5" fill="var(--text)" visibility="hidden"/></svg>`;
   }
 
@@ -163,7 +170,8 @@ function createCurve(box, tip, singleLabel) {
     cursor.setAttribute('cx', scale.x(near.count));
     cursor.setAttribute('cy', scale.y(near.loss));
     cursor.setAttribute('visibility', 'visible');
-    tip.textContent = `${near.count}회 · 평균 손실 ${near.loss.toFixed(3)}${near.single ? ` · ${singleLabel}` : ''}`;
+    tip.textContent = say(`${near.count}회 · 평균 손실 ${near.loss.toFixed(3)}${near.single ? ` · ${singleLabel}` : ''}`,
+      `${many(near.count, 'update')} · average loss ${near.loss.toFixed(3)}${near.single ? ` · ${singleLabel}` : ''}`);
   });
   box.addEventListener('pointerleave', () => {
     box.querySelector('.cursor').setAttribute('visibility', 'hidden');
@@ -225,11 +233,12 @@ function createPlayer({ speed, tick, render }) {
   return player;
 }
 
-const TOO_BIG = '숫자가 너무 커져 계산을 멈췄습니다. 학습률을 낮추고 [R]로 처음부터 시작해 주세요.';
+const TOO_BIG = say('숫자가 너무 커져 계산을 멈췄습니다. 학습률을 낮추고 [R]로 처음부터 시작해 주세요.',
+  'The numbers got too large, so the calculation stopped. Lower the learning rate and press [R] to start over.');
 
 function showPlaying(button, playing) {
   button.setAttribute('aria-pressed', playing);
-  button.textContent = playing ? '[P] 멈춤' : '[P] 재생';
+  button.textContent = playing ? say('[P] 멈춤', '[P] Pause') : say('[P] 재생', '[P] Play');
 }
 
 // 횟수를 정해 학습하며 손실을 다섯 번쯤 나눠 찍는다.
@@ -242,18 +251,20 @@ function trainFor(times, { player, app, info }) {
     onTick() {
       const now = info();
       const done = now.count - from.count;
-      if (done % every === 0 && done < times) app.print(`${done}회  평균 손실 ${now.loss.toFixed(3)}`, 'muted');
+      if (done % every === 0 && done < times) app.print(say(`${done}회  평균 손실 ${now.loss.toFixed(3)}`,
+        `${many(done, 'update')}  average loss ${now.loss.toFixed(3)}`), 'muted');
     },
     onDone() {
-      app.print(`${times}번 고쳐서 평균 벌점(손실)이 ${from.loss.toFixed(3)}점에서 ${info().loss.toFixed(3)}점이 됐어요.`);
+      app.print(say(`${times}번 고쳐서 평균 벌점(손실)이 ${from.loss.toFixed(3)}점에서 ${info().loss.toFixed(3)}점이 됐어요.`,
+        `${many(times, 'update')} took the average loss from ${from.loss.toFixed(3)} to ${info().loss.toFixed(3)}.`));
     }
   });
 }
 
 // 학습 전과 지금 모델이 쓴 글을 위아래로 견준다.
 function printSample(app, lm, before, after) {
-  app.print(`학습 전  ${before}`, 'muted');
-  app.print(`지금     ${after}`, 'ok');
+  app.print(say(`학습 전  ${before}`, `before  ${before}`), 'muted');
+  app.print(say(`지금     ${after}`, `now     ${after}`), 'ok');
   app.print(stopReason(lm, after), 'muted');
 }
 
@@ -263,9 +274,11 @@ function createWritten(box) {
   let list = [];
   const render = () => {
     box.innerHTML = list.length === 0
-      ? '<p class="muted">아직 쓴 글이 없습니다. 오른쪽 [이어 쓰기]를 누르면 여기에 나옵니다. 학습하기 전과 후에 한 번씩 눌러 비교해 보세요.</p>'
+      ? say('<p class="muted">아직 쓴 글이 없습니다. 오른쪽 [이어 쓰기]를 누르면 여기에 나옵니다. 학습하기 전과 후에 한 번씩 눌러 비교해 보세요.</p>',
+        '<p class="muted">Nothing written yet. Press [Write] on the right and the text will appear here. Try it once before training and once after, and compare.</p>')
       : list.map(({ text, count, note }, i) =>
-        `<div class="line${i === 0 ? ' ok' : ''}"><span class="muted">수정 ${count}회</span><span>${escape(text)}</span></div>` +
+        say(`<div class="line${i === 0 ? ' ok' : ''}"><span class="muted">수정 ${count}회</span><span>${escape(text)}</span></div>`,
+          `<div class="line${i === 0 ? ' ok' : ''}"><span class="muted">${many(count, 'update')}</span><span>${escape(text)}</span></div>`) +
         (i === 0 ? `<p class="muted small">${escape(note)}</p>` : '')).join('');
   };
   return {
@@ -285,6 +298,7 @@ function createWritten(box) {
 function stopReason(lm, text) {
   const last = [...text].at(-1);
   return lm.hasData(lm.vocab.indexOf(last))
-    ? `${SAMPLE_LEN}글자까지 썼습니다.`
-    : `"${show(last)}" 다음에 온 글자를 본 적이 없어 여기서 멈췄습니다.`;
+    ? say(`${SAMPLE_LEN}글자까지 썼습니다.`, `Stopped after ${SAMPLE_LEN} letters.`)
+    : say(`"${show(last)}" 다음에 온 글자를 본 적이 없어 여기서 멈췄습니다.`,
+      `Stopped here. The AI has never seen a letter that comes after "${show(last)}".`);
 }

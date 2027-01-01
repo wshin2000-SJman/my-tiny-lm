@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { before, test } from 'node:test';
 import '../web/engine.js';
+import '../web/lang.js';
 import '../web/workshop-model.js';
 
 const { TinyLM, normalizeLines, workshopModel } = globalThis;

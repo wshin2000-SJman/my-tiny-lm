@@ -1,6 +1,6 @@
 // 우측 패널의 명령 해석과 기록.
 const MAX_TRAIN = 1000;
-const HELP = `step       다음 계산
+const HELP = say(`step       다음 계산
 train 50   50회 학습 (1~${MAX_TRAIN})
 play       연속 재생
 stop       멈춤
@@ -14,7 +14,21 @@ reset      처음으로
 save       5단계에서 만든 모델 저장
 open       저장한 모델 열기 (5단계)
 clear      기록 지우기
-한글로도 쓸 수 있어요: 다음, 학습 50, 재생, 멈춤, 학습률 0.5, 쓰기 나, 글 바나나, 단계 2, 처음, 저장, 열기, 지우기, 도움말`;
+한글로도 쓸 수 있어요: 다음, 학습 50, 재생, 멈춤, 학습률 0.5, 쓰기 나, 글 바나나, 단계 2, 처음, 저장, 열기, 지우기, 도움말`,
+  `step       next step
+train 50   train 50 times (1 to ${MAX_TRAIN})
+play       keep training
+stop       pause
+lr 0.5     change the learning rate
+write m    write, starting with "m"
+text ...   load a new text
+go 2       go to stage 2
+go 1-3     go to a page
+go 99      glossary
+reset      start over
+save       save the model from stage 5
+open       open a saved model (stage 5)
+clear      clear the log`);
 
 const COMMANDS = {
   step: 'step', 다음: 'step', train: 'train', 학습: 'train', play: 'play', 재생: 'play', stop: 'stop', 멈춤: 'stop',
@@ -27,29 +41,32 @@ function parseCommand(line) {
   const [, word, arg] = /^(\S*)\s*(.*)$/s.exec(line.normalize('NFC').trim());
   if (word === '') return null;
   const key = word.toLowerCase();
-  if (!Object.hasOwn(COMMANDS, key)) return { error: `모르는 명령이에요: ${word}. help를 치면 목록이 나와요.` };
+  if (!Object.hasOwn(COMMANDS, key)) return { error: say(`모르는 명령이에요: ${word}. help를 치면 목록이 나와요.`,
+    `Unknown command: ${word}. Type help for a list.`) };
   const name = COMMANDS[key];
   switch (name) {
     case 'train': {
       const times = Number(arg);
       return /^\d+$/.test(arg) && times >= 1 && times <= MAX_TRAIN
         ? { name, arg: times }
-        : { error: `횟수를 1~${MAX_TRAIN} 사이의 정수로 적어 주세요. 예: train 50` };
+        : { error: say(`횟수를 1~${MAX_TRAIN} 사이의 정수로 적어 주세요. 예: train 50`,
+          `Give a whole number from 1 to ${MAX_TRAIN}. Example: train 50`) };
     }
     case 'lr':
       return /^(\d+\.?\d*|\.\d+)$/.test(arg) && Number(arg) > 0
         ? { name, arg: Number(arg) }
-        : { error: '학습률을 0보다 큰 숫자로 적어 주세요. 예: lr 0.5' };
+        : { error: say('학습률을 0보다 큰 숫자로 적어 주세요. 예: lr 0.5', 'Give a learning rate greater than 0. Example: lr 0.5') };
     case 'go':
-      return /^([1-5](-[1-9])?|99)$/.test(arg) ? { name, arg } : { error: '단계를 1~5로 적어 주세요. 용어 사전은 go 99예요. 예: go 2, go 1-3' };
+      return /^([1-5](-[1-9])?|99)$/.test(arg) ? { name, arg } : { error: say('단계를 1~5로 적어 주세요. 용어 사전은 go 99예요. 예: go 2, go 1-3',
+        'Give a stage from 1 to 5. The glossary is go 99. Examples: go 2, go 1-3') };
     case 'write':
       return [...arg].length <= 1
         ? { name, arg: arg === '' ? null : arg === '␣' ? ' ' : arg }
-        : { error: '시작 글자는 하나만 적어 주세요. 예: write 나' };
+        : { error: say('시작 글자는 하나만 적어 주세요. 예: write 나', 'Give just one first letter. Example: write m') };
     case 'text':
-      return arg === '' ? { error: '불러올 글도 적어 주세요. 예: text 바나나' } : { name, arg };
+      return arg === '' ? { error: say('불러올 글도 적어 주세요. 예: text 바나나', 'Add the text to load. Example: text banana') } : { name, arg };
     default:
-      return arg === '' ? { name, arg: null } : { error: `${name} 뒤에는 아무것도 적지 않아요.` };
+      return arg === '' ? { name, arg: null } : { error: say(`${name} 뒤에는 아무것도 적지 않아요.`, `Nothing goes after ${name}.`) };
   }
 }
 

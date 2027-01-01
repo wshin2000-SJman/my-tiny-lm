@@ -13,23 +13,33 @@ execFileSync('cargo', ['build', '--release', '--target', 'wasm32-unknown-unknown
   stdio: 'inherit'
 });
 
-const parts = {
-  STYLE: text('web/style.css').replace('{{FONT}}', () => `data:font/woff2;base64,${base64('assets/D2Coding.woff2')}`),
-  LOGO_32: `data:image/png;base64,${base64('assets/logo-32.png')}`,
-  LOGO_192: `data:image/png;base64,${base64('assets/logo-192.png')}`,
-  FONT_LICENSE: text('assets/D2Coding-OFL.txt').replace(/&/g, '&amp;').replace(/</g, '&lt;'),
-  ENGINE: text('web/engine.js'),
-  WASM: base64('target/wasm32-unknown-unknown/release/my_tiny_lm.wasm'),
-  MLP: text('web/mlp.html'),
-  ATTENTION: text('web/attention.html'),
-  AUTODIFF: text('web/autodiff.html'),
-  WORKSHOP: text('web/workshop.html'),
-  APP: ['common', 'bigram', 'net', 'mlp', 'attention', 'autodiff', 'workshop-model', 'workshop', 'terminal', 'app'].map(name => text(`web/${name}.js`)).join('\n')
-};
-
-const html = text('web/index.html').replace(/\{\{(\w+)\}\}/g, (_, key) => {
+const fill = (html, parts) => html.replace(/\{\{(\w+)\}\}/g, (_, key) => {
   if (!(key in parts)) throw new Error(`모르는 자리 표시: ${key}`);
   return parts[key];
+});
+
+const assets = {
+  LOGO_32: `data:image/png;base64,${base64('assets/logo-32.png')}`,
+  LOGO_192: `data:image/png;base64,${base64('assets/logo-192.png')}`,
+  FONT_LICENSE: text('assets/D2Coding-OFL.txt').replace(/&/g, '&amp;').replace(/</g, '&lt;')
+};
+const page = folder => fill(text(`${folder}page.html`), {
+  ...assets,
+  MLP: text(`${folder}mlp.html`),
+  ATTENTION: text(`${folder}attention.html`),
+  AUTODIFF: text(`${folder}autodiff.html`),
+  WORKSHOP: text(`${folder}workshop.html`)
+});
+
+const html = fill(text('web/index.html'), {
+  ...assets,
+  STYLE: text('web/style.css').replace('{{FONT}}', () => `data:font/woff2;base64,${base64('assets/D2Coding.woff2')}`),
+  LANG: text('web/lang.js'),
+  PAGE: page('web/'),
+  PAGE_EN: page('web/en/'),
+  ENGINE: text('web/engine.js'),
+  WASM: base64('target/wasm32-unknown-unknown/release/my_tiny_lm.wasm'),
+  APP: ['common', 'bigram', 'net', 'mlp', 'attention', 'autodiff', 'workshop-model', 'workshop', 'terminal', 'app'].map(name => text(`web/${name}.js`)).join('\n')
 });
 
 mkdirSync(new URL('dist/', root), { recursive: true });
